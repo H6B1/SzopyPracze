@@ -1,0 +1,13 @@
+# Szopy Pracze
+
+Webowa gra w przeglądarce dla 1–3 graczy na jednym dużym ekranie dotykowym.
+Szczegóły rozgrywki: `docs/GAME_DESIGN.md`.
+
+## Zasady pracy
+- Rozmawiamy po polsku; kod, nazwy i komentarze w kodzie po angielsku.
+- Commitujemy każdą, nawet najmniejszą zmianę osobno (małe, atomowe commity), żeby łatwo cofać.
+- Gra ma działać w przeglądarce, przede wszystkim na dużych ekranach dotykowych (multi-touch, duże przyciski).
+- Styl: prosty, kolorowy, nierealistyczny, spokojna muzyka w tle.
+
+## Stack
+Do ustalenia (patrz docs/GAME_DESIGN.md).
