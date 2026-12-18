@@ -7,7 +7,9 @@ Krótkie rozgrywki (2/3/5 min), rywalizacja na punkty.
 ## Założenia
 - Platforma: przeglądarka, Full HD, duże ekrany dotykowe (działa też z klawiaturą i myszką).
 - Docelowo hosting na GitHub Pages (statyczna strona, bez backendu).
-- Styl: pastelowy, kolorowy, nierealistyczny, inspirowany bajką Bluey (płaskie, miękkie kształty, ciepłe kolory).
+- Styl: kolorowy, nierealistyczny, przyjazny. Inspiracje: bajka Bluey (płaskie, miękkie kształty, ciepłe kolory)
+  oraz grafika „Steam Farming Fest” (linoryt/rycina: kreskowanie warstwami, stonowane zielenie,
+  miętowe niebo z pasiastymi chmurami, koralowo-czerwone akcenty, ciemnozielone kontury). Kolory nie są sztywne.
 - Nastrój: miły, spokojny; w tle spokojna muzyka. Efekty dźwiękowe obowiązkowe, w stylu cartoon / zabawne.
 - Wszystkie assety tworzymy od zera (grafika i dźwięk generowane w kodzie, bez zewnętrznych plików na start).
 
