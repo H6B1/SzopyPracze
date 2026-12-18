@@ -11,6 +11,8 @@ export const pl: Record<TranslationKey, string> = {
   'menu.tempo': 'Tempo',
   'menu.language': 'Język',
   'menu.chooseRaccoon': 'Wybierz szopa',
+  'menu.player': 'Gracz {n}',
+  'menu.back': 'Wstecz',
   'menu.minutes': '{n} min',
   'hud.score': 'Punkty',
   'hud.time': 'Czas',

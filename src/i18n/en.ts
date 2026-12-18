@@ -9,6 +9,8 @@ export const en = {
   'menu.tempo': 'Tempo',
   'menu.language': 'Language',
   'menu.chooseRaccoon': 'Choose your raccoon',
+  'menu.player': 'Player {n}',
+  'menu.back': 'Back',
   'menu.minutes': '{n} min',
   'hud.score': 'Score',
   'hud.time': 'Time',
