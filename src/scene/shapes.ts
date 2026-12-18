@@ -34,3 +34,18 @@ export function box(g: G, x: number, y: number, w: number, h: number, fill: numb
   g.fillStyle(fill, 1).fillRect(x, y, w, h);
   if (outline !== null) g.lineStyle(lw, outline, 1).strokeRect(x, y, w, h);
 }
+
+/** Dashed line (used for the faint garden cell hints). */
+export function dashedLine(g: G, x1: number, y1: number, x2: number, y2: number, dash: number, gap: number, w: number, color: number, a = 1): void {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  const ux = (x2 - x1) / len;
+  const uy = (y2 - y1) / len;
+  g.lineStyle(w, color, a);
+  for (let d = 0; d < len; d += dash + gap) {
+    const e = Math.min(d + dash, len);
+    g.beginPath();
+    g.moveTo(x1 + ux * d, y1 + uy * d);
+    g.lineTo(x1 + ux * e, y1 + uy * e);
+    g.strokePath();
+  }
+}
