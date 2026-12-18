@@ -64,3 +64,9 @@ export const RACCOON_PLACEHOLDER_COLORS = [
   0xb8a9c9, 0xf4a6a6, 0xa6d8f4, 0xf4d9a6, 0xa6f4c3,
   0xf4a6e1, 0xd0f4a6, 0xf4c1a6, 0xa6b5f4, 0xe6e6a6,
 ] as const;
+
+// ---- Garden grid (players move cell by cell, like chess) ----
+export const GARDEN_COLS = 5;
+export const GARDEN_ROWS = 4; // row 0 is next to the house, the last row is next to the fence
+export const WIRE_ROW = 1; // row the drying line runs along
+export const GATE_COL = 1; // column of the front fence where the gate is
