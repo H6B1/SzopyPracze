@@ -54,8 +54,16 @@ Reguły losowania:
 - Flaga w configu: czy wszyscy gracze dostają **te same przeszkody** (ta sama sekwencja, ten sam czas) czy każdy własne losowe.
 
 ## Scena
-Widok z boku: obok siebie domki (jeden na gracza), przed każdym ogródek z drutami,
-płotek, a za nim ulica z jadącymi samochodami. Pomocnik widoczny przy domku/oknie.
+Rzut ukośny (oś głębi biegnie w górę i w prawo), światło z lewej góry, cieniowanie w trzech tonach.
+Obok siebie posesje (`yard`), po jednej na gracza. Każda: dom z dachem dwuspadowym (szczyt od ulicy),
+mała okno, drzwi (stamtąd wychodzi pomocnik), ogród (`garden`) jako ukośna siatka pól
+(domyślnie 5 kolumn × 4 rzędy, `GARDEN_COLS`/`GARDEN_ROWS` w configu), otoczony płotem (`fence`) z furtką (`gate`).
+Ścieżka prowadzi od drzwi do furtki. Pola oznaczone są delikatnymi, przerywanymi liniami i kępkami trawy.
+Drut do suszenia biegnie w wybranym rzędzie (`WIRE_ROW`), kołeczki w polach (`LINE_SLOTS`).
+Dalej chodnik, ulica z samochodami i pasek na przyciski dotykowe.
+
+Wygląd posesji (kolor dachu i ścian, drzewo, kwiaty, krzaki, skrzynka na listy itd.) zależy od wybranego
+szopa (`src/scene/yardStyle.ts`), ale nie jest obowiązkowo z nim powiązany.
 
 ## Postacie
 10 różnych szopów do wyboru na początku (różne ubranka, płeć, dodatki, czapki, wzorki),
