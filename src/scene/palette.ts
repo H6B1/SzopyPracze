@@ -26,7 +26,6 @@ export const PAL = {
   wire: 0x3c3a36,
 } as const;
 
-export const HOUSE_COLORS = [PAL.coral, PAL.teal, PAL.mustard] as const;
 
 /** Multiply RGB by k (k<1 darker, k>1 lighter), clamped. Used for 3-tone shading. */
 export function shade(color: number, k: number): number {

@@ -5,7 +5,7 @@ import { drawClouds, drawHills, drawSky } from '../scene/drawBackdrop';
 import { drawYard, type YardAnchors } from '../scene/drawYard';
 import { drawStreet } from '../scene/drawStreet';
 import { yardLeft } from '../scene/layout';
-import { HOUSE_COLORS } from '../scene/palette';
+import { yardStyleFor } from '../scene/yardStyle';
 import { createButton } from '../ui/Button';
 
 /** Static scenery for now; gameplay arrives in the next stages. */
@@ -27,7 +27,7 @@ export class GameScene extends Phaser.Scene {
     this.yards = [];
     for (let i = 0; i < session.playerCount; i++) {
       const left = yardLeft(session.playerCount, i);
-      this.yards.push(drawYard(g, left, HOUSE_COLORS[i % HOUSE_COLORS.length], 100 + i));
+      this.yards.push(drawYard(g, left, yardStyleFor(session.players[i].raccoon), 100 + i));
     }
 
     createButton(this, {
