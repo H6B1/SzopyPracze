@@ -1,20 +1,28 @@
-# Szopy Pracze – dokument projektowy (wersja wstępna)
+# Szopy Pracze – dokument projektowy
 
-Webowa gra w przeglądarce, 1–3 graczy na jednym ekranie dotykowym (jedno urządzenie).
-Bohaterowie: szopy pracze, które robią pranie i wieszają je w ogródku przy ulicy.
+Webowa gra w przeglądarce w stylu **Overcooked, ale o praniu**. 1–3 graczy na jednym ekranie
+(jedno urządzenie, duży ekran dotykowy lub klawiatura). Bohaterowie: szopy pracze.
+Krótkie rozgrywki (2/3/5 min), rywalizacja na punkty.
 
 ## Założenia
-- Platforma: przeglądarka, duże ekrany dotykowe (też działa myszką).
-- Tryb: 1–3 graczy lokalnie, każdy ma własny domek + ogródek obok siebie.
-- Styl: kolorowy, prosty, nierealistyczny; coś pomiędzy 8-bit a nowoczesnym (np. pixel art w wyższej rozdzielczości / flat 2D).
-- Nastrój: miły, spokojny; w tle relaksacyjna muzyka.
+- Platforma: przeglądarka, Full HD, duże ekrany dotykowe (działa też z klawiaturą i myszką).
+- Docelowo hosting na GitHub Pages (statyczna strona, bez backendu).
+- Styl: pastelowy, kolorowy, nierealistyczny, inspirowany bajką Bluey (płaskie, miękkie kształty, ciepłe kolory).
+- Nastrój: miły, spokojny; w tle spokojna muzyka. Efekty dźwiękowe obowiązkowe, w stylu cartoon / zabawne.
+- Wszystkie assety tworzymy od zera (grafika i dźwięk generowane w kodzie, bez zewnętrznych plików na start).
 
 ## Pętla rozgrywki
-1. Do kosza z brudnymi ubraniami trafia pranie.
-2. Pomocnik (np. mąż/żona szopa) automatycznie zabiera brudne, pierze w pralce
-   i po czasie odstawia do kosza z czystym (mokrym) praniem.
-3. Gracz zabiera mokre pranie z kosza i wiesza je na drutach w ogródku.
-4. Pranie schnie określony czas; po wyschnięciu gracz je zdejmuje/zbiera i dostaje punkty.
+1. W koszu z brudnym praniem pojawiają się ubrania (losowe, ale ta sama sekwencja dla wszystkich graczy).
+2. Pomocnik (widoczna postać) automatycznie zabiera brudne z kosza, pierze w pralce
+   (stały czas) i odstawia do kosza z czystym, mokrym praniem.
+3. Gracz bierze mokre pranie z kosza i wiesza na drutach w swoim ogródku (**2 miejsca na start**).
+4. Pranie schnie określony czas; po wyschnięciu gracz je zdejmuje i oddaje (np. do kosza/skrzyni) za punkty.
+
+## Sterowanie (styl Overcooked)
+- **Jeden przycisk akcji** kontekstowy: wziąć / powiesić / zdjąć / podnieść z ziemi.
+- Stałe punkty za każdą interakcję (konfigurowalne, oprócz punktów za ubranie).
+- Do ustalenia szczegóły ruchu (patrz „Założenia do potwierdzenia”).
+- Ekran startowy: wybór liczby graczy (1–3), sterowania per gracz (klawiatura / dotyk), szopa.
 
 ## Ubrania (wstępnie)
 | Ubranie   | Punkty | Czas schnięcia |
@@ -23,15 +31,46 @@ Bohaterowie: szopy pracze, które robią pranie i wieszają je w ogródku przy u
 | Koszulka  | 10     | 7 s            |
 | Spodnie   | 15     | 10 s           |
 
+Kolejność ubrań generowana z jednego ziarna (seed) – każdy gracz dostaje ten sam ciąg.
+
+## Czas i tempo (wybór przy starcie)
+- **Długość rozgrywki:** 2 / 3 / 5 minut.
+- **Tempo:** mnożnik, przez który **dzielimy czasy akcji** (pranie, schnięcie, odstępy zdarzeń): 0.5, 1, 2.5, 5.
+  (Wartości są konfigurowalne; niższe tempo = wolniejsza gra dla młodszych graczy.)
+
 ## Utrudnienia
-1. **Samochody z kałużą** – szybki samochód ochlapuje pranie na drutach → pranie brudne, trzeba prać od nowa.
-2. **Dzieci z piłką** – piłka zrzuca pranie z drutów na ziemię → trzeba podnieść i powiesić ponownie (pranie czyste, schnięcie od nowa).
-3. **Ptak** – leci nad drutami i robi kupę → pranie brudne, do ponownego prania.
-4. **Deszcz** – z chmur pada deszcz → pranie znów mokre, schnięcie od nowa.
+Każde ma **zapowiedź** (żeby można było się przygotować; baza pod późniejszą obronę).
+1. **Samochód z kałużą** – szybki samochód ochlapuje pranie → brudne, trzeba prać od nowa. Zapowiedź: dźwięk silnika/klaksonu, kałuża na jezdni.
+2. **Dzieci z piłką** – piłka zrzuca pranie na ziemię → podnieść i powiesić ponownie (pranie czyste, schnięcie od nowa). Zapowiedź: dzieci wbiegają, piłka w locie.
+3. **Ptak** – leci nad drutami i robi kupę → pranie brudne. Zapowiedź: cień/ćwierkanie.
+4. **Deszcz** – chmury, pranie znów mokre, schnięcie od nowa. Zapowiedź: ciemniejące chmury, grzmot.
+
+Reguły losowania:
+- Odstęp między zdarzeniami losowy, domyślnie **10–25 s** (dzielony przez tempo), konfigurowalny.
+- Zdarzenia **bez obrony**, losowe (na start).
+- Flaga w configu: czy wszyscy gracze dostają **te same przeszkody** (ta sama sekwencja, ten sam czas) czy każdy własne losowe.
 
 ## Scena
 Widok z boku: obok siebie domki (jeden na gracza), przed każdym ogródek z drutami,
-płotek, a za nim ulica z jadącymi samochodami.
+płotek, a za nim ulica z jadącymi samochodami. Pomocnik widoczny przy domku/oknie.
 
-## Otwarte pytania
-Patrz sekcja w rozmowie / aktualizować tutaj po ustaleniach.
+## Postacie
+10 różnych szopów do wyboru na początku (różne ubranka, płeć, dodatki, czapki, wzorki),
+rysowanych proceduralnie z kombinowanych części.
+
+## Konfiguracja
+Dedykowany plik ze zmiennymi (np. `src/config.ts`): liczba miejsc na drutach, czas pralki, punkty
+za ubrania i interakcje, odstępy utrudnień, flaga wspólnych przeszkód, domyślne tempo i czas gry.
+Użytkownik zmienia i testuje na bieżąco.
+
+## Lokalizacja
+Dedykowany folder ze słownikami (`src/i18n/`): domyślnie angielski (`en`), także polski (`pl`).
+
+## Założenia do potwierdzenia
+- Ruch: szop porusza się po swoim ogródku/domku (joystick lub strzałki + przycisk akcji) – czy stały
+  na miejscu z wyborem celu? Domyślnie przyjmujemy ruch + jeden przycisk akcji.
+- Dotyk: każdy gracz ma strefę na ekranie z własnymi przyciskami (duże, multi-touch).
+- Klawiatura: domyślnie P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H (do zmiany).
+
+## Przyszłość (patrz `docs/TODO.md`)
+Tryb współpracy, obrona przed przeszkodami, gra przez internet, tablica wyników.
