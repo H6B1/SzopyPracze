@@ -21,7 +21,8 @@ Krótkie rozgrywki (2/3/5 min), rywalizacja na punkty.
 ## Sterowanie (styl Overcooked)
 - **Jeden przycisk akcji** kontekstowy: wziąć / powiesić / zdjąć / podnieść z ziemi.
 - Stałe punkty za każdą interakcję (konfigurowalne, oprócz punktów za ubranie).
-- Do ustalenia szczegóły ruchu (patrz „Założenia do potwierdzenia”).
+- **Ruch po polach (siatka, jak w szachach)**, nie analogowo: jeden krok = jedno pole (góra/dół/lewo/prawo).
+- Każdy gracz ma własne sterowanie: klawiatura (własny zestaw klawiszy) lub własna strefa dotykowa z przyciskami kierunków i przyciskiem akcji.
 - Ekran startowy: wybór liczby graczy (1–3), sterowania per gracz (klawiatura / dotyk), szopa.
 
 ## Ubrania (wstępnie)
@@ -67,10 +68,10 @@ Użytkownik zmienia i testuje na bieżąco.
 Dedykowany folder ze słownikami (`src/i18n/`): domyślnie angielski (`en`), także polski (`pl`).
 
 ## Założenia do potwierdzenia
-- Ruch: szop porusza się po swoim ogródku/domku (joystick lub strzałki + przycisk akcji) – czy stały
-  na miejscu z wyborem celu? Domyślnie przyjmujemy ruch + jeden przycisk akcji.
+Potwierdzone:
+- Ruch po polach siatki + jeden przycisk akcji.
 - Dotyk: każdy gracz ma strefę na ekranie z własnymi przyciskami (duże, multi-touch).
-- Klawiatura: domyślnie P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H (do zmiany).
+- Klawiatura: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H (retro-styl, konfigurowalne).
 
 ## Przyszłość (patrz `docs/TODO.md`)
 Tryb współpracy, obrona przed przeszkodami, gra przez internet, tablica wyników.
