@@ -13,6 +13,7 @@ Szczegóły rozgrywki: `docs/GAME_DESIGN.md`.
 Vite + TypeScript + Phaser 3, statyczny build (GitHub Pages). Assety generowane w kodzie, bez plików zewnętrznych.
 
 ## Konwencje
+- Wszystkie identyfikatory w kodzie (zmienne, funkcje, pliki, klucze) po angielsku. Nazewnictwo sceny: `yard` = cała posesja gracza (dom + ogród), `garden` = ogrodzona siatka pól, `fence` = płot, `gate` = furtka.
 - Wszystkie wartości do balansowania w `src/config.ts`.
 - Teksty UI tylko przez słowniki w `src/i18n/` (domyślnie `en`, także `pl`).
 - Losowość (kolejność ubrań, zdarzenia) przez seedowany RNG, żeby gracze mieli tę samą sekwencję.
