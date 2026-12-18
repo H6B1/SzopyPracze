@@ -1,0 +1,67 @@
+import {
+  DEFAULT_MATCH_DURATION_MIN,
+  DEFAULT_TEMPO,
+  MATCH_DURATIONS_MIN,
+  MAX_PLAYERS,
+  RACCOON_COUNT,
+  TEMPO_OPTIONS,
+} from '../config';
+
+export type ControlScheme = 'keyboard' | 'touch';
+
+export interface PlayerSetup {
+  controls: ControlScheme;
+  raccoon: number; // index 0..RACCOON_COUNT-1
+}
+
+export interface SessionSettings {
+  playerCount: number;
+  players: PlayerSetup[]; // always MAX_PLAYERS entries; only the first playerCount are used
+  durationMin: number;
+  tempo: number;
+}
+
+const STORAGE_KEY = 'szopy.session';
+
+function defaults(): SessionSettings {
+  return {
+    playerCount: 2,
+    players: Array.from({ length: MAX_PLAYERS }, (_, i) => ({
+      controls: 'keyboard' as ControlScheme,
+      raccoon: i % RACCOON_COUNT,
+    })),
+    durationMin: DEFAULT_MATCH_DURATION_MIN,
+    tempo: DEFAULT_TEMPO,
+  };
+}
+
+function load(): SessionSettings {
+  const base = defaults();
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+    if (!raw) return base;
+    if (Number.isInteger(raw.playerCount) && raw.playerCount >= 1 && raw.playerCount <= MAX_PLAYERS) {
+      base.playerCount = raw.playerCount;
+    }
+    if ((MATCH_DURATIONS_MIN as readonly number[]).includes(raw.durationMin)) base.durationMin = raw.durationMin;
+    if ((TEMPO_OPTIONS as readonly number[]).includes(raw.tempo)) base.tempo = raw.tempo;
+    if (Array.isArray(raw.players)) {
+      raw.players.slice(0, MAX_PLAYERS).forEach((p: Partial<PlayerSetup>, i: number) => {
+        if (p?.controls === 'keyboard' || p?.controls === 'touch') base.players[i].controls = p.controls;
+        if (Number.isInteger(p?.raccoon) && p.raccoon! >= 0 && p.raccoon! < RACCOON_COUNT) {
+          base.players[i].raccoon = p.raccoon!;
+        }
+      });
+    }
+  } catch {
+    /* ignore corrupt storage */
+  }
+  return base;
+}
+
+/** Settings chosen on the start screen; shared with the game scene. */
+export const session: SessionSettings = load();
+
+export function saveSession(): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+}
