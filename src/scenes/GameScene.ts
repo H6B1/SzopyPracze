@@ -1,40 +1,42 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { session } from '../core/session';
 import { t } from '../i18n';
+import { drawClouds, drawHills, drawSky } from '../scene/drawBackdrop';
+import { drawPlot, type PlotAnchors } from '../scene/drawPlot';
+import { drawStreet } from '../scene/drawStreet';
+import { plotLeft } from '../scene/layout';
+import { HOUSE_COLORS } from '../scene/palette';
 import { createButton } from '../ui/Button';
 
-/** Placeholder: shows the chosen settings. Real gameplay arrives in later stages. */
+/** Static scenery for now; gameplay arrives in the next stages. */
 export class GameScene extends Phaser.Scene {
+  /** Anchor points of each player's plot (used by gameplay later). */
+  plots: PlotAnchors[] = [];
+
   constructor() {
     super('Game');
   }
 
   create(): void {
-    this.cameras.main.setBackgroundColor('#cdeccb');
-    const lines = [
-      `${t('menu.players')}: ${session.playerCount}`,
-      `${t('menu.duration')}: ${t('menu.minutes', { n: session.durationMin })}`,
-      `${t('menu.tempo')}: ×${session.tempo}`,
-      ...session.players
-        .slice(0, session.playerCount)
-        .map((p, i) => `${t('menu.player', { n: i + 1 })}: ${p.controls}, #${p.raccoon + 1}`),
-    ];
-    this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 60, lines.join('\n'), {
-        fontFamily: 'sans-serif',
-        fontSize: '48px',
-        color: '#4a3d73',
-        align: 'center',
-        lineSpacing: 14,
-      })
-      .setOrigin(0.5);
+    const g = this.add.graphics();
+    drawSky(g);
+    drawClouds(g);
+    drawHills(g);
+    drawStreet(g);
+
+    this.plots = [];
+    for (let i = 0; i < session.playerCount; i++) {
+      const left = plotLeft(session.playerCount, i);
+      this.plots.push(drawPlot(g, left, HOUSE_COLORS[i % HOUSE_COLORS.length], 100 + i));
+    }
+
     createButton(this, {
-      x: GAME_WIDTH / 2,
-      y: GAME_HEIGHT - 120,
-      width: 420,
-      height: 100,
+      x: 130,
+      y: 50,
+      width: 200,
+      height: 70,
       label: t('menu.back'),
+      fontSize: 32,
       onClick: () => this.scene.start('Menu'),
     });
   }
