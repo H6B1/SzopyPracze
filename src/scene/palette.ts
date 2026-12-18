@@ -27,3 +27,11 @@ export const PAL = {
 } as const;
 
 export const HOUSE_COLORS = [PAL.coral, PAL.teal, PAL.mustard] as const;
+
+/** Multiply RGB by k (k<1 darker, k>1 lighter), clamped. Used for 3-tone shading. */
+export function shade(color: number, k: number): number {
+  const r = Math.min(255, Math.round(((color >> 16) & 255) * k));
+  const gr = Math.min(255, Math.round(((color >> 8) & 255) * k));
+  const b = Math.min(255, Math.round((color & 255) * k));
+  return (r << 16) | (gr << 8) | b;
+}
