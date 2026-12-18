@@ -1,142 +1,184 @@
 import Phaser from 'phaser';
-import { box, line, poly, type Pt } from './shapes';
+import { DEPTH_DX_PER_DY } from './layout';
 import { PAL, shade } from './palette';
+import { box, line, poly, type Pt } from './shapes';
+import type { YardStyle } from './yardStyle';
 
 type G = Phaser.GameObjects.Graphics;
 
-// Oblique ("cabinet") projection: depth goes up and to the right. Light comes from the top-left.
-const W = 340; // front wall width
-const H = 180; // wall height
-const DX = 64; // depth offset (x)
-const DY = 32; // depth offset (y, upward)
-const RH = 88; // ridge height above the wall top
-const O = 18; // roof overhang
+// Oblique projection: depth goes up and to the right (same vector as garden and fence).
+// The house has a gable end facing the street; the ridge runs into the depth, so both roof slopes are visible.
+const W = 300; // front wall width
+const H = 170; // wall height
+const DY = 62; // depth, vertical component
+const DX = DY * DEPTH_DX_PER_DY; // depth, horizontal component
+const RH = 86; // ridge height above the wall top
+const O = 16; // roof overhang (sides)
+const DOOR_W = 66;
+const DOOR_H = 104;
 
 export interface HouseAnchors {
-  window: { x: number; y: number; w: number; h: number };
-  /** Total horizontal extent of the house footprint. */
+  /** Door on the front wall; the helper walks out of it. */
+  door: { x: number; y: number; w: number; h: number };
+  /** Horizontal extent of the whole house including depth and overhang. */
   left: number;
   right: number;
 }
 
-/** Draws a 3D-looking house whose front wall bottom is at `baseY`, centered on `cx`. */
-export function drawHouse(g: G, cx: number, baseY: number, roofColor: number): HouseAnchors {
-  const x0 = cx - (W + DX) / 2;
+/** Interpolate a point on a roof slope: f = 0 at the eave, 1 at the ridge; u = 0 front, 1 back. */
+function slopePoint(eaveFront: Pt, ridgeFront: Pt, f: number, u: number): Pt {
+  return [
+    eaveFront[0] + (ridgeFront[0] - eaveFront[0]) * f + u * DX,
+    eaveFront[1] + (ridgeFront[1] - eaveFront[1]) * f - u * DY,
+  ];
+}
+
+function drawSlope(g: G, eaveFront: Pt, ridgeFront: Pt, color: number): void {
+  const p = (f: number, u: number) => slopePoint(eaveFront, ridgeFront, f, u);
+  poly(g, [p(0, 0), p(1, 0), p(1, 1), p(0, 1)], color, PAL.outline, 5);
+  const rows = 7;
+  for (let k = 1; k < rows; k++) {
+    const f = k / rows;
+    const a = p(f, 0);
+    const b = p(f, 1);
+    line(g, a[0], a[1], b[0], b[1], 3, shade(color, 0.72), 0.85);
+    // staggered tile edges running across the slope
+    const tiles = 7;
+    for (let t = (k % 2) * 0.5; t < tiles; t += 1) {
+      const u = t / tiles;
+      if (u > 1) break;
+      const s = p(f, u);
+      const e = p(f - 1 / rows, u);
+      line(g, s[0], s[1], e[0], e[1], 2, shade(color, 0.8), 0.7);
+    }
+  }
+  const ra = p(1, 0);
+  const rb = p(1, 1);
+  line(g, ra[0], ra[1] + 5, rb[0], rb[1] + 5, 6, shade(color, 1.28), 0.9); // lit ridge cap
+}
+
+/**
+ * Draws the house with its front wall bottom at `baseY`; the door is centered on `doorCenterX`.
+ * Light comes from the top-left: the left roof slope is lit, the right one and the side wall are in shade.
+ */
+export function drawHouse(g: G, doorCenterX: number, baseY: number, style: YardStyle): HouseAnchors {
+  const x0 = doorCenterX - (W - 70);
   const x1 = x0 + W;
   const y1 = baseY;
   const y0 = baseY - H;
-  const ridgeY = y0 - RH - DY / 2;
+  const xm = (x0 + x1) / 2;
+  const apex: Pt = [xm, y0 - RH];
+  const wall = style.wallColor;
+  const roof = style.roofColor;
 
-  // --- cast shadow on the lawn (falls to the right and slightly toward the viewer) ---
-  poly(
-    g,
-    [
-      [x0 + 10, y1],
-      [x1, y1],
-      [x1 + DX, y1 - DY],
-      [x1 + DX + 80, y1 - DY + 14],
-      [x1 + 90, y1 + 30],
-      [x0 + 40, y1 + 22],
-    ],
-    PAL.grassDark,
-    null,
-    0,
-    0.45,
-  );
+  // --- cast shadow on the lawn ---
+  poly(g, [[x0 + 14, y1], [x1, y1], [x1 + DX, y1 - DY], [x1 + DX + 70, y1 - DY + 16], [x1 + 80, y1 + 28], [x0 + 40, y1 + 20]], PAL.grassDark, null, 0, 0.42);
 
   // --- right side wall (in shade) ---
-  const sideWall = shade(PAL.wall, 0.74);
-  poly(g, [[x1, y0], [x1 + DX, y0 - DY], [x1 + DX, y1 - DY], [x1, y1]], sideWall);
+  poly(g, [[x1, y0], [x1 + DX, y0 - DY], [x1 + DX, y1 - DY], [x1, y1]], shade(wall, 0.72));
   for (let k = 1; k < 10; k++) {
     const t = k / 10;
-    line(g, x1, y0 + H * t, x1 + DX, y0 - DY + H * t, 2, shade(PAL.wallShade, 0.8), 0.9);
+    line(g, x1, y0 + H * t, x1 + DX, y0 - DY + H * t, 2, shade(wall, 0.6), 0.7);
   }
-  // small side window
-  poly(g, [[x1 + 14, y0 + 40], [x1 + 50, y0 + 22], [x1 + 50, y0 + 70], [x1 + 14, y0 + 88]], PAL.glass);
-  // right gable end (triangle under the roof)
-  poly(g, [[x1, y0], [x1 + DX, y0 - DY], [x1 + DX / 2, ridgeY]], shade(PAL.wall, 0.66));
+  poly(g, [[x1 + 12, y0 + 46], [x1 + 34, y0 + 34], [x1 + 34, y0 + 76], [x1 + 12, y0 + 88]], PAL.glass);
+  line(g, x1 + 12, y0 + 67, x1 + 34, y0 + 55, 3, PAL.outline);
 
-  // --- front wall: siding, ambient shading ---
-  box(g, x0, y0, W, H, PAL.wall, PAL.outline, 4);
-  for (let y = y0 + 20; y < y1 - 4; y += 14) line(g, x0 + 4, y, x1 - 4, y, 2, PAL.wallShade, 0.9);
-  // darker band near the ground (dirt / ambient occlusion)
+  // --- front wall with siding and ambient shading ---
+  box(g, x0, y0, W, H, wall, PAL.outline, 4);
+  for (let y = y0 + 16; y < y1 - 4; y += 14) line(g, x0 + 4, y, x1 - 4, y, 2, shade(wall, 0.9), 0.9);
   g.fillStyle(PAL.outline, 0.12).fillRect(x0 + 2, y1 - 26, W - 4, 24);
-  // left edge light, right edge slightly darker (rounded feel)
-  g.fillStyle(0xffffff, 0.18).fillRect(x0 + 2, y0 + 2, 10, H - 4);
+  g.fillStyle(0xffffff, 0.2).fillRect(x0 + 2, y0 + 2, 10, H - 4);
   g.fillStyle(PAL.outline, 0.1).fillRect(x1 - 14, y0 + 2, 12, H - 4);
-  // shadow cast by the roof overhang
-  g.fillStyle(PAL.outline, 0.3).fillRect(x0 + 2, y0 + 6, W - 4, 22);
-  g.fillStyle(PAL.outline, 0.15).fillRect(x0 + 2, y0 + 28, W - 4, 12);
 
-  // --- stoop and door ---
-  const dxo = x0 + 44;
-  const dy0 = y1 - 112;
-  box(g, dxo - 14, y1 - 12, 104, 12, shade(PAL.sidewalk, 0.85)); // step
-  g.fillStyle(0xffffff, 0.35).fillRect(dxo - 12, y1 - 11, 100, 4);
-  box(g, dxo - 6, dy0 - 6, 88, 118, PAL.wood); // frame
-  box(g, dxo, dy0, 76, 112, PAL.woodDark);
-  for (const py of [dy0 + 12, dy0 + 62]) {
-    box(g, dxo + 10, py, 22, 38, shade(PAL.woodDark, 0.8), null);
-    box(g, dxo + 44, py, 22, 38, shade(PAL.woodDark, 0.8), null);
-    line(g, dxo + 10, py, dxo + 32, py, 2, shade(PAL.woodDark, 1.4), 0.9);
-    line(g, dxo + 44, py, dxo + 66, py, 2, shade(PAL.woodDark, 1.4), 0.9);
+  // --- front gable triangle (wall colored) ---
+  poly(g, [[x0, y0], [x1, y0], apex], shade(wall, 0.96));
+  for (let y = y0 - 12; y > apex[1] + 14; y -= 14) {
+    const t = (y0 - y) / RH;
+    const half = (W / 2) * (1 - t);
+    line(g, xm - half + 6, y, xm + half - 6, y, 2, shade(wall, 0.88), 0.9);
   }
-  g.fillStyle(PAL.mustard, 1).fillCircle(dxo + 64, dy0 + 58, 6);
-  g.fillStyle(0xffffff, 0.6).fillCircle(dxo + 62, dy0 + 56, 2);
-
-  // --- window with frame depth, shutters and glass reflection ---
-  const win = { x: x0 + 196, y: y0 + 44, w: 108, h: 90 };
-  const shutter = shade(roofColor, 0.9);
-  for (const sx of [win.x - 36, win.x + win.w + 8]) {
-    box(g, sx, win.y - 4, 28, win.h + 8, shutter);
-    for (let sy = win.y + 4; sy < win.y + win.h; sy += 10) line(g, sx + 3, sy, sx + 25, sy, 2, shade(shutter, 0.7), 0.9);
-  }
-  box(g, win.x - 8, win.y - 8, win.w + 16, win.h + 16, shade(PAL.wall, 1.05)); // frame
-  box(g, win.x, win.y, win.w, win.h, PAL.glass);
-  g.fillStyle(PAL.outline, 0.28).fillRect(win.x + 2, win.y + 2, win.w - 4, 14); // frame shadow on the glass
-  line(g, win.x + win.w / 2, win.y, win.x + win.w / 2, win.y + win.h, 5, shade(PAL.wall, 1.05));
-  line(g, win.x, win.y + win.h / 2, win.x + win.w, win.y + win.h / 2, 5, shade(PAL.wall, 1.05));
-  g.lineStyle(3, PAL.outline, 1).strokeRect(win.x, win.y, win.w, win.h);
-  poly(g, [[win.x + 12, win.y + win.h - 6], [win.x + 34, win.y + 18], [win.x + 48, win.y + 18], [win.x + 26, win.y + win.h - 6]], 0xffffff, null, 0, 0.3);
-  box(g, win.x - 12, win.y + win.h + 8, win.w + 24, 12, PAL.wood); // sill
-  g.fillStyle(PAL.outline, 0.25).fillRect(win.x - 10, win.y + win.h + 20, win.w + 20, 6); // sill shadow
-
-  // --- roof: front slope (a parallelogram leaning back), tile rows, fascia ---
-  const slopeBottom = y0 + 6;
-  const slopeRise = slopeBottom - ridgeY;
-  const at = (f: number, x: number): Pt => [x + (f * DX) / 2, slopeBottom - f * slopeRise];
-  const roofLit = shade(roofColor, 1.05);
-  poly(g, [at(0, x0 - O), at(0, x1 + O), at(1, x1 + O), at(1, x0 - O)], roofLit, PAL.outline, 5);
-  const rows = 8;
-  for (let k = 1; k < rows; k++) {
-    const f = k / rows;
-    const a = at(f, x0 - O);
-    const b = at(f, x1 + O);
-    line(g, a[0], a[1], b[0], b[1], 3, shade(roofColor, 0.7), 0.85);
-    // staggered tile ends
-    for (let x = x0 - O + ((k % 2) * 18); x < x1 + O; x += 36) {
-      const p = at(f, x);
-      const q = at(f - 1 / rows, x);
-      line(g, p[0], p[1], q[0], q[1], 2, shade(roofColor, 0.78), 0.7);
+  if (style.atticWindow !== 'none') {
+    const cy = y0 - RH * 0.42;
+    if (style.atticWindow === 'round') {
+      g.fillStyle(PAL.glass, 1).fillCircle(xm, cy, 17);
+      g.lineStyle(4, PAL.outline, 1).strokeCircle(xm, cy, 17);
+      g.lineStyle(3, shade(wall, 1.05), 1);
+      g.beginPath();
+      g.moveTo(xm - 17, cy);
+      g.lineTo(xm + 17, cy);
+      g.moveTo(xm, cy - 17);
+      g.lineTo(xm, cy + 17);
+      g.strokePath();
+    } else {
+      box(g, xm - 15, cy - 15, 30, 30, PAL.glass, PAL.outline, 4);
+      line(g, xm, cy - 15, xm, cy + 15, 3, shade(wall, 1.05));
     }
   }
-  // gradient: darker toward the ridge-lit eave is lighter; add highlight along the ridge
-  const rl = at(1, x0 - O);
-  const rr = at(1, x1 + O);
-  line(g, rl[0], rl[1] + 4, rr[0], rr[1] + 4, 6, shade(roofColor, 1.3), 0.9);
-  line(g, rl[0], rl[1], rr[0], rr[1], 4, PAL.outline, 1);
-  // fascia board under the eave + its shadow
-  box(g, x0 - O, slopeBottom - 2, W + 2 * O, 9, shade(roofColor, 0.62), PAL.outline, 3);
 
-  // --- chimney (three visible faces) on the right part of the slope ---
-  const cf = 0.55;
-  const base = at(cf, x0 + W * 0.7);
-  const cw = 38;
-  const ch = 64;
-  box(g, base[0], base[1] - ch, cw, ch, PAL.wood, PAL.outline, 3);
-  for (let by = base[1] - ch + 12; by < base[1]; by += 14) line(g, base[0] + 2, by, base[0] + cw - 2, by, 2, shade(PAL.wood, 0.75), 0.9);
-  poly(g, [[base[0] + cw, base[1] - ch], [base[0] + cw + 14, base[1] - ch - 7], [base[0] + cw + 14, base[1] - 7], [base[0] + cw, base[1]]], shade(PAL.wood, 0.7));
-  poly(g, [[base[0] - 3, base[1] - ch], [base[0] + 11, base[1] - ch - 7], [base[0] + cw + 14, base[1] - ch - 7], [base[0] + cw + 3, base[1] - ch]], shade(PAL.wood, 1.25));
+  // --- roof slopes (left lit, right shaded), front barge boards ---
+  const eaveL: Pt = [x0 - O, y0 + 6];
+  const eaveR: Pt = [x1 + O, y0 + 6];
+  drawSlope(g, eaveR, apex, shade(roof, 0.8));
+  drawSlope(g, eaveL, apex, shade(roof, 1.06));
+  // front barge boards give the roof visible thickness
+  for (const [a, b] of [[eaveL, apex], [apex, eaveR]] as const) {
+    line(g, a[0], a[1] + 2, b[0], b[1] + 2, 9, shade(roof, 0.6), 1);
+    line(g, a[0], a[1] + 2, b[0], b[1] + 2, 3, PAL.outline, 1);
+  }
+  // eave shadow on the front wall
+  g.fillStyle(PAL.outline, 0.28).fillRect(x0 + 2, y0 + 8, W - 4, 14);
 
-  return { window: win, left: x0 - O, right: x1 + DX };
+  // --- chimney on a slope ---
+  if (style.hasChimney) {
+    const base = style.chimneyOnLeftSlope
+      ? slopePoint(eaveL, apex, 0.5, 0.62)
+      : slopePoint(eaveR, apex, 0.5, 0.62);
+    const cw = 34;
+    const ch = 56;
+    box(g, base[0] - cw / 2, base[1] - ch, cw, ch, PAL.wood, PAL.outline, 3);
+    for (let by = base[1] - ch + 12; by < base[1]; by += 14) line(g, base[0] - cw / 2 + 2, by, base[0] + cw / 2 - 2, by, 2, shade(PAL.wood, 0.75), 0.9);
+    poly(g, [[base[0] + cw / 2, base[1] - ch], [base[0] + cw / 2 + 12, base[1] - ch - 6], [base[0] + cw / 2 + 12, base[1] - 6], [base[0] + cw / 2, base[1]]], shade(PAL.wood, 0.7));
+    poly(g, [[base[0] - cw / 2 - 3, base[1] - ch], [base[0] - cw / 2 + 9, base[1] - ch - 6], [base[0] + cw / 2 + 12, base[1] - ch - 6], [base[0] + cw / 2 + 3, base[1] - ch]], shade(PAL.wood, 1.25));
+  }
+
+  // --- stoop and door (the helper walks out of it) ---
+  const door = { x: doorCenterX - DOOR_W / 2, y: y1 - DOOR_H, w: DOOR_W, h: DOOR_H };
+  box(g, door.x - 14, y1 - 12, DOOR_W + 28, 12, shade(PAL.sidewalk, 0.85));
+  g.fillStyle(0xffffff, 0.35).fillRect(door.x - 12, y1 - 11, DOOR_W + 24, 4);
+  box(g, door.x - 6, door.y - 6, door.w + 12, door.h + 6, shade(wall, 1.08));
+  box(g, door.x, door.y, door.w, door.h, style.accentColor);
+  g.fillStyle(PAL.outline, 0.25).fillRect(door.x + 2, door.y + 2, door.w - 4, 12); // lintel shadow
+  for (const py of [door.y + 14, door.y + 58]) {
+    box(g, door.x + 9, py, 18, 34, shade(style.accentColor, 0.78), null);
+    box(g, door.x + 39, py, 18, 34, shade(style.accentColor, 0.78), null);
+    line(g, door.x + 9, py, door.x + 27, py, 2, shade(style.accentColor, 1.35), 0.9);
+    line(g, door.x + 39, py, door.x + 57, py, 2, shade(style.accentColor, 1.35), 0.9);
+  }
+  g.fillStyle(PAL.mustard, 1).fillCircle(door.x + 56, door.y + 54, 5);
+  g.fillStyle(0xffffff, 0.6).fillCircle(door.x + 54, door.y + 52, 2);
+
+  // --- small window on the left of the front wall ---
+  const win = { x: x0 + 42, y: y0 + 46, w: 58, h: 52 };
+  if (style.hasShutters) {
+    for (const sx of [win.x - 20, win.x + win.w + 4]) {
+      box(g, sx, win.y - 2, 16, win.h + 4, style.accentColor);
+      for (let sy = win.y + 4; sy < win.y + win.h; sy += 9) line(g, sx + 2, sy, sx + 14, sy, 2, shade(style.accentColor, 0.7), 0.9);
+    }
+  }
+  box(g, win.x - 6, win.y - 6, win.w + 12, win.h + 12, shade(wall, 1.08));
+  box(g, win.x, win.y, win.w, win.h, PAL.glass);
+  g.fillStyle(PAL.outline, 0.28).fillRect(win.x + 2, win.y + 2, win.w - 4, 9);
+  line(g, win.x + win.w / 2, win.y, win.x + win.w / 2, win.y + win.h, 4, shade(wall, 1.08));
+  line(g, win.x, win.y + win.h / 2, win.x + win.w, win.y + win.h / 2, 4, shade(wall, 1.08));
+  g.lineStyle(3, PAL.outline, 1).strokeRect(win.x, win.y, win.w, win.h);
+  poly(g, [[win.x + 8, win.y + win.h - 5], [win.x + 20, win.y + 12], [win.x + 28, win.y + 12], [win.x + 16, win.y + win.h - 5]], 0xffffff, null, 0, 0.3);
+  // flower box under the window
+  box(g, win.x - 10, win.y + win.h + 6, win.w + 20, 12, style.accentColor);
+  for (let i = 0; i < 5; i++) {
+    const fx = win.x - 4 + i * ((win.w + 8) / 4);
+    g.fillStyle(PAL.hillNearLine, 1).fillCircle(fx, win.y + win.h + 5, 5);
+    g.fillStyle(style.flowerColors[i % style.flowerColors.length], 1).fillCircle(fx, win.y + win.h, 4);
+  }
+
+  return { door, left: x0 - O, right: x1 + DX + O };
 }
