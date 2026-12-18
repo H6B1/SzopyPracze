@@ -1,3 +1,58 @@
 // Central balance/config file. Tweak values here and reload to test.
+// Times are in seconds (before dividing by the game tempo multiplier).
+
 export const GAME_WIDTH = 1920;
 export const GAME_HEIGHT = 1080;
+
+// ---- Session options (selectable on the start screen) ----
+export const MATCH_DURATIONS_MIN = [2, 3, 5] as const;
+export const TEMPO_OPTIONS = [0.5, 1, 2.5, 5] as const;
+export const DEFAULT_MATCH_DURATION_MIN = 2;
+export const DEFAULT_TEMPO = 1;
+export const MAX_PLAYERS = 3;
+export const AVAILABLE_LANGUAGES = ['en', 'pl'] as const;
+export const DEFAULT_LANGUAGE = 'en';
+
+// ---- Garden / laundry ----
+export const LINE_SLOTS = 2; // clothespin places on the drying line per player
+export const WASH_TIME = 5; // helper's constant washing time
+export const BASKET_SPAWN_INTERVAL = 4; // new dirty item appears in the basket every N s
+export const BASKET_MAX_ITEMS = 4; // dirty basket capacity
+
+// ---- Clothes ----
+export type ClothesType = 'socks' | 'shirt' | 'pants';
+
+export interface ClothesConfig {
+  points: number;
+  dryTime: number;
+}
+
+export const CLOTHES: Record<ClothesType, ClothesConfig> = {
+  socks: { points: 5, dryTime: 5 },
+  shirt: { points: 10, dryTime: 7 },
+  pants: { points: 15, dryTime: 10 },
+};
+
+// ---- Points for interactions (fixed, Overcooked style) ----
+export const POINTS = {
+  takeFromBasket: 1,
+  hangOnLine: 1,
+  collectDry: 0, // dry clothes award CLOTHES[type].points
+};
+
+// ---- Obstacles ----
+export type ObstacleType = 'car' | 'ball' | 'bird' | 'rain';
+
+export const OBSTACLE_TYPES: readonly ObstacleType[] = ['car', 'ball', 'bird', 'rain'];
+export const OBSTACLE_MIN_INTERVAL = 10; // s between obstacles (divided by tempo)
+export const OBSTACLE_MAX_INTERVAL = 25;
+export const OBSTACLE_WARNING_TIME = 2; // s of warning before the effect (divided by tempo)
+export const SAME_OBSTACLES_FOR_ALL = true; // same obstacle sequence/timing for every player
+export const SAME_CLOTHES_FOR_ALL = true; // same clothes order for every player
+
+// ---- Controls ----
+export const KEY_BINDINGS = [
+  { up: 'W', down: 'S', left: 'A', right: 'D', action: 'SPACE' },
+  { up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', action: 'ENTER' },
+  { up: 'I', down: 'K', left: 'J', right: 'L', action: 'H' },
+] as const;
