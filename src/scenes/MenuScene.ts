@@ -144,14 +144,14 @@ export class MenuScene extends Phaser.Scene {
       // Raccoon chooser (placeholder blob until stage 9)
       const color = RACCOON_PLACEHOLDER_COLORS[p.raccoon];
       const r = this.add.graphics();
-      r.fillStyle(color, 1).fillCircle(cx, cy - 55, 62).fillCircle(cx - 42, cy - 105, 24).fillCircle(cx + 42, cy - 105, 24);
-      r.fillStyle(0x4a3d73, 1).fillRect(cx - 52, cy - 75, 104, 26).fillCircle(cx - 22, cy - 62, 6).fillCircle(cx + 22, cy - 62, 6);
-      this.add.text(cx, cy + 30, `${p.raccoon + 1} / ${RACCOON_COUNT}`, { fontFamily: FONT, fontSize: '30px', color: DARK }).setOrigin(0.5);
+      r.fillStyle(color, 1).fillCircle(cx, cy - 40, 62).fillCircle(cx - 42, cy - 90, 24).fillCircle(cx + 42, cy - 90, 24);
+      r.fillStyle(0x4a3d73, 1).fillRect(cx - 52, cy - 60, 104, 26).fillCircle(cx - 22, cy - 47, 6).fillCircle(cx + 22, cy - 47, 6);
+      this.add.text(cx, cy + 42, `${p.raccoon + 1} / ${RACCOON_COUNT}`, { fontFamily: FONT, fontSize: '30px', color: DARK }).setOrigin(0.5);
       const step = (d: number) => this.change(() => {
         p.raccoon = (p.raccoon + d + RACCOON_COUNT) % RACCOON_COUNT;
       });
-      createButton(this, { x: cx - 190, y: cy - 55, width: 90, height: 90, label: '◀', onClick: () => step(-1) });
-      createButton(this, { x: cx + 190, y: cy - 55, width: 90, height: 90, label: '▶', onClick: () => step(1) });
+      createButton(this, { x: cx - 190, y: cy - 40, width: 90, height: 90, label: '◀', onClick: () => step(-1) });
+      createButton(this, { x: cx + 190, y: cy - 40, width: 90, height: 90, label: '▶', onClick: () => step(1) });
 
       // Controls toggle
       (['keyboard', 'touch'] as const).forEach((scheme, k) => {
