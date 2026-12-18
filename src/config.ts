@@ -56,3 +56,11 @@ export const KEY_BINDINGS = [
   { up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', action: 'ENTER' },
   { up: 'I', down: 'K', left: 'J', right: 'L', action: 'H' },
 ] as const;
+
+// ---- Raccoons ----
+export const RACCOON_COUNT = 10;
+// Placeholder body colors until the procedural raccoons are drawn (stage 9).
+export const RACCOON_PLACEHOLDER_COLORS = [
+  0xb8a9c9, 0xf4a6a6, 0xa6d8f4, 0xf4d9a6, 0xa6f4c3,
+  0xf4a6e1, 0xd0f4a6, 0xf4c1a6, 0xa6b5f4, 0xe6e6a6,
+] as const;
