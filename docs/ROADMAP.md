@@ -2,8 +2,8 @@
 
 Każdy etap = wiele małych commitów.
 
-1. **Szkielet**: Vite + TypeScript + Phaser, skalowanie do Full HD, pusta scena, deploy na GitHub Pages.
-2. **Config i i18n**: `src/config.ts`, `src/i18n/en.ts`, `pl.ts`, seeded RNG.
+1. ✅ **Szkielet**: Vite + TypeScript + Phaser, skalowanie do Full HD, pusta scena, deploy na GitHub Pages.
+2. ✅ **Config i i18n**: `src/config.ts`, `src/i18n/en.ts`, `pl.ts`, seeded RNG.
 3. **Ekran startowy**: liczba graczy, sterowanie, wybór szopa, czas gry, tempo.
 4. **Scena**: domki, ogródki, druty, płotek, ulica (grafika proceduralna, pastele).
 5. **Jeden gracz**: ruch, przycisk akcji, kosz, pomocnik + pralka, wieszanie, schnięcie, punkty.
