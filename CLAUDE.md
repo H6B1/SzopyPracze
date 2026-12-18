@@ -10,4 +10,10 @@ Szczegóły rozgrywki: `docs/GAME_DESIGN.md`.
 - Styl: prosty, kolorowy, nierealistyczny, spokojna muzyka w tle.
 
 ## Stack
-Do ustalenia (patrz docs/GAME_DESIGN.md).
+Vite + TypeScript + Phaser 3, statyczny build (GitHub Pages). Assety generowane w kodzie, bez plików zewnętrznych.
+
+## Konwencje
+- Wszystkie wartości do balansowania w `src/config.ts`.
+- Teksty UI tylko przez słowniki w `src/i18n/` (domyślnie `en`, także `pl`).
+- Losowość (kolejność ubrań, zdarzenia) przez seedowany RNG, żeby gracze mieli tę samą sekwencję.
+- Dokumenty: `docs/GAME_DESIGN.md`, `docs/ROADMAP.md`, `docs/TODO.md`.
