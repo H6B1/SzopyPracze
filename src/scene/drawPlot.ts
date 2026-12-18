@@ -126,8 +126,8 @@ export function drawPlot(g: G, left: number, roofColor: number, seed: number): P
   // --- fence ---
   g.lineStyle(4, PAL.outline, 1);
   for (const ry of [FENCE_Y - 34, FENCE_Y - 14]) {
-    g.fillStyle(PAL.wood, 1).fillRect(left + 4, ry - 4, PLOT_WIDTH - 8, 8);
-    g.strokeRect(left + 4, ry - 4, PLOT_WIDTH - 8, 8);
+    g.fillStyle(PAL.wood, 1).fillRect(left + 4, ry - 4, PLOT_WIDTH - 28, 8);
+    g.strokeRect(left + 4, ry - 4, PLOT_WIDTH - 28, 8);
   }
   for (let x = left + 10; x < left + PLOT_WIDTH - 20; x += 34) {
     g.fillStyle(PAL.wood, 1).fillRect(x, FENCE_Y - 52, 22, 52);
