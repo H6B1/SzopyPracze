@@ -35,6 +35,7 @@ interface Crossing {
   speed: number; // px/s
   dir: 1 | -1; // 1: driving/flying right, -1: left
   pending: number[]; // yards not reached yet (only for dir 1)
+  reachX: (yard: number) => number; // x where a yard counts as reached
   onReach: (yard: number) => void;
   update?: (dt: number) => void;
 }
@@ -64,7 +65,8 @@ export class ObstacleFx {
   ) {
     this.darkness = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x1d2a3a, 1).setOrigin(0).setAlpha(0).setDepth(RAIN_DEPTH - 1);
     this.rainGfx = scene.add.graphics().setDepth(RAIN_DEPTH);
-    this.puddles = yards.map((_, i) => scene.add.image(this.yardCenterX(i), LANE_Y.far + 14, TEX.puddle).setDepth(CAR_DEPTH - 1).setAlpha(0));
+    // puddles lie on the road right in front of the houses
+    this.puddles = yards.map((y) => scene.add.image(y.houseX, LANE_Y.far + 14, TEX.puddle).setDepth(CAR_DEPTH - 1).setAlpha(0));
   }
 
   private yardCenterX(i: number): number {
@@ -131,6 +133,7 @@ export class ObstacleFx {
       dir,
       speed: (GAME_WIDTH + 280) / time,
       pending: [...targets].sort((a, b) => this.yardCenterX(a) - this.yardCenterX(b)),
+      reachX: (yard) => this.yardCenterX(yard),
       onReach,
     };
     this.crossings.push(c);
@@ -156,6 +159,7 @@ export class ObstacleFx {
       for (const slot of this.hits.carSplash(yard)) this.splash(car.img.x, FENCE_Y, this.slotPoint(yard, slot), MUD, 14);
     });
     car.img.setOrigin(0.5, 0.8);
+    car.reachX = (yard) => this.puddles[yard].x; // splashes when it drives through the puddle
   }
 
   private startBird(targets: number[]): void {
@@ -257,7 +261,7 @@ export class ObstacleFx {
       const c = this.crossings[i];
       c.img.x += c.speed * c.dir * dt;
       c.update?.(dt);
-      while (c.pending.length && c.img.x >= this.yardCenterX(c.pending[0])) c.onReach(c.pending.shift()!);
+      while (c.pending.length && c.img.x >= c.reachX(c.pending[0])) c.onReach(c.pending.shift()!);
       if (c.img.x > GAME_WIDTH + 140 || c.img.x < -140) {
         c.img.destroy();
         this.crossings.splice(i, 1);
