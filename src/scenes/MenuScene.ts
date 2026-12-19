@@ -3,6 +3,7 @@ import {
   AVAILABLE_LANGUAGES,
   GAME_HEIGHT,
   GAME_WIDTH,
+  KEY_HINTS,
   MATCH_DURATIONS_MIN,
   RACCOON_COUNT,
   RACCOON_PLACEHOLDER_COLORS,
@@ -20,7 +21,6 @@ import { addSettingsButton } from '../ui/settingsButton';
 const FONT = UI_FONT;
 const DARK = UI.inkCss;
 
-const KEY_HINTS = ['W A S D + Space', '← ↑ ↓ → + Enter', 'I J K L + H'];
 
 export class MenuScene extends Phaser.Scene {
   private clouds!: Clouds;
