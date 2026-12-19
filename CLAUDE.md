@@ -10,6 +10,7 @@ Szczegóły rozgrywki: `docs/GAME_DESIGN.md`.
   Pierwsza w miarę grywalna wersja = `v1.0.0`. Do 1.0.0 pracujemy na `main`; od 1.0.0 każda zmiana na osobnej gałęzi + PR.
 - Gra ma działać w przeglądarce, przede wszystkim na dużych ekranach dotykowych (multi-touch, duże przyciski).
 - Styl: prosty, kolorowy, nierealistyczny, spokojna muzyka w tle.
+- Żadnych emoji ani symboli Unicode (◀ ▶ ← → itp.) w UI – ikony jako SVG generowane w kodzie (`src/ui/icons.ts`).
 
 ## Stack
 Vite + TypeScript + Phaser 3, statyczny build (GitHub Pages). Assety generowane w kodzie, bez plików zewnętrznych.
