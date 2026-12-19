@@ -112,6 +112,12 @@ export const CLOUD_DRIFT_SPEED = 5; // px/s without wind
 export const CLOUD_WIND_PUSH_LIGHT = 70; // extra px/s in light wind
 export const CLOUD_WIND_PUSH_STRONG = 260; // extra px/s in strong wind
 
+// ---- Audio (everything is synthesized in code) ----
+export const MUSIC_VOLUME = 0.22; // 0..1
+export const SFX_VOLUME = 0.5; // 0..1
+export const MUSIC_BPM = 76;
+export const TIME_TICK_FROM = 10; // s left when the clock starts ticking
+
 // ---- Frame rate ----
 export const FPS_OPTIONS = [30, 60] as const;
 export const DEFAULT_FPS = 30;

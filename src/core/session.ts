@@ -22,6 +22,8 @@ export interface SessionSettings {
   durationMin: number;
   tempo: number;
   fps: number;
+  musicOn: boolean;
+  soundsOn: boolean;
 }
 
 const STORAGE_KEY = 'szopy.session';
@@ -36,6 +38,8 @@ function defaults(): SessionSettings {
     durationMin: DEFAULT_MATCH_DURATION_MIN,
     tempo: DEFAULT_TEMPO,
     fps: DEFAULT_FPS,
+    musicOn: true,
+    soundsOn: true,
   };
 }
 
@@ -50,6 +54,8 @@ function load(): SessionSettings {
     if ((MATCH_DURATIONS_MIN as readonly number[]).includes(raw.durationMin)) base.durationMin = raw.durationMin;
     if ((TEMPO_OPTIONS as readonly number[]).includes(raw.tempo)) base.tempo = raw.tempo;
     if ((FPS_OPTIONS as readonly number[]).includes(raw.fps)) base.fps = raw.fps;
+    if (typeof raw.musicOn === 'boolean') base.musicOn = raw.musicOn;
+    if (typeof raw.soundsOn === 'boolean') base.soundsOn = raw.soundsOn;
     if (Array.isArray(raw.players)) {
       raw.players.slice(0, MAX_PLAYERS).forEach((p: Partial<PlayerSetup>, i: number) => {
         if (p?.controls === 'keyboard' || p?.controls === 'touch') base.players[i].controls = p.controls;
