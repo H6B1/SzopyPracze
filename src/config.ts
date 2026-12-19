@@ -77,3 +77,14 @@ export const WIND_DURATION_MAX = 10; // s
 export const WIND_LIGHT_DRY_SPEEDUP = 1.5; // drying speed multiplier during light wind
 export const WIND_STRONG_DROP_CHANCE = 0.25; // chance per second that a hung item is blown off in strong wind
 export const WIND_PREVIEW_IN_SCENE = true; // temporary: random wind in the scene to preview the effect
+
+// ---- Clouds ----
+export const CLOUD_COUNT = 6;
+export const CLOUD_SHAPE_COUNT = 10; // random cloud shapes generated at startup
+export const CLOUD_DRIFT_SPEED = 5; // px/s without wind
+export const CLOUD_WIND_PUSH_LIGHT = 70; // extra px/s in light wind
+export const CLOUD_WIND_PUSH_STRONG = 260; // extra px/s in strong wind
+
+// ---- Frame rate ----
+export const FPS_OPTIONS = [30, 60] as const;
+export const DEFAULT_FPS = 30;

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { CLOUD_WIND_PUSH_LIGHT, CLOUD_WIND_PUSH_STRONG, GAME_HEIGHT, GAME_WIDTH } from '../config';
 
 export type WindStrength = 'none' | 'light' | 'strong';
 
@@ -73,6 +73,11 @@ export class Wind {
   start(strength: 'light' | 'strong', durationSeconds: number): void {
     this.strength = strength;
     this.remaining = durationSeconds;
+  }
+
+  /** Extra cloud speed (px/s) caused by the current wind, faded in and out smoothly. */
+  get cloudPush(): number {
+    return this.intensity * (this.strength === 'strong' ? CLOUD_WIND_PUSH_STRONG : CLOUD_WIND_PUSH_LIGHT);
   }
 
   get active(): boolean {
