@@ -166,9 +166,9 @@ export class MenuScene extends Phaser.Scene {
       this.add.text(cx, cy - 150, t('menu.player', { n: i + 1 }), { fontFamily: FONT, fontSize: '44px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
 
       // raccoon chooser: the raccoon on a soft spot in its color, with its name
-      g.fillStyle(RACCOON_COLORS[p.raccoon], 0.45).fillEllipse(cx, cy + 22, 170, 34);
-      this.add.image(cx, cy + 30, TEX.raccoonBig(p.raccoon)).setOrigin(0.5, 1);
-      this.add.text(cx, cy + 44, raccoonName(p.raccoon), { fontFamily: FONT, fontSize: '32px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
+      g.fillStyle(RACCOON_COLORS[p.raccoon], 0.45).fillEllipse(cx, cy + 12, 170, 30);
+      this.add.image(cx, cy + 20, TEX.raccoonBig(p.raccoon)).setOrigin(0.5, 1);
+      this.add.text(cx, cy + 46, raccoonName(p.raccoon), { fontFamily: FONT, fontSize: '32px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
       const step = (d: number) => this.change(() => {
         p.raccoon = (p.raccoon + d + RACCOON_COUNT) % RACCOON_COUNT;
       });
