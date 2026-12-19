@@ -38,6 +38,13 @@ export const RACCOONS: RaccoonSpec[] = [
 /** The helper: a grey raccoon in a white apron. */
 export const HELPER_SPEC: RaccoonSpec = { fur: 0xa8a8a8, outfit: 'apron', outfitColor: 0xffffff, hat: 'none', hatColor: 0, accessory: 'none' };
 
+/** Little raccoons from the school bus who play with the ball (drawn smaller). */
+export const KID_SPECS: RaccoonSpec[] = [
+  { fur: 0xa3a0a8, outfit: 'tshirt', outfitColor: PAL.teal, hat: 'cap', hatColor: PAL.mustard, accessory: 'none' },
+  { fur: 0xaca294, outfit: 'dress', outfitColor: PAL.coral, hat: 'bow', hatColor: PAL.mustard, accessory: 'freckles' },
+  { fur: 0x979ca6, outfit: 'striped', outfitColor: 0x8f86b8, hat: 'beanie', hatColor: PAL.coral, accessory: 'none' },
+];
+
 /** Base drawing size; textures are W x H times the scale, feet at the bottom center. */
 export const RACCOON_W = 90;
 export const RACCOON_H = 122;

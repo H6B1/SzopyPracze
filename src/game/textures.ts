@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { TOUCH_ACTION_SIZE, TOUCH_BUTTON_SIZE, type ClothesType } from '../config';
 import { PAL, shade } from '../scene/palette';
-import { drawRaccoon, HELPER_SPEC, RACCOON_H, RACCOON_W, RACCOONS } from './raccoons';
+import { drawRaccoon, HELPER_SPEC, KID_SPECS, RACCOON_H, RACCOON_W, RACCOONS } from './raccoons';
 
 const BIG_SCALE = 1.35;
 const HELPER_SCALE = 0.72;
+export const KID_SCALE = 0.6;
 
 type G = Phaser.GameObjects.Graphics;
 
@@ -13,6 +14,8 @@ export const TEX = {
   raccoon: (index: number) => `raccoon-${index}`,
   raccoonBig: (index: number) => `raccoon-big-${index}`, // menu
   helper: 'helper',
+  kid: (index: number) => `kid-${index}`,
+  bus: 'school-bus',
   basketDirty: 'basket-dirty',
   basketClean: 'basket-clean',
   crate: 'crate',
@@ -169,6 +172,28 @@ function drawCar(g: G, paint: number): void {
   }
 }
 
+/** Bus texture size; the door is at BUS_DOOR_DX from the center (bus drawn facing right). */
+export const BUS_W = 340;
+export const BUS_H = 140;
+export const BUS_DOOR_DX = 74;
+
+function drawBus(g: G): void {
+  // yellow school bus driving to the right: long body, a short hood in front, a row of windows, the door
+  fillOutlined(g, [[10, 112], [10, 26], [22, 12], [252, 12], [264, 26], [264, 52], [318, 60], [332, 74], [332, 112]], PAL.mustard);
+  g.fillStyle(shade(PAL.mustard, 0.8), 1).fillRect(12, 96, 318, 14);
+  g.fillStyle(INK, 1).fillRect(12, 72, 250, 5).fillRect(264, 82, 66, 4); // black side stripes
+  for (let i = 0; i < 5; i++) fillOutlined(g, [[24 + i * 40, 24], [56 + i * 40, 24], [56 + i * 40, 58], [24 + i * 40, 58]], PAL.glass, 2);
+  fillOutlined(g, [[230, 24], [256, 24], [256, 96], [230, 96]], shade(PAL.glass, 0.9), 2); // door
+  g.lineStyle(2, INK, 1).lineBetween(243, 26, 243, 94);
+  fillOutlined(g, [[266, 30], [282, 52], [266, 52]], PAL.glass, 2); // windshield
+  g.fillStyle(0xfff3b0, 1).fillCircle(326, 90, 6); // headlight
+  g.fillStyle(PAL.coral, 1).fillCircle(16, 40, 5); // stop light
+  for (const x of [72, 276]) {
+    g.fillStyle(INK, 1).fillCircle(x, 114, 20);
+    g.fillStyle(0xd9d9d9, 1).fillCircle(x, 114, 9);
+  }
+}
+
 function drawBall(g: G): void {
   g.fillStyle(0xffffff, 1).fillCircle(20, 20, 17);
   g.fillStyle(PAL.coral, 1).slice(20, 20, 17, -0.6, 0.9, false).fillPath();
@@ -204,6 +229,8 @@ export function createGameTextures(scene: Phaser.Scene): void {
   bake(scene, TEX.padRing, TOUCH_ACTION_SIZE + 20, TOUCH_ACTION_SIZE + 20, (g) => drawPadRing(g, TOUCH_ACTION_SIZE + 20));
   CAR_PAINTS.forEach((paint, i) => bake(scene, TEX.car(i), 222, 92, (g) => drawCar(g, paint)));
   bake(scene, TEX.ball, 40, 40, drawBall);
+  bake(scene, TEX.bus, BUS_W, BUS_H, drawBus);
+  KID_SPECS.forEach((spec, i) => bake(scene, TEX.kid(i), RACCOON_W * KID_SCALE, RACCOON_H * KID_SCALE, (g) => drawRaccoon(g, spec, KID_SCALE)));
   bake(scene, TEX.birdUp, 64, 46, (g) => drawBird(g, true));
   bake(scene, TEX.birdDown, 64, 46, (g) => drawBird(g, false));
   bake(scene, TEX.puddle, 200, 40, (g) => {
