@@ -104,7 +104,6 @@ export const WIND_DURATION_MIN = 6; // s
 export const WIND_DURATION_MAX = 10; // s
 export const WIND_LIGHT_DRY_SPEEDUP = 1.5; // drying speed multiplier during light wind
 export const WIND_STRONG_DROP_CHANCE = 0.25; // chance per second that a hung item is blown off in strong wind
-export const WIND_PREVIEW_IN_SCENE = true; // temporary: random wind in the scene to preview the effect
 
 // ---- Clouds ----
 export const CLOUD_COUNT = 6;

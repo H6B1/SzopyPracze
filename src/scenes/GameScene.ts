@@ -1,16 +1,19 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, KEY_HINTS, RACCOON_PLACEHOLDER_COLORS, SAME_CLOTHES_FOR_ALL, TOUCH_PAD_Y, WIND_DURATION_MAX, WIND_DURATION_MIN, WIND_PREVIEW_IN_SCENE } from '../config';
+import { GAME_WIDTH, KEY_HINTS, RACCOON_PLACEHOLDER_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TOUCH_PAD_Y, type ObstacleType } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { session } from '../core/session';
 import { Clouds } from '../effects/Clouds';
+import { ObstacleFx } from '../effects/ObstacleFx';
 import { Wind } from '../effects/Wind';
 import { Hud } from '../game/Hud';
 import { KeyboardInput } from '../game/KeyboardInput';
+import { ObstacleScheduler, type ObstacleEvent } from '../game/ObstacleScheduler';
 import type { PlayerInput } from '../game/PlayerInput';
 import { TouchInput } from '../game/TouchInput';
 import { YardModel } from '../game/YardModel';
 import { YardView } from '../game/YardView';
 import { t } from '../i18n';
+import type { TranslationKey } from '../i18n/en';
 import { bakeLayers, bakeStatic } from '../scene/bake';
 import { drawHills, drawSky } from '../scene/drawBackdrop';
 import { drawYards, FRONT_LAYER_Y, lineGroundY, type YardAnchors } from '../scene/drawYard';
@@ -20,6 +23,15 @@ import { drawStreet } from '../scene/drawStreet';
 import { yardStyleFor } from '../scene/yardStyle';
 import { addSettingsButton } from '../ui/settingsButton';
 import { UI, UI_FONT } from '../ui/theme';
+
+/** Warning shown before each obstacle (light wind has its own). */
+const WARNING_KEYS: Record<ObstacleType, TranslationKey> = {
+  car: 'obstacle.car',
+  ball: 'obstacle.ball',
+  bird: 'obstacle.bird',
+  rain: 'obstacle.rain',
+  wind: 'obstacle.windStrong',
+};
 
 interface PlayerSlot {
   model: YardModel;
@@ -37,6 +49,11 @@ export class GameScene extends Phaser.Scene {
   private hud!: Hud;
   private timeLeft = 0;
   private ended = false;
+  private obstacles!: ObstacleScheduler;
+  private obstacleFx!: ObstacleFx;
+  private targetRng!: Rng;
+  /** Yards affected by the obstacle in progress. */
+  private obstacleTargets: number[] = [];
 
   constructor() {
     super('Game');
@@ -56,12 +73,15 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.wind = new Wind(this);
-    if (WIND_PREVIEW_IN_SCENE) this.scheduleWindPreview(3);
 
-    // one clothes sequence for everybody (or one per player), see SAME_CLOTHES_FOR_ALL
+    // one clothes sequence for everybody (or one per player), see SAME_CLOTHES_FOR_ALL;
+    // obstacles hit every yard the same way (or one random yard each time), see SAME_OBSTACLES_FOR_ALL
     const seed = randomSeed();
+    const obstacleSeed = (seed ^ 0x5bd1e995) >>> 0;
     this.players = this.yards.map((yard, i) => {
-      const model = new YardModel(new Rng(SAME_CLOTHES_FOR_ALL ? seed : seed + i * 7919), new Rng(seed ^ 0x5bd1e995), session.tempo, yard.lineSlots);
+      const clothesRng = new Rng(SAME_CLOTHES_FOR_ALL ? seed : seed + i * 7919);
+      const hitRng = new Rng(SAME_OBSTACLES_FOR_ALL ? obstacleSeed : obstacleSeed + i * 7919);
+      const model = new YardModel(clothesRng, hitRng, session.tempo, yard.lineSlots);
       const setup = session.players[i];
       return { model, view: new YardView(this, model, yard, setup.raccoon), input: this.createInput(i, yard) };
     });
@@ -69,6 +89,13 @@ export class GameScene extends Phaser.Scene {
       this,
       this.yards.map((y, i) => ({ x: y.grid.corner(y.grid.cols / 2, y.grid.rows / 2).x, raccoon: session.players[i].raccoon })),
     );
+    this.obstacles = new ObstacleScheduler(new Rng(obstacleSeed + 1), session.tempo);
+    this.targetRng = new Rng(obstacleSeed + 2);
+    this.obstacleFx = new ObstacleFx(this, this.yards, {
+      carSplash: (i) => this.players[i].model.splashByCar(),
+      birdDrop: (i) => this.players[i].model.birdDrop(),
+      ballHit: (i) => this.players[i].model.ballHit(),
+    });
     this.timeLeft = session.durationMin * 60;
     this.ended = false;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.players.forEach((p) => p.input.destroy()));
@@ -105,6 +132,8 @@ export class GameScene extends Phaser.Scene {
     if (this.ended) return;
 
     const dt = Math.min(delta, 100) / 1000;
+    for (const e of this.obstacles.update(dt)) this.handleObstacle(e);
+    this.obstacleFx.update(dt);
     for (const { model, view, input } of this.players) {
       const cmd = input.poll(dt);
       if (cmd.move) model.move(cmd.move);
@@ -126,15 +155,28 @@ export class GameScene extends Phaser.Scene {
     this.scene.launch('Results', { scores: this.players.map((p) => p.model.score) });
   }
 
-  /** Temporary preview: random wind every few seconds (the real schedule comes with the obstacles). */
-  private scheduleWindPreview(delaySeconds: number): void {
-    this.time.delayedCall(delaySeconds * 1000, () => {
-      const strength = Math.random() < 0.5 ? 'light' : 'strong';
-      const duration = Phaser.Math.FloatBetween(WIND_DURATION_MIN, WIND_DURATION_MAX);
-      this.wind.start(strength, duration);
-      this.showToast(t(strength === 'light' ? 'obstacle.windLight' : 'obstacle.windStrong'));
-      this.scheduleWindPreview(duration + Phaser.Math.FloatBetween(4, 8));
-    });
+  private handleObstacle({ phase, obstacle }: ObstacleEvent): void {
+    if (phase === 'warn') {
+      const all = this.players.map((_, i) => i);
+      this.obstacleTargets = SAME_OBSTACLES_FOR_ALL ? all : [this.targetRng.pick(all)];
+      const key = obstacle.type === 'wind' && obstacle.strength === 'light' ? 'obstacle.windLight' : WARNING_KEYS[obstacle.type];
+      this.showToast(t(key));
+      this.obstacleFx.warn(obstacle);
+      return;
+    }
+    const targets = this.obstacleTargets.map((i) => this.players[i].model);
+    if (phase === 'start') {
+      this.obstacleFx.start(obstacle, this.obstacleTargets);
+      if (obstacle.type === 'rain') targets.forEach((m) => m.setRain(true));
+      if (obstacle.type === 'wind') {
+        this.wind.start(obstacle.strength!, obstacle.duration);
+        targets.forEach((m) => m.setWind(obstacle.strength!));
+      }
+      return;
+    }
+    this.obstacleFx.end(obstacle);
+    if (obstacle.type === 'rain') targets.forEach((m) => m.setRain(false));
+    if (obstacle.type === 'wind') targets.forEach((m) => m.setWind('none'));
   }
 
   private showToast(message: string): void {
