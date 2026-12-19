@@ -13,6 +13,7 @@ import {
   CAR_SPLASH_CHANCE,
   POINTS,
   PUDDLE_TIME,
+  TOSS_TIME,
   WASH_TIME,
   WIND_LIGHT_DRY_SPEEDUP,
   WIND_STRONG_DROP_CHANCE,
@@ -83,6 +84,8 @@ function besideBasket([col, row]: readonly [number, number]): CellPos {
 export class YardModel {
   readonly dirtyBasket: ClothesItem[] = [];
   readonly cleanBasket: ClothesItem[] = [];
+  /** New dirty clothes flying out of the house window into the dirty basket; `left`: s until they land. */
+  readonly incoming: { item: ClothesItem; left: number }[] = [];
   readonly slots: LineSlot[];
   readonly ground: GroundItem[] = [];
   readonly player: CellPos;
@@ -132,6 +135,10 @@ export class YardModel {
   update(dt: number): void {
     if (this.puddleLeft > 0) this.puddleLeft = Math.max(0, this.puddleLeft - dt);
     this.updateSpawn(dt);
+    for (let i = this.incoming.length - 1; i >= 0; i--) {
+      this.incoming[i].left -= dt;
+      if (this.incoming[i].left <= 0) this.dirtyBasket.push(this.incoming.splice(i, 1)[0].item);
+    }
     this.updateHelper(dt);
     const dryRate = this.raining ? 0 : this.wind === 'light' ? WIND_LIGHT_DRY_SPEEDUP : 1;
     this.slots.forEach((s, i) => {
@@ -293,11 +300,11 @@ export class YardModel {
   private updateSpawn(dt: number): void {
     this.spawnLeft -= dt;
     if (this.spawnLeft > 0) return;
-    if (this.dirtyBasket.length >= BASKET_MAX_ITEMS) {
+    if (this.dirtyBasket.length + this.incoming.length >= BASKET_MAX_ITEMS) {
       this.spawnLeft = 0; // wait for room, keeping the shared sequence order
       return;
     }
-    this.dirtyBasket.push({ id: this.nextId++, type: this.rng.pick(CLOTHES_TYPES), state: 'dirty' });
+    this.incoming.push({ item: { id: this.nextId++, type: this.rng.pick(CLOTHES_TYPES), state: 'dirty' }, left: TOSS_TIME });
     this.spawnLeft += BASKET_SPAWN_INTERVAL / this.tempo;
   }
 

@@ -22,6 +22,8 @@ type G = Phaser.GameObjects.Graphics;
 export interface YardAnchors {
   grid: GardenGrid;
   door: { x: number; y: number; w: number; h: number };
+  /** Center of the house's front window. */
+  window: { x: number; y: number };
   /** Center x of the house's front wall (things "in front of the house" line up with it). */
   houseX: number;
   /** Hanging spots on the drying line: the cell the player stands in and where the peg is. */
@@ -186,7 +188,7 @@ export function drawYards(layers: YardLayers, styles: YardStyle[]): YardAnchors[
       drawPeg(lineG, cell.x, wireY(cell.x));
       return { col, row: WIRE_ROW, pegX: cell.x, pegY: wireY(cell.x) };
     });
-    return { grid, door: houses[i].door, houseX: (houses[i].x0 + houses[i].x1) / 2, lineSlots };
+    return { grid, door: houses[i].door, window: houses[i].window, houseX: (houses[i].x0 + houses[i].x1) / 2, lineSlots };
   });
 
   // 6) front fences with a gate per yard (drawn last: closest to the viewer)

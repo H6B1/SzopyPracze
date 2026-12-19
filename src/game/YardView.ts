@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CLEAN_BASKET_CELL, DIRTY_BASKET_CELL, DRY_CRATE_CELL, MOVE_TIME, RACCOON_COLORS } from '../config';
+import { CLEAN_BASKET_CELL, DIRTY_BASKET_CELL, DRY_CRATE_CELL, MOVE_TIME, RACCOON_COLORS, TOSS_TIME } from '../config';
 import { lineGroundY, type YardAnchors } from '../scene/drawYard';
 import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
@@ -7,6 +7,16 @@ import { TEX, WET_TINT } from './textures';
 import type { CellPos, ClothesItem, YardEvent, YardModel } from './YardModel';
 
 const BASKET_SHOWN_ITEMS = 3;
+const TOSS_ARC = 90; // px the tossed laundry rises above the straight line
+
+/** Clothes shown in a basket plus a round badge with the item count. */
+interface BasketView {
+  items: Phaser.GameObjects.Image[];
+  badge: Phaser.GameObjects.Container;
+  count: Phaser.GameObjects.Text;
+  rim: { x: number; y: number };
+  depth: number;
+}
 const CARRY_OFFSET_Y = -122; // carried item above the raccoon's head (and hat)
 
 /** Depth for things standing on the ground: lower on screen = closer = drawn on top. */
@@ -26,10 +36,9 @@ export class YardView {
   private readonly carried: Phaser.GameObjects.Image;
   private readonly helper: Phaser.GameObjects.Container;
   private readonly helperItem: Phaser.GameObjects.Image;
-  private readonly dirtyItems: Phaser.GameObjects.Image[];
-  private readonly cleanItems: Phaser.GameObjects.Image[];
-  private readonly dirtyCount: Phaser.GameObjects.Text;
-  private readonly cleanCount: Phaser.GameObjects.Text;
+  private readonly dirtyBasket: BasketView;
+  private readonly cleanBasket: BasketView;
+  private readonly tossed = new Map<number, Phaser.GameObjects.Image>(); // dirty clothes flying into the basket, by id
   private readonly slotItems: Phaser.GameObjects.Image[];
   private readonly ground: Phaser.GameObjects.Graphics; // cell highlights on the lawn
   private readonly top: Phaser.GameObjects.Graphics; // drying bars and the washing bubble, above everything
@@ -50,8 +59,8 @@ export class YardView {
     this.top = scene.add.graphics().setDepth(900);
 
     // stations
-    [this.dirtyItems, this.dirtyCount] = this.addBasket(DIRTY_BASKET_CELL, TEX.basketDirty);
-    [this.cleanItems, this.cleanCount] = this.addBasket(CLEAN_BASKET_CELL, TEX.basketClean);
+    this.dirtyBasket = this.addBasket(DIRTY_BASKET_CELL, TEX.basketDirty);
+    this.cleanBasket = this.addBasket(CLEAN_BASKET_CELL, TEX.basketClean);
     const crateAt = this.cell(DRY_CRATE_CELL[0], DRY_CRATE_CELL[1]);
     scene.add.image(crateAt.x, crateAt.y + 14, TEX.crate).setOrigin(0.45, 0.92).setDepth(groundDepth(crateAt.y));
 
@@ -91,7 +100,7 @@ export class YardView {
   private addBasket(
     [col, row]: readonly [number, number],
     texture: string,
-  ): [Phaser.GameObjects.Image[], Phaser.GameObjects.Text] {
+  ): BasketView {
     const at = this.cell(col, row);
     const baseY = at.y + 10;
     this.scene.add.image(at.x, baseY, texture).setOrigin(0.5, 0.92).setDepth(groundDepth(baseY));
@@ -105,11 +114,12 @@ export class YardView {
         .setVisible(false)
         .setDepth(groundDepth(baseY) - 0.5),
     );
-    const count = this.scene.add
-      .text(at.x + 48, rimY - 20, '', { fontFamily: UI_FONT, fontSize: '28px', color: '#ffffff', fontStyle: 'bold', stroke: UI.inkCss, strokeThickness: 6 })
-      .setOrigin(0.5)
+    const count = this.scene.add.text(0, 1, '', { fontFamily: UI_FONT, fontSize: '26px', color: UI.inkCss, fontStyle: 'bold' }).setOrigin(0.5);
+    const badge = this.scene.add
+      .container(at.x + 50, rimY - 18, [this.scene.add.image(0, 0, TEX.badge), count])
+      .setVisible(false)
       .setDepth(groundDepth(baseY) + 0.5);
-    return [items, count];
+    return { items, badge, count, rim: { x: at.x, y: rimY }, depth: groundDepth(baseY) };
   }
 
   update(dt: number): void {
@@ -133,8 +143,9 @@ export class YardView {
     setClothes(this.helperItem, m.helperItem);
 
     // baskets
-    this.syncBasket(this.dirtyItems, this.dirtyCount, m.dirtyBasket);
-    this.syncBasket(this.cleanItems, this.cleanCount, m.cleanBasket);
+    this.syncBasket(this.dirtyBasket, m.dirtyBasket);
+    this.syncBasket(this.cleanBasket, m.cleanBasket);
+    this.updateTossed();
 
     // line
     m.slots.forEach((s, i) => {
@@ -171,9 +182,30 @@ export class YardView {
     }
   }
 
-  private syncBasket(images: Phaser.GameObjects.Image[], count: Phaser.GameObjects.Text, items: ClothesItem[]): void {
-    images.forEach((img, i) => setClothes(img, items[i] ?? null));
-    count.setText(items.length > 1 ? `×${items.length}` : '');
+  private syncBasket(basket: BasketView, items: ClothesItem[]): void {
+    basket.items.forEach((img, i) => setClothes(img, items[i] ?? null));
+    basket.badge.setVisible(items.length > 1);
+    basket.count.setText(String(items.length));
+  }
+
+  /** New dirty clothes fly in an arc from the house window into the dirty basket. */
+  private updateTossed(): void {
+    const from = this.yard.window;
+    const to = this.dirtyBasket.rim;
+    for (const { item, left } of this.model.incoming) {
+      let img = this.tossed.get(item.id);
+      if (!img) {
+        img = this.scene.add.image(from.x, from.y, TEX.clothes(item.type, true)).setScale(0.7).setDepth(this.dirtyBasket.depth + 1);
+        this.tossed.set(item.id, img);
+      }
+      const t = Phaser.Math.Clamp(1 - left / TOSS_TIME, 0, 1);
+      img.setPosition(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - Math.sin(Math.PI * t) * TOSS_ARC).setAngle(t * 300);
+    }
+    for (const [id, img] of this.tossed) {
+      if (this.model.incoming.some((i) => i.item.id === id)) continue;
+      img.destroy();
+      this.tossed.delete(id);
+    }
   }
 
   /** Cell highlights (where the player stands and where to go next), drying bars and the washing bubble. */

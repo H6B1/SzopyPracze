@@ -21,6 +21,7 @@ export const WASH_TIME = 5; // helper's constant washing time
 export const BASKET_SPAWN_INTERVAL = 4; // new dirty item appears in the basket every N s
 export const BASKET_MAX_ITEMS = 4; // dirty basket capacity
 export const FIRST_SPAWN_DELAY = 1; // s before the first dirty item appears
+export const TOSS_TIME = 0.8; // s a new dirty item flies from the house window into the dirty basket (visual, not affected by tempo)
 
 // Garden cells of the stations: [col, row]. Row 0 is next to the house, the door is in column GATE_COL.
 export const DIRTY_BASKET_CELL = [0, 0] as const; // left of the door

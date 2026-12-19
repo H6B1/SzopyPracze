@@ -23,6 +23,8 @@ const DOOR_OFFSET = 80; // door center from the left edge of the front wall
 export interface HouseAnchors {
   /** Door on the front wall; the helper walks out of it. */
   door: { x: number; y: number; w: number; h: number };
+  /** Center of the front window (dirty laundry is tossed out of it into the basket). */
+  window: { x: number; y: number };
   /** Horizontal extent of the whole house including depth and overhang. */
   left: number;
   right: number;
@@ -208,5 +210,5 @@ export function drawHouse(g: G, doorCenterX: number, baseY: number, style: YardS
     g.fillStyle(style.flowerColors[i % style.flowerColors.length], 1).fillCircle(fx, win.y + win.h, 4);
   }
 
-  return { door, left: x0 - O, right: x1 + DX + O, x0, x1 };
+  return { door, window: { x: win.x + win.w / 2, y: win.y + win.h / 2 }, left: x0 - O, right: x1 + DX + O, x0, x1 };
 }

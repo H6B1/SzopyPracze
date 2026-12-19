@@ -29,6 +29,7 @@ export const TEX = {
   birdDown: 'bird-down',
   puddle: 'puddle',
   drop: 'drop',
+  badge: 'count-badge',
   dropping: 'bird-dropping',
 } as const;
 
@@ -102,7 +103,21 @@ const CLOTHES_DRAW: Record<ClothesType, { w: number; h: number; draw: (g: G, c: 
 
 // ---- stations ----
 
-function drawBasket(g: G, wicker: number): void {
+/** Small tag on the front of a basket: mud blots for dirty laundry, water drops for washed (wet) laundry. */
+function drawBasketTag(g: G, cx: number, cy: number, kind: 'dirty' | 'clean'): void {
+  g.fillStyle(0xfbf3dc, 1).fillRoundedRect(cx - 21, cy - 15, 42, 30, 7);
+  g.lineStyle(3, INK, 1).strokeRoundedRect(cx - 21, cy - 15, 42, 30, 7);
+  if (kind === 'dirty') {
+    g.fillStyle(0x7a5a3a, 1).fillCircle(cx - 8, cy - 2, 6).fillCircle(cx + 7, cy + 3, 7).fillCircle(cx + 9, cy - 7, 3).fillCircle(cx - 4, cy + 8, 3);
+  } else {
+    for (const dx of [-8, 8]) {
+      g.fillStyle(0x4f9ad0, 1).fillCircle(cx + dx, cy + 4, 6).fillTriangle(cx + dx - 5.5, cy + 2, cx + dx + 5.5, cy + 2, cx + dx, cy - 10);
+      g.fillStyle(0xffffff, 0.8).fillCircle(cx + dx - 2, cy + 3, 1.8);
+    }
+  }
+}
+
+function drawBasket(g: G, wicker: number, kind: 'dirty' | 'clean'): void {
   const w = 110;
   fillOutlined(g, [[6, 26], [w - 6, 26], [w - 16, 74], [16, 74]], wicker);
   g.lineStyle(2, shade(wicker, 0.6), 1);
@@ -111,6 +126,7 @@ function drawBasket(g: G, wicker: number): void {
   // rim (opening)
   g.fillStyle(shade(wicker, 0.45), 1).fillEllipse(w / 2, 26, w - 6, 22);
   g.lineStyle(4, INK, 1).strokeEllipse(w / 2, 26, w - 6, 22);
+  drawBasketTag(g, w / 2, 54, kind);
 }
 
 function drawCrate(g: G): void {
@@ -222,8 +238,8 @@ export function createGameTextures(scene: Phaser.Scene): void {
     bake(scene, TEX.raccoonBig(i), RACCOON_W * BIG_SCALE, RACCOON_H * BIG_SCALE, (g) => drawRaccoon(g, spec, BIG_SCALE));
   });
   bake(scene, TEX.helper, RACCOON_W * HELPER_SCALE, RACCOON_H * HELPER_SCALE, (g) => drawRaccoon(g, HELPER_SPEC, HELPER_SCALE));
-  bake(scene, TEX.basketDirty, 110, 80, (g) => drawBasket(g, 0xa07850));
-  bake(scene, TEX.basketClean, 110, 80, (g) => drawBasket(g, 0xe8cf8a));
+  bake(scene, TEX.basketDirty, 110, 80, (g) => drawBasket(g, 0xa07850, 'dirty'));
+  bake(scene, TEX.basketClean, 110, 80, (g) => drawBasket(g, 0xe8cf8a, 'clean'));
   bake(scene, TEX.crate, 116, 80, drawCrate);
   bake(scene, TEX.padArrow, TOUCH_BUTTON_SIZE, TOUCH_BUTTON_SIZE, (g) => drawPadArrow(g, TOUCH_BUTTON_SIZE));
   bake(scene, TEX.padAction, TOUCH_ACTION_SIZE, TOUCH_ACTION_SIZE, (g) => drawPadAction(g, TOUCH_ACTION_SIZE));
@@ -243,6 +259,10 @@ export function createGameTextures(scene: Phaser.Scene): void {
     g.fillStyle(0x9a9a92, 1).fillCircle(12, 17, 10).fillTriangle(4, 14, 20, 14, 12, 1);
     g.fillStyle(0xfbfbf4, 1).fillCircle(12, 17, 8).fillTriangle(6, 14, 18, 14, 12, 4);
     g.fillStyle(0xdedbd0, 1).fillCircle(14, 20, 3.5);
+  });
+  bake(scene, TEX.badge, 40, 40, (g) => {
+    g.fillStyle(0xfbf3dc, 1).fillCircle(20, 20, 17);
+    g.lineStyle(4, INK, 1).strokeCircle(20, 20, 17);
   });
   bake(scene, TEX.drop, 16, 16, (g) => g.fillStyle(0xffffff, 1).fillCircle(8, 8, 7));
   bake(scene, TEX.shadow, 60, 18, (g) => g.fillStyle(INK, 0.28).fillEllipse(30, 9, 58, 16));
