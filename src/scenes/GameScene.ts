@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, KEY_HINTS, RACCOON_PLACEHOLDER_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TOUCH_PAD_Y, type ObstacleType } from '../config';
+import { GAME_WIDTH, KEY_HINTS, RACCOON_PLACEHOLDER_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, TOUCH_PAD_Y, type ObstacleType } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { session } from '../core/session';
+import { audio } from '../audio/AudioEngine';
 import { Clouds } from '../effects/Clouds';
 import { ObstacleFx } from '../effects/ObstacleFx';
 import { Wind } from '../effects/Wind';
@@ -98,7 +99,10 @@ export class GameScene extends Phaser.Scene {
     });
     this.timeLeft = session.durationMin * 60;
     this.ended = false;
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.players.forEach((p) => p.input.destroy()));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.players.forEach((p) => p.input.destroy());
+      audio.stopAllLoops();
+    });
 
     addSettingsButton(this);
   }
@@ -136,21 +140,29 @@ export class GameScene extends Phaser.Scene {
     this.obstacleFx.update(dt);
     for (const { model, view, input } of this.players) {
       const cmd = input.poll(dt);
-      if (cmd.move) model.move(cmd.move);
+      if (cmd.move && model.move(cmd.move)) audio.play('step');
       if (cmd.action) {
         const event = model.action();
-        if (event) view.showEvent(event);
+        if (event) {
+          view.showEvent(event);
+          audio.play(event.kind);
+        }
       }
       model.update(dt);
       view.update(dt);
     }
+    const before = Math.ceil(this.timeLeft);
     this.timeLeft -= dt;
+    const now = Math.ceil(this.timeLeft);
+    if (now < before && now > 0 && now <= TIME_TICK_FROM) audio.play('tick');
     this.hud.update(this.players.map((p) => p.model.score), this.timeLeft);
     if (this.timeLeft <= 0) this.endMatch();
   }
 
   private endMatch(): void {
     this.ended = true;
+    audio.play('timeUp');
+    audio.stopAllLoops();
     this.scene.pause();
     this.scene.launch('Results', { scores: this.players.map((p) => p.model.score) });
   }
@@ -161,20 +173,26 @@ export class GameScene extends Phaser.Scene {
       this.obstacleTargets = SAME_OBSTACLES_FOR_ALL ? all : [this.targetRng.pick(all)];
       const key = obstacle.type === 'wind' && obstacle.strength === 'light' ? 'obstacle.windLight' : WARNING_KEYS[obstacle.type];
       this.showToast(t(key));
+      audio.play(obstacle.type === 'rain' ? 'thunder' : 'warning');
       this.obstacleFx.warn(obstacle);
       return;
     }
     const targets = this.obstacleTargets.map((i) => this.players[i].model);
     if (phase === 'start') {
       this.obstacleFx.start(obstacle, this.obstacleTargets);
-      if (obstacle.type === 'rain') targets.forEach((m) => m.setRain(true));
+      if (obstacle.type === 'rain') {
+        targets.forEach((m) => m.setRain(true));
+        audio.startLoop('rain');
+      }
       if (obstacle.type === 'wind') {
+        audio.startLoop('wind');
         this.wind.start(obstacle.strength!, obstacle.duration);
         targets.forEach((m) => m.setWind(obstacle.strength!));
       }
       return;
     }
     this.obstacleFx.end(obstacle);
+    if (obstacle.type === 'rain' || obstacle.type === 'wind') audio.stopLoop(obstacle.type);
     if (obstacle.type === 'rain') targets.forEach((m) => m.setRain(false));
     if (obstacle.type === 'wind') targets.forEach((m) => m.setWind('none'));
   }

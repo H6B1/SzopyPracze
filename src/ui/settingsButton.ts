@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audio } from '../audio/AudioEngine';
 import { UI } from './theme';
 
 export const GEAR_TEXTURE = 'ui-gear';
@@ -38,6 +39,7 @@ export function createGearTexture(scene: Phaser.Scene): void {
 export function addSettingsButton(scene: Phaser.Scene): void {
   const open = () => {
     if (scene.scene.isActive('Settings')) return;
+    audio.play('click');
     scene.scene.pause();
     scene.scene.launch('Settings', { from: scene.scene.key });
   };

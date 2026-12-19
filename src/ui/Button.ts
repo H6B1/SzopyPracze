@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audio } from '../audio/AudioEngine';
 import { UI, UI_FONT } from './theme';
 
 export interface ButtonOptions {
@@ -48,6 +49,7 @@ export function createButton(scene: Phaser.Scene, o: ButtonOptions): void {
   zone.on('pointerdown', () => {
     draw(true);
     text.y = o.y + 4;
+    audio.play('click');
     o.onClick();
   });
   zone.on('pointerup', () => {

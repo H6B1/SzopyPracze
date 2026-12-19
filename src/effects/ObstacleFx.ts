@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { BALL_FLIGHT_TIME, BIRD_CROSS_TIME, CAR_CROSS_TIME, GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { audio } from '../audio/AudioEngine';
 import type { Obstacle } from '../game/ObstacleScheduler';
 import { TEX } from '../game/textures';
 import type { YardAnchors } from '../scene/drawYard';
@@ -108,6 +109,7 @@ export class ObstacleFx {
   }
 
   private startCar(targets: number[]): void {
+    audio.play('carHorn');
     const car = this.cross(TEX.car, LANE_Y.far, CAR_DEPTH, CAR_CROSS_TIME, targets, (yard) => {
       for (const slot of this.hits.carSplash(yard)) this.splash(car.img.x, FENCE_Y, this.slotPoint(yard, slot), MUD, 14);
     });
@@ -117,6 +119,7 @@ export class ObstacleFx {
     car.update = () => {
       if (splashed || !this.puddle || car.img.x < this.puddle.x) return;
       splashed = true;
+      audio.play('splash');
       for (let k = 0; k < 10; k++) this.splash(this.puddle.x, LANE_Y.far, { x: this.puddle.x + Phaser.Math.Between(-120, 160), y: LANE_Y.far - Phaser.Math.Between(40, 140) }, 0x6f9fc0, 0);
       const puddle = this.puddle;
       this.puddle = null;
@@ -125,6 +128,7 @@ export class ObstacleFx {
   }
 
   private startBird(targets: number[]): void {
+    audio.play('bird');
     let flap = 0;
     const bird = this.cross(TEX.birdUp, BIRD_Y, SKY_DEPTH + 10, BIRD_CROSS_TIME, targets, (yard) => {
       const slot = this.hits.birdDrop(yard);
@@ -154,6 +158,7 @@ export class ObstacleFx {
         ball.angle = flight.t * 540;
       },
       onComplete: () => {
+        audio.play('ball');
         this.hits.ballHit(yard);
         // bounce away to the right and fade
         this.scene.tweens.add({ targets: ball, x: ball.x + 260, y: ball.y + 160, angle: ball.angle + 360, alpha: 0, duration: 700, ease: 'Quad.easeIn', onComplete: () => ball.destroy() });

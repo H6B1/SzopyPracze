@@ -62,7 +62,6 @@ export class SettingsScene extends Phaser.Scene {
           onClick: () => {
             o.apply();
             saveSession();
-            audio.play('click');
             this.scene.restart({ from: this.from });
           },
         });
