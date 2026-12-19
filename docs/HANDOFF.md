@@ -26,9 +26,9 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
   `LINE_SLOTS=2`, `WASH_TIME`, przeszkody (`car|ball|bird|rain|wind`, odstęp 10–25 s, zwiastun), `SAME_OBSTACLES_FOR_ALL`, `SAME_CLOTHES_FOR_ALL`,
   klawisze (`KEY_BINDINGS`: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H), siatka ogrodu `GARDEN_COLS=5`, `GARDEN_ROWS=4`, `WIRE_ROW=1`, `GATE_COL=1`,
   wiatr (`WIND_*`, `WIND_PREVIEW_IN_SCENE=true` — tymczasowy losowy podgląd, usunąć w etapie 7), chmury (`CLOUD_*`), FPS (`FPS_OPTIONS=[30,60]`, domyślnie 30).
-- `core/rng.ts` (Rng mulberry32), `core/session.ts` (ustawienia z menu + localStorage: liczba graczy, sterowanie, szop, długość, tempo, fps).
+- `core/rng.ts` (Rng mulberry32), `core/session.ts` (ustawienia + localStorage: liczba graczy, sterowanie, szop, długość, tempo, fps).
 - `i18n/` (`en.ts` domyślny, `pl.ts`, `index.ts` z `t()`).
-- `scenes/` BootScene (tworzy tekstury liścia i chmur) → MenuScene → GameScene (na razie tylko scenografia + wiatr + chmury, przycisk Back).
+- `scenes/` BootScene (tworzy tekstury liścia i chmur) → MenuScene → GameScene (na razie tylko scenografia + wiatr + chmury); SettingsScene (nakładka z zębatki).
 - `ui/Button.ts` – duży przycisk dotykowy.
 - `effects/Wind.ts` (liście + smugi, `start('light'|'strong', sek)`, `cloudPush`), `effects/Clouds.ts` (losowe kreskowane chmury z głębią, dryf + pchanie wiatrem).
 - `scene/` – rysowanie sceny kodem: `layout.ts` (stałe układu), `gardenGrid.ts` (geometria siatki w rzucie ukośnym: `gardenGrid(leftX)`, `corner`, `cellCenter`, `cellCorners`, `lineSlotCols`),
@@ -44,7 +44,7 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
 - Wszystkie ubrania/zdarzenia losowo, ale z ziarna, żeby każdy gracz miał to samo (flagi w configu). Przeszkody mają zwiastuny. Obrona przed przeszkodami i tryb współpracy → `docs/TODO.md`.
 - Wiatr: słaby przyspiesza schnięcie, silny zrzuca pranie; wizual gotowy, logika w etapie 7. Wiatr pcha chmury (silny mocno, słaby powoli), bez wiatru chmury dryfują bardzo wolno.
 - Dotyk: każdy gracz ma własną strefę z przyciskami kierunków i akcji; pasek u dołu jest wąski (~50 px), przyciski rysować półprzezroczyście nad ogrodami/ulicą (decyzja w etapie 6).
-- FPS: domyślnie 30, opcja 60 w menu (`game.loop.targetFps`).
+- Ustawienia: ikona zębatki (lewy górny róg, także Esc) na każdym ekranie otwiera `SettingsScene` jako nakładkę i pauzuje scenę pod spodem (`ui/settingsButton.ts`, `addSettingsButton(scene)`). Tam FPS (domyślnie 30, opcja 60, `game.loop.targetFps`) i w grze „Menu główne” (zamiast przycisku Back). Nowe ustawienia w trakcie gry dodawać tutaj.
 
 ## Lekcje / pułapki
 - Obiekty Graphics odtwarzają polecenia co klatkę → statyczną scenerię rysować raz do tekstury (`bakeStatic`, warstwy: niebo −3, chmury −2, pierwszy plan −1). Dało 3→21 fps w renderowaniu programowym.
