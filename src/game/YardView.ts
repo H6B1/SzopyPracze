@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CLEAN_BASKET_CELL, DIRTY_BASKET_CELL, DRY_CRATE_CELL, MOVE_TIME, RACCOON_PLACEHOLDER_COLORS } from '../config';
+import { CLEAN_BASKET_CELL, DIRTY_BASKET_CELL, DRY_CRATE_CELL, MOVE_TIME, RACCOON_COLORS } from '../config';
 import { lineGroundY, type YardAnchors } from '../scene/drawYard';
 import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
@@ -45,7 +45,7 @@ export class YardView {
     private readonly yard: YardAnchors,
     raccoon: number,
   ) {
-    this.color = RACCOON_PLACEHOLDER_COLORS[raccoon];
+    this.color = RACCOON_COLORS[raccoon];
     this.ground = scene.add.graphics().setDepth(0);
     this.top = scene.add.graphics().setDepth(900);
 

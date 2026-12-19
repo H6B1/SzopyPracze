@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH, RACCOON_PLACEHOLDER_COLORS } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH, RACCOON_COLORS } from '../config';
 import { session } from '../core/session';
 import { t } from '../i18n';
 import { createButton } from '../ui/Button';
@@ -48,7 +48,7 @@ export class ResultsScene extends Phaser.Scene {
       y += 70;
     }
     ranking.forEach(({ points, i }) => {
-      const color = RACCOON_PLACEHOLDER_COLORS[session.players[i].raccoon];
+      const color = RACCOON_COLORS[session.players[i].raccoon];
       g.fillStyle(color, 1).fillCircle(cx - 220, y, 22);
       g.lineStyle(3, UI.ink, 1).strokeCircle(cx - 220, y, 22);
       this.add.text(cx - 180, y, t('end.result', { name: name(i), points }), style(40)).setOrigin(0, 0.5);

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, KEY_HINTS, RACCOON_PLACEHOLDER_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, TOUCH_PAD_Y, type ObstacleType } from '../config';
+import { GAME_WIDTH, KEY_HINTS, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, TOUCH_PAD_Y, type ObstacleType } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { session } from '../core/session';
 import { audio } from '../audio/AudioEngine';
@@ -113,7 +113,7 @@ export class GameScene extends Phaser.Scene {
     const left = yard.grid.leftX;
     const width = YARD_WIDTH;
     if (setup.controls === 'touch') {
-      return new TouchInput(this, left, width, RACCOON_PLACEHOLDER_COLORS[setup.raccoon]);
+      return new TouchInput(this, left, width, RACCOON_COLORS[setup.raccoon]);
     }
     this.add
       .text(left + width / 2, TOUCH_PAD_Y, KEY_HINTS[i], {

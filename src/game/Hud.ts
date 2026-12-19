@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, RACCOON_PLACEHOLDER_COLORS } from '../config';
+import { GAME_WIDTH, RACCOON_COLORS } from '../config';
 import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
 
@@ -26,7 +26,7 @@ export class Hud {
       g.fillStyle(UI.ink, UI.shadowAlpha).fillRoundedRect(p.x - w / 2, y - 32 + 5, w, 64, 24);
       g.fillStyle(UI.panel, 0.95).fillRoundedRect(p.x - w / 2, y - 32, w, 64, 24);
       g.lineStyle(5, UI.ink, 1).strokeRoundedRect(p.x - w / 2, y - 32, w, 64, 24);
-      g.fillStyle(RACCOON_PLACEHOLDER_COLORS[p.raccoon], 1).fillCircle(p.x - w / 2 + 34, y, 18);
+      g.fillStyle(RACCOON_COLORS[p.raccoon], 1).fillCircle(p.x - w / 2 + 34, y, 18);
       g.lineStyle(3, UI.ink, 1).strokeCircle(p.x - w / 2 + 34, y, 18);
       scene.add
         .text(p.x - w / 2 + 34, y, String(i + 1), { fontFamily: UI_FONT, fontSize: '24px', color: UI.inkCss, fontStyle: 'bold' })

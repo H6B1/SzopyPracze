@@ -6,7 +6,7 @@ import {
   KEY_HINTS,
   MATCH_DURATIONS_MIN,
   RACCOON_COUNT,
-  RACCOON_PLACEHOLDER_COLORS,
+  RACCOON_COLORS,
   TEMPO_OPTIONS,
 } from '../config';
 import { getLanguage, setLanguage, t } from '../i18n';
@@ -165,7 +165,7 @@ export class MenuScene extends Phaser.Scene {
       this.add.text(cx, cy - 150, t('menu.player', { n: i + 1 }), { fontFamily: FONT, fontSize: '44px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
 
       // Raccoon chooser (placeholder blob until stage 9)
-      const color = RACCOON_PLACEHOLDER_COLORS[p.raccoon];
+      const color = RACCOON_COLORS[p.raccoon];
       const r = this.add.graphics();
       r.fillStyle(color, 1).fillCircle(cx, cy - 40, 62).fillCircle(cx - 42, cy - 90, 24).fillCircle(cx + 42, cy - 90, 24);
       r.fillStyle(UI.ink, 1).fillRect(cx - 52, cy - 60, 104, 26).fillCircle(cx - 22, cy - 47, 6).fillCircle(cx + 22, cy - 47, 6);

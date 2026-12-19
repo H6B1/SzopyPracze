@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { RACCOON_PLACEHOLDER_COLORS, TOUCH_ACTION_SIZE, TOUCH_BUTTON_SIZE, type ClothesType } from '../config';
+import { RACCOON_COLORS, TOUCH_ACTION_SIZE, TOUCH_BUTTON_SIZE, type ClothesType } from '../config';
 import { PAL, shade } from '../scene/palette';
 
 type G = Phaser.GameObjects.Graphics;
@@ -216,7 +216,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
     bake(scene, TEX.clothes(type), w, h, (g) => draw(g, CLOTHES_COLORS[type], false));
     bake(scene, TEX.clothes(type, true), w, h, (g) => draw(g, shade(CLOTHES_COLORS[type], 0.8), true));
   }
-  RACCOON_PLACEHOLDER_COLORS.forEach((color, i) => bake(scene, TEX.raccoon(i), 90, 106, (g) => drawRaccoon(g, color, 1, false)));
+  RACCOON_COLORS.forEach((color, i) => bake(scene, TEX.raccoon(i), 90, 106, (g) => drawRaccoon(g, color, 1, false)));
   bake(scene, TEX.helper, 66, 78, (g) => drawRaccoon(g, 0xa8a8a8, 0.72, true));
   bake(scene, TEX.basketDirty, 110, 80, (g) => drawBasket(g, 0xa07850));
   bake(scene, TEX.basketClean, 110, 80, (g) => drawBasket(g, 0xe8cf8a));
