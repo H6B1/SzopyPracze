@@ -1,0 +1,90 @@
+import Phaser from 'phaser';
+import { audio } from '../audio/AudioEngine';
+import { UI, UI_FONT } from './theme';
+
+export interface StepSliderOptions {
+  /** Left end of the track. */
+  x: number;
+  y: number;
+  width: number;
+  /** Label of each step, shown next to the slider for the current one. */
+  labels: string[];
+  index: number;
+  onChange: (index: number) => void;
+}
+
+const TRACK_H = 22;
+const KNOB_R = 34;
+const STOP_R = 7;
+const HIT_H = 100; // generous touch area
+
+/**
+ * Touch-friendly slider with a few discrete steps: drag the knob or tap the track;
+ * the knob snaps to the nearest step and the current step's label is shown to the right.
+ */
+export function createStepSlider(scene: Phaser.Scene, o: StepSliderOptions): void {
+  const steps = o.labels.length;
+  const stepX = (i: number) => o.x + (o.width * i) / (steps - 1);
+  let index = o.index;
+  let dragging: number | null = null; // pointer id
+
+  const g = scene.add.graphics();
+  const label = scene.add
+    .text(o.x + o.width + KNOB_R + 30, o.y, '', { fontFamily: UI_FONT, fontSize: '40px', color: UI.inkCss, fontStyle: 'bold' })
+    .setOrigin(0, 0.5);
+
+  const draw = (pressed: boolean) => {
+    const kx = stepX(index);
+    g.clear();
+    // track: filled up to the knob
+    g.fillStyle(UI.ink, UI.shadowAlpha).fillRoundedRect(o.x - TRACK_H / 2, o.y - TRACK_H / 2 + 4, o.width + TRACK_H, TRACK_H, TRACK_H / 2);
+    g.fillStyle(UI.button, 1).fillRoundedRect(o.x - TRACK_H / 2, o.y - TRACK_H / 2, o.width + TRACK_H, TRACK_H, TRACK_H / 2);
+    if (kx > o.x) g.fillStyle(UI.buttonSelected, 1).fillRoundedRect(o.x - TRACK_H / 2, o.y - TRACK_H / 2, kx - o.x + TRACK_H, TRACK_H, TRACK_H / 2);
+    g.lineStyle(4, UI.ink, 1).strokeRoundedRect(o.x - TRACK_H / 2, o.y - TRACK_H / 2, o.width + TRACK_H, TRACK_H, TRACK_H / 2);
+    // step marks
+    for (let i = 0; i < steps; i++) g.fillStyle(UI.ink, 0.55).fillCircle(stepX(i), o.y, STOP_R);
+    // knob
+    const ky = o.y + (pressed ? 3 : 0);
+    g.fillStyle(UI.ink, UI.shadowAlpha).fillCircle(kx, o.y + 6, KNOB_R);
+    g.fillStyle(UI.button, 1).fillCircle(kx, ky, KNOB_R);
+    g.lineStyle(5, UI.ink, 1).strokeCircle(kx, ky, KNOB_R);
+    g.fillStyle(UI.buttonSelected, 1).fillCircle(kx, ky, KNOB_R * 0.45);
+    label.setText(o.labels[index]);
+  };
+
+  const setFromX = (x: number) => {
+    const i = Phaser.Math.Clamp(Math.round(((x - o.x) / o.width) * (steps - 1)), 0, steps - 1);
+    if (i === index) return;
+    index = i;
+    audio.play('click');
+    draw(true);
+    o.onChange(i);
+  };
+
+  const zone = scene.add
+    .zone(o.x + o.width / 2, o.y, o.width + KNOB_R * 2 + 20, HIT_H)
+    .setInteractive({ useHandCursor: true });
+  zone.on('pointerdown', (p: Phaser.Input.Pointer) => {
+    dragging = p.id;
+    draw(true);
+    setFromX(p.x);
+  });
+  const onMove = (p: Phaser.Input.Pointer) => {
+    if (p.id === dragging) setFromX(p.x);
+  };
+  const onUp = (p: Phaser.Input.Pointer) => {
+    if (p.id !== dragging) return;
+    dragging = null;
+    draw(false);
+  };
+  scene.input.on(Phaser.Input.Events.POINTER_MOVE, onMove);
+  scene.input.on(Phaser.Input.Events.POINTER_UP, onUp);
+  scene.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, onUp);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    scene.input.off(Phaser.Input.Events.POINTER_MOVE, onMove);
+    scene.input.off(Phaser.Input.Events.POINTER_UP, onUp);
+    scene.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, onUp);
+  });
+
+  draw(false);
+}
