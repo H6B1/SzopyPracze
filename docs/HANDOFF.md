@@ -11,6 +11,7 @@ Rywalizacja na punkty, mecze 2/3/5 min, tempo ×0.5/1/2.5/5 (dzieli czasy akcji)
 ## Stan prac (roadmapa w `docs/ROADMAP.md`)
 Zrobione: etap 1 (szkielet Vite+TS+Phaser 4, deploy workflow na GitHub Pages), 2 (config, i18n en/pl, seedowany RNG),
 3 (menu startowe), 4 (scena: domki, ogrody, płoty, ulica, chmury, wiatr; wiele poprawek wyglądu),
+8 (dźwięk: `audio/AudioEngine.ts` singleton `audio` z efektami i pętlami szumu, `audio/Music.ts` muzyka generatywna; kontekst startuje przy pierwszym dotyku/klawiszu; Phaser ma `audio.noAudio`),
 7 (przeszkody: `game/ObstacleScheduler.ts` harmonogram z ziarna, reakcje w `YardModel`, efekty w `effects/ObstacleFx.ts`),
 6 (sterowanie dotykowe per gracz: `game/TouchInput.ts`, wspólna logika powtarzania kroku w `game/PlayerInput.ts`),
 5 (rozgrywka: ruch po siatce dla 1–3 graczy, kosze, pomocnik + pranie, wieszanie, schnięcie, skrzynka za punkty, HUD, ekran wyników).
@@ -56,6 +57,7 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
 - Obiekty Graphics odtwarzają polecenia co klatkę → statyczną scenerię rysować raz do tekstury (`bakeStatic`, warstwy: niebo −3, chmury −2, pierwszy plan −1). Dało 3→21 fps w renderowaniu programowym.
 - Głębia obiektów ruchomych = ich y na ziemi. Podwórka pieczone w 3 warstwach (`bakeLayers`): ziemia (−1), suszarka (y ziemi drutu), przedni płot (`FRONT_LAYER_Y`), więc szopy chowają się za drutem/płotem poprawnie.
 - Test przeszkód: tymczasowo (bez commitu) skrócić odstępy w configu, wymusić kolejność typów w `ObstacleScheduler.next()` i powiesić ubrania na starcie w `GameScene`; robić serię zrzutów i `montage` (ImageMagick).
+- Test dźwięku w headless: podmienić `window.AudioContext` w `addInitScript` i liczyć `createOscillator` (słychać nic nie będzie).
 - Test wielodotyku: Playwright z `hasTouch` + CDP `Input.dispatchTouchEvent` z kilkoma `touchPoints`.
 - W headless (render programowy) gra ma bardzo mało fps, a `dt` jest obcinane do 0.1 s → czas gry płynie wolniej. Testy: tempo ×5 przez localStorage `szopy.session`.
 - Phaser 4.3: `renderTexture.draw(graphics)` działa; tekstury z canvasu przez `textures.addCanvas`.
@@ -63,5 +65,5 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
 - Menu ma na razie placeholderowe sylwetki szopów (kolorowe kółka) do etapu 9.
 
 ## Następny krok
-Etap 8: dźwięk — spokojna muzyka w tle i efekty cartoon generowane w kodzie (Web Audio), wyciszenie w panelu ustawień.
-Do przedyskutowania z użytkownikiem po testach: miejsce skrzynki, tempo pomocnika, balans punktów i przeszkód, wygląd padów dotykowych.
+Etap 9: 10 szopów rysowanych proceduralnie (ubranka, czapki, wzorki), wybór w menu zamiast kolorowych kółek, ekran końcowy z szopami, pauza (jest w ustawieniach), wyciszenie (jest).
+Do przedyskutowania z użytkownikiem po testach: miejsce skrzynki, tempo pomocnika, balans punktów i przeszkód, wygląd padów, głośność i charakter muzyki.

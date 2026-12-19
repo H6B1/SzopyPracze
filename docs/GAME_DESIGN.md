@@ -46,6 +46,12 @@ Kolejność ubrań generowana z jednego ziarna (seed) – każdy gracz dostaje t
 - **Tempo:** mnożnik, przez który **dzielimy czasy akcji** (pranie, schnięcie, odstępy zdarzeń): 0.5, 1, 2.5, 5.
   (Wartości są konfigurowalne; niższe tempo = wolniejsza gra dla młodszych graczy.)
 
+## Dźwięk
+Wszystko syntetyzowane w kodzie (Web Audio, `src/audio/`), bez plików. Muzyka generatywna: spokojna pentatonika w C-dur,
+akordy I–vi–IV–V, pad, bas i melodia z echem; co dwa powtórzenia nowa fraza. Efekty cartoon: kroki, wzięcie, klamerka przy wieszaniu,
+„ta-da” przy oddaniu, klakson i chlapnięcie, ćwierkanie, „boing” piłki, grzmot przed deszczem, szum deszczu i wiatru,
+tykanie w ostatnich 10 s, fanfara na koniec. Muzykę i efekty włącza się osobno w ustawieniach (zębatka). Głośności w `src/config.ts`.
+
 ## Utrudnienia
 Każde ma **zapowiedź** (żeby można było się przygotować; baza pod późniejszą obronę).
 1. **Samochód z kałużą** – szybki samochód ochlapuje pranie → brudne, trzeba prać od nowa. Zapowiedź: dźwięk silnika/klaksonu, kałuża na jezdni.

@@ -9,6 +9,6 @@ Każdy etap = wiele małych commitów.
 5. ✅ **Jeden gracz**: ruch, przycisk akcji, kosz, pomocnik + pralka, wieszanie, schnięcie, punkty.
 6. ✅ **Wielu graczy**: 2–3 graczy, klawiatura + multi-touch, wspólny seed ubrań.
 7. ✅ **Utrudnienia**: samochód, dzieci z piłką, ptak, deszcz + zapowiedzi + harmonogram.
-8. **Dźwięk**: muzyka w tle, efekty cartoon.
+8. ✅ **Dźwięk**: muzyka w tle, efekty cartoon.
 9. **10 szopów**, ekran końcowy z wynikami, pauza, wyciszenie.
 10. **Szlify i balans** na podstawie testów.
