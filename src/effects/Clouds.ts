@@ -110,16 +110,35 @@ interface CloudSprite {
   depthFactor: number; // bigger/closer clouds move faster
 }
 
+/** Saved cloud layout, so a restarted scene (e.g. the menu) keeps its sky. */
+export interface CloudState {
+  texture: string;
+  x: number;
+  y: number;
+  scale: number;
+  alpha: number;
+}
+
 /** Sky clouds: drift very slowly; wind pushes them (light: slowly, strong: fast). */
 export class Clouds {
   private readonly sprites: CloudSprite[] = [];
 
-  constructor(scene: Phaser.Scene, depth: number) {
+  constructor(scene: Phaser.Scene, depth: number, restore?: CloudState[]) {
     for (let i = 0; i < CLOUD_COUNT; i++) {
       const img = scene.add.image(0, 0, 'cloud0').setDepth(depth);
       this.sprites.push({ img, lane: i % LANES.length, depthFactor: 1 });
-      this.respawn(this.sprites[i], (i / CLOUD_COUNT) * GAME_WIDTH + Phaser.Math.FloatBetween(-80, 80));
+      const saved = restore?.[i];
+      if (saved) {
+        img.setTexture(saved.texture).setPosition(saved.x, saved.y).setScale(saved.scale).setAlpha(saved.alpha);
+        this.sprites[i].depthFactor = saved.scale;
+      } else {
+        this.respawn(this.sprites[i], (i / CLOUD_COUNT) * GAME_WIDTH + Phaser.Math.FloatBetween(-80, 80));
+      }
     }
+  }
+
+  snapshot(): CloudState[] {
+    return this.sprites.map(({ img }) => ({ texture: img.texture.key, x: img.x, y: img.y, scale: img.scaleX, alpha: img.alpha }));
   }
 
   private respawn(s: CloudSprite, x: number): void {
