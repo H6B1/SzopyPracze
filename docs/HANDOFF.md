@@ -1,0 +1,57 @@
+# Handoff: stan projektu Szopy Pracze (do kontynuacji w nowym wątku)
+
+Ostatnia aktualizacja: 2026-12-19. Użytkownik rozmawia po polsku, kod/identyfikatory po angielsku.
+Zasady pracy: patrz `CLAUDE.md` (małe atomowe commity, wszystko do balansu w `src/config.ts`, teksty przez `src/i18n/`).
+
+## Co to jest
+Webowa gra w stylu Overcooked o praniu. 1–3 graczy na jednym dużym ekranie dotykowym/klawiaturze.
+Szopy robią pranie: pomocnik pierze automatycznie, gracz wiesza mokre na drucie w ogródku, zbiera suche za punkty.
+Rywalizacja na punkty, mecze 2/3/5 min, tempo ×0.5/1/2.5/5 (dzieli czasy akcji). Szczegóły: `docs/GAME_DESIGN.md`.
+
+## Stan prac (roadmapa w `docs/ROADMAP.md`)
+Zrobione: etap 1 (szkielet Vite+TS+Phaser 4, deploy workflow na GitHub Pages), 2 (config, i18n en/pl, seedowany RNG),
+3 (menu startowe), 4 (scena: domki, ogrody, płoty, ulica, chmury, wiatr; wiele poprawek wyglądu).
+NIE zrobione: etap 5 (gracz, ruch po siatce, kosze, pomocnik, pralka, wieszanie, schnięcie, punkty) i dalsze:
+6 (3 graczy: klawiatura+multitouch), 7 (przeszkody + zwiastuny + wpływ wiatru), 8 (dźwięk), 9 (10 szopów, ekran końca, pauza), 10 (balans).
+Repo lokalne, brak zdalnego (użytkownik sam podepnie GitHub i włączy Pages ze źródłem „GitHub Actions").
+
+## Uruchamianie
+`npm run dev` (podgląd), `npm run build` (tsc + vite). Testy wizualne: Brave (`/usr/bin/brave`) przez `playwright-core`
+zainstalowane w katalogu tymczasowym sesji (skrypty `shot.mjs`, `game.mjs` w scratchpadzie; mogą zniknąć —
+wystarczy `npm i playwright-core` poza projektem i `chromium.launch({executablePath:'/usr/bin/brave', args:['--no-sandbox']})`).
+Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podglądu: `npx vite preview --port 4173` (może nadal działać: `fuser -k 4173/tcp`).
+
+## Architektura (src/)
+- `config.ts` – wszystkie zmienne: rozdzielczość 1920×1080, czasy, punkty, ubrania (skarpetki 5pkt/5s, koszulka 10/7, spodnie 15/10),
+  `LINE_SLOTS=2`, `WASH_TIME`, przeszkody (`car|ball|bird|rain|wind`, odstęp 10–25 s, zwiastun), `SAME_OBSTACLES_FOR_ALL`, `SAME_CLOTHES_FOR_ALL`,
+  klawisze (`KEY_BINDINGS`: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H), siatka ogrodu `GARDEN_COLS=5`, `GARDEN_ROWS=4`, `WIRE_ROW=1`, `GATE_COL=1`,
+  wiatr (`WIND_*`, `WIND_PREVIEW_IN_SCENE=true` — tymczasowy losowy podgląd, usunąć w etapie 7), chmury (`CLOUD_*`), FPS (`FPS_OPTIONS=[30,60]`, domyślnie 30).
+- `core/rng.ts` (Rng mulberry32), `core/session.ts` (ustawienia z menu + localStorage: liczba graczy, sterowanie, szop, długość, tempo, fps).
+- `i18n/` (`en.ts` domyślny, `pl.ts`, `index.ts` z `t()`).
+- `scenes/` BootScene (tworzy tekstury liścia i chmur) → MenuScene → GameScene (na razie tylko scenografia + wiatr + chmury, przycisk Back).
+- `ui/Button.ts` – duży przycisk dotykowy.
+- `effects/Wind.ts` (liście + smugi, `start('light'|'strong', sek)`, `cloudPush`), `effects/Clouds.ts` (losowe kreskowane chmury z głębią, dryf + pchanie wiatrem).
+- `scene/` – rysowanie sceny kodem: `layout.ts` (stałe układu), `gardenGrid.ts` (geometria siatki w rzucie ukośnym: `gardenGrid(leftX)`, `corner`, `cellCenter`, `cellCorners`, `lineSlotCols`),
+  `drawHouse.ts`, `drawProps.ts` (płot słupkowo-deskowy, dekoracyjna bramka, drzewa, krzewy, kwiaty, słupki, klamerki), `drawYard.ts` (`drawYards` składa całość i zwraca `YardAnchors`: grid, drzwi, miejsca kołeczków),
+  `drawStreet.ts`, `drawBackdrop.ts` (niebo, wzgórza), `yardStyle.ts` (10 wariantów wyglądu posesji wg numeru szopa), `palette.ts`, `shapes.ts`, `bake.ts`.
+- Nazewnictwo sceny: `yard` = posesja gracza (dom+ogród), `garden` = siatka pól, `fence` = płot, `gate` = furtka.
+
+## Ważne ustalenia projektowe
+- Ruch po polach siatki (jak szachy), jeden przycisk akcji kontekstowy (weź/powieś/zdejmij/podnieś), stałe punkty za interakcje.
+- Rzut ukośny: głębia biegnie w górę i w prawo (`DEPTH_DX_PER_DY=0.75`), światło z lewej góry, cieniowanie w 3 tonach; styl linorytu/Bluey, pastelowo-zielony, kreskowanie.
+- Posesje przylegają, między sąsiadami jeden wspólny płot, dom mieści się w ogrodzeniu, za domem wąski pas trawnika i niewidoczny tylny płot. Ścieżka od drzwi do bramki w kolumnie `GATE_COL`.
+- Drut w rzędzie `WIRE_ROW`, kołeczki (2) w polach tego rzędu (`lineSlotCols`). Kosze (brudny i czysty): plan = rząd 0 po obu stronach drzwi (czeka na potwierdzenie użytkownika). Pomocnik wychodzi drzwiami (kotwica `door`).
+- Wszystkie ubrania/zdarzenia losowo, ale z ziarna, żeby każdy gracz miał to samo (flagi w configu). Przeszkody mają zwiastuny. Obrona przed przeszkodami i tryb współpracy → `docs/TODO.md`.
+- Wiatr: słaby przyspiesza schnięcie, silny zrzuca pranie; wizual gotowy, logika w etapie 7. Wiatr pcha chmury (silny mocno, słaby powoli), bez wiatru chmury dryfują bardzo wolno.
+- Dotyk: każdy gracz ma własną strefę z przyciskami kierunków i akcji; pasek u dołu jest wąski (~50 px), przyciski rysować półprzezroczyście nad ogrodami/ulicą (decyzja w etapie 6).
+- FPS: domyślnie 30, opcja 60 w menu (`game.loop.targetFps`).
+
+## Lekcje / pułapki
+- Obiekty Graphics odtwarzają polecenia co klatkę → statyczną scenerię rysować raz do tekstury (`bakeStatic`, warstwy: niebo −3, chmury −2, pierwszy plan −1). Dało 3→21 fps w renderowaniu programowym.
+- Phaser 4.3: `renderTexture.draw(graphics)` działa; tekstury z canvasu przez `textures.addCanvas`.
+- Rysowanie scen w kodzie: pomocnicze `poly/box/line/dashedLine` w `scene/shapes.ts`, `shade(kolor, k)` w palette do tonów.
+- Menu ma na razie placeholderowe sylwetki szopów (kolorowe kółka) do etapu 9.
+
+## Następny krok
+Etap 5: plan z użytkownikiem — ruch gracza po siatce (klawiatura na start), przycisk akcji, kosz brudny/czysty (rząd 0), pomocnik wychodzący drzwiami + pralka (stały `WASH_TIME`),
+wieszanie na kołeczkach (2 miejsca), schnięcie wg `CLOTHES`, zbieranie suchych za punkty, HUD (punkty/czas), koniec meczu. Najpierw zapytać o potwierdzenie rozmieszczenia koszy.
