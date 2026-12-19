@@ -232,7 +232,6 @@ export class YardModel {
     return options.length ? this.obstacleRng.pick(options) : null;
   }
 
-  /** Car through the puddle: each hung item may get splashed. Returns the dirtied slots. */
   /** A car drives by in the lane next to the sidewalk: harmless unless there's a puddle. */
   splashByCar(): number[] {
     if (!this.hasPuddle) return [];
@@ -241,11 +240,17 @@ export class YardModel {
     return hit;
   }
 
-  /** Bird: one hung item gets dirty. */
-  birdDrop(): number | null {
-    const i = this.pickSlot((item) => item.state !== 'dirty');
-    if (i !== null) this.slots[i].item!.state = 'dirty';
-    return i;
+  /** Bird: picks the hung item it will drop on (one that isn't dirty yet). */
+  birdAim(): number | null {
+    return this.pickSlot((item) => item.state !== 'dirty');
+  }
+
+  /** The bird's dropping lands on a slot: the item there gets dirty (unless it was taken down meanwhile). */
+  birdHit(slot: number): boolean {
+    const item = this.slots[slot].item;
+    if (!item || item.state === 'dirty') return false;
+    item.state = 'dirty';
+    return true;
   }
 
   /** Ball: knocks one hung item onto the lawn. */

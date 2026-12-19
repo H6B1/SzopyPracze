@@ -98,7 +98,8 @@ export class GameScene extends Phaser.Scene {
     this.obstacleFx = new ObstacleFx(this, this.yards, {
       hasPuddle: (i) => this.players[i].model.hasPuddle,
       carSplash: (i) => this.players[i].model.splashByCar(),
-      birdDrop: (i) => this.players[i].model.birdDrop(),
+      birdAim: (i) => this.players[i].model.birdAim(),
+      birdHit: (i, slot) => this.players[i].model.birdHit(slot),
       ballHit: (i) => this.players[i].model.ballHit(),
     });
     this.timeLeft = session.durationMin * 60;

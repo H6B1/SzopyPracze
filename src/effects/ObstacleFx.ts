@@ -14,6 +14,7 @@ const SKY_DEPTH = 1000; // bird, ball, splashes: above the yards
 const RAIN_DEPTH = 1050;
 const MUD = 0x7a5a3a;
 const BIRD_Y = 400;
+const DROPPING_FALL_TIME = 0.6; // s for a bird dropping to fall onto the line
 const RAIN_DARKNESS = 0.18;
 const KIDS = 3; // little raccoons getting off the school bus
 const BUS_PAD_CLEARANCE = 340; // distance of a bus stop beside the outer pads from their center
@@ -25,7 +26,8 @@ const PUDDLE_FADE = 0.6; // alpha per second while puddles form or dry up
 export interface ObstacleHits {
   hasPuddle(yard: number): boolean;
   carSplash(yard: number): number[];
-  birdDrop(yard: number): number | null;
+  birdAim(yard: number): number | null;
+  birdHit(yard: number, slot: number): boolean;
   ballHit(yard: number): number | null;
 }
 
@@ -55,6 +57,7 @@ export class ObstacleFx {
   private readonly rainGfx: Phaser.GameObjects.Graphics;
   private rain: { drops: RainDrop[]; ranges: [number, number][] } | null = null;
   private bus: SchoolBus | null = null;
+  private readonly droppings: { img: Phaser.GameObjects.Image; from: { x: number; y: number }; to: { x: number; y: number }; t: number; yard: number; slot: number }[] = [];
   /** The coming ball is kicked by the kids of the school bus (otherwise thrown directly, if a bus is still busy). */
   private ballByBus = false;
 
@@ -165,15 +168,47 @@ export class ObstacleFx {
   private startBird(targets: number[]): void {
     audio.play('bird');
     let flap = 0;
+    // droppings aimed at a slot, released a bit before the bird is above it (they keep the bird's speed while falling)
+    const aims: { yard: number; slot: number; releaseX: number }[] = [];
     const bird = this.cross(TEX.birdUp, BIRD_Y, SKY_DEPTH + 10, BIRD_CROSS_TIME, targets, (yard) => {
-      const slot = this.hits.birdDrop(yard);
-      if (slot !== null) this.splash(bird.img.x, bird.img.y + 16, this.slotPoint(yard, slot), 0xf4f4f0, 1, false);
+      const slot = this.hits.birdAim(yard);
+      if (slot !== null) aims.push({ yard, slot, releaseX: this.slotPoint(yard, slot).x - bird.speed * DROPPING_FALL_TIME });
     });
+    // aim early enough: before the bird passes the first slot of the yard
+    bird.reachX = (yard) => this.slotPoint(yard, 0).x - bird.speed * DROPPING_FALL_TIME - 60;
     bird.update = (dt) => {
       flap += dt;
       bird.img.setTexture(Math.floor(flap / 0.16) % 2 ? TEX.birdDown : TEX.birdUp);
       bird.img.y = BIRD_Y + Math.sin(flap * 3) * 12;
+      for (let k = aims.length - 1; k >= 0; k--) {
+        if (bird.img.x < aims[k].releaseX) continue;
+        const [{ yard, slot }] = aims.splice(k, 1);
+        this.dropDropping(bird.img.x, bird.img.y + 16, yard, slot);
+      }
     };
+  }
+
+  /** A bird dropping falls onto a line slot; the item gets dirty when it lands (moved in `update`, in step with the bird). */
+  private dropDropping(x: number, y: number, yard: number, slot: number): void {
+    const img = this.scene.add.image(x, y, TEX.dropping).setDepth(SKY_DEPTH + 5);
+    this.droppings.push({ img, from: { x, y }, to: this.slotPoint(yard, slot), t: 0, yard, slot });
+  }
+
+  private updateDroppings(dt: number): void {
+    for (let i = this.droppings.length - 1; i >= 0; i--) {
+      const d = this.droppings[i];
+      d.t = Math.min(1, d.t + dt / DROPPING_FALL_TIME);
+      d.img.x = d.from.x + (d.to.x - d.from.x) * d.t;
+      d.img.y = d.from.y + (d.to.y - d.from.y) * d.t * d.t; // accelerating fall
+      if (d.t < 1) continue;
+      d.img.destroy();
+      this.droppings.splice(i, 1);
+      if (!this.hits.birdHit(d.yard, d.slot)) continue; // taken down in time
+      audio.play('splat');
+      for (let k = 0; k < 6; k++) {
+        this.splash(d.to.x, d.to.y, { x: d.to.x + Phaser.Math.Between(-26, 26), y: d.to.y + Phaser.Math.Between(-18, 14) }, 0xf4f4ec, 0);
+      }
+    }
   }
 
   /** One kicking kid in front of each target yard; the remaining kids play next to them. */
@@ -268,6 +303,7 @@ export class ObstacleFx {
       }
     }
 
+    this.updateDroppings(dt);
     if (this.bus?.done) this.bus = null;
     this.puddles.forEach((p, i) => {
       const target = this.hits.hasPuddle(i) ? 1 : 0;

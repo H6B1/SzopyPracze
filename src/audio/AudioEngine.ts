@@ -15,6 +15,7 @@ export type Sfx =
   | 'kids'
   | 'splash'
   | 'bird'
+  | 'splat'
   | 'ball'
   | 'thunder'
   | 'tick'
@@ -185,6 +186,9 @@ class AudioEngine {
       case 'bird':
         for (let i = 0; i < 3; i++) this.tone(2200, 0.07, 'sine', 0.2, i * 0.11, 3400);
         return;
+      case 'splat':
+        this.tone(520, 0.12, 'sine', 0.3, 0, 140); // a soft wet plop
+        return this.burst(0.12, 'lowpass', 900, 0.25);
       case 'ball':
         this.tone(260, 0.25, 'sine', 0.45, 0, 120); // boing
         this.tone(390, 0.2, 'triangle', 0.2, 0.02, 180);

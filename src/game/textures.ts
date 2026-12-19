@@ -29,6 +29,7 @@ export const TEX = {
   birdDown: 'bird-down',
   puddle: 'puddle',
   drop: 'drop',
+  dropping: 'bird-dropping',
 } as const;
 
 /** Paint colors of the street traffic (one car texture each). */
@@ -236,6 +237,12 @@ export function createGameTextures(scene: Phaser.Scene): void {
   bake(scene, TEX.puddle, 200, 40, (g) => {
     g.fillStyle(0x6f9fc0, 0.85).fillEllipse(100, 20, 196, 34);
     g.fillStyle(0xbfe0f0, 0.7).fillEllipse(80, 15, 90, 10);
+  });
+  bake(scene, TEX.dropping, 24, 28, (g) => {
+    // a white blob with a grey outline, falling from the bird
+    g.fillStyle(0x9a9a92, 1).fillCircle(12, 17, 10).fillTriangle(4, 14, 20, 14, 12, 1);
+    g.fillStyle(0xfbfbf4, 1).fillCircle(12, 17, 8).fillTriangle(6, 14, 18, 14, 12, 4);
+    g.fillStyle(0xdedbd0, 1).fillCircle(14, 20, 3.5);
   });
   bake(scene, TEX.drop, 16, 16, (g) => g.fillStyle(0xffffff, 1).fillCircle(8, 8, 7));
   bake(scene, TEX.shadow, 60, 18, (g) => g.fillStyle(INK, 0.28).fillEllipse(30, 9, 58, 16));
