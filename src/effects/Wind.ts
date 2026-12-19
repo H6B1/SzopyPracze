@@ -67,7 +67,7 @@ export class Wind {
   private readonly gfx: Phaser.GameObjects.Graphics;
 
   constructor(private readonly scene: Phaser.Scene) {
-    this.gfx = scene.add.graphics().setDepth(50);
+    this.gfx = scene.add.graphics().setDepth(1100);
   }
 
   start(strength: 'light' | 'strong', durationSeconds: number): void {
@@ -113,7 +113,7 @@ export class Wind {
 
   private spawnLeaf(strong: boolean): void {
     if (this.leaves.length > 90) return;
-    const img = this.scene.add.image(-40, 0, 'leaf').setDepth(51);
+    const img = this.scene.add.image(-40, 0, 'leaf').setDepth(1101);
     img.setTint(Phaser.Utils.Array.GetRandom(LEAF_TINTS));
     img.setScale(Phaser.Math.FloatBetween(0.8, 1.4));
     const leaf: Leaf = {
