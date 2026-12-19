@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GATE_COL, WIRE_ROW } from '../config';
 import { Rng } from '../core/rng';
 import { drawHouse, HOUSE_DEPTH_DX, HOUSE_DEPTH_DY, type HouseAnchors } from './drawHouse';
-import { drawBush, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawTree } from './drawProps';
+import { drawBush, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawTree, drawWire } from './drawProps';
 import { gardenGrid, lineSlotCols, type GardenGrid } from './gardenGrid';
 import {
   CELL_H,
@@ -49,6 +49,7 @@ export function lineGroundY(grid: GardenGrid): number {
 export const FRONT_LAYER_Y = GARDEN_FRONT_Y;
 
 const WIRE_SAG = 14;
+const POLE_INSET = 0.3; // poles stand this many cells inside the garden's side edges
 const WIRE_HEIGHT = 124; // wire height above the ground
 
 const toPts = (pts: { x: number; y: number }[]): Pt[] => pts.map((p): Pt => [p.x, p.y]);
@@ -159,8 +160,9 @@ export function drawYards(layers: YardLayers, styles: YardStyle[]): YardAnchors[
   // 5) drying line with poles and pegs
   const lineG = layers.line;
   const anchors: YardAnchors[] = grids.map((grid, i) => {
-    const poleXl = grid.corner(0, WIRE_ROW + 0.5).x + 12;
-    const poleXr = grid.corner(grid.cols, WIRE_ROW + 0.5).x - 12;
+    // both poles stand inside the garden, in the outer cells of the line row
+    const poleXl = grid.corner(POLE_INSET, WIRE_ROW + 0.5).x;
+    const poleXr = grid.corner(grid.cols - POLE_INSET, WIRE_ROW + 0.5).x;
     const groundY = lineGroundY(grid);
     const topY = groundY - WIRE_HEIGHT;
     drawPole(lineG, poleXl, topY, groundY);
@@ -175,14 +177,13 @@ export function drawYards(layers: YardLayers, styles: YardStyle[]): YardAnchors[
       else g.lineTo(x + 12, groundY + 4);
     }
     g.strokePath();
-    lineG.lineStyle(3, PAL.wire, 1);
-    lineG.beginPath();
-    for (let k = 0; k <= steps; k++) {
-      const x = poleXl + ((poleXr - poleXl) * k) / steps;
-      if (k === 0) lineG.moveTo(x, wireY(x));
-      else lineG.lineTo(x, wireY(x));
-    }
-    lineG.strokePath();
+    drawWire(
+      lineG,
+      Array.from({ length: steps + 1 }, (_, k) => {
+        const x = poleXl + ((poleXr - poleXl) * k) / steps;
+        return { x, y: wireY(x) };
+      }),
+    );
     const lineSlots = lineSlotCols().map((col) => {
       const cell = grid.cellCenter(col, WIRE_ROW);
       drawPeg(lineG, cell.x, wireY(cell.x));

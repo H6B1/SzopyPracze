@@ -24,15 +24,29 @@ export function drawBush(g: G, x: number, y: number, r: number): void {
   g.fillStyle(0xffffff, 0.25).fillCircle(x - r * 0.45, y - r * 1.05, r * 0.14);
 }
 
-/** Cylindrical wooden pole with left highlight, right shade and a ground shadow. */
+export const STEEL = 0xb4bec6;
+
+/** Metal clothesline pole: a steel tube with a lit left edge, a ball cap and a concrete foot. */
 export function drawPole(g: G, x: number, topY: number, bottomY: number): void {
   g.fillStyle(PAL.outline, 0.3).fillEllipse(x + 26, bottomY, 70, 16);
-  const w = 16;
-  box(g, x - w / 2, topY, w, bottomY - topY, PAL.wood, PAL.outline, 3);
-  g.fillStyle(shade(PAL.wood, 1.3), 1).fillRect(x - w / 2 + 2, topY + 2, 4, bottomY - topY - 4);
-  g.fillStyle(shade(PAL.wood, 0.65), 1).fillRect(x + 2, topY + 2, w / 2 - 4, bottomY - topY - 4);
-  box(g, x - 11, topY - 8, 22, 10, shade(PAL.wood, 0.8), PAL.outline, 3); // cap
+  const w = 12;
+  box(g, x - w / 2, topY, w, bottomY - topY, STEEL, PAL.outline, 3);
+  g.fillStyle(0xf2f6f8, 1).fillRect(x - w / 2 + 2, topY + 2, 3, bottomY - topY - 4);
+  g.fillStyle(shade(STEEL, 0.7), 1).fillRect(x + 1, topY + 2, w / 2 - 3, bottomY - topY - 4);
+  g.fillStyle(STEEL, 1).fillCircle(x, topY - 3, 8); // ball cap
+  g.lineStyle(3, PAL.outline, 1).strokeCircle(x, topY - 3, 8);
+  g.fillStyle(0xffffff, 0.8).fillCircle(x - 3, topY - 6, 2.5);
   box(g, x - 13, bottomY - 8, 26, 10, shade(PAL.sidewalk, 0.9), PAL.outline, 3); // concrete foot
+}
+
+/** Steel wire along a list of points: dark body with a thin light shine. */
+export function drawWire(g: G, points: Point[]): void {
+  for (const [width, color] of [[5, PAL.outline], [3, shade(STEEL, 0.85)], [1, 0xf2f6f8]] as const) {
+    g.lineStyle(width, color, 1);
+    g.beginPath();
+    points.forEach((p, k) => (k === 0 ? g.moveTo(p.x, p.y - (width === 1 ? 1 : 0)) : g.lineTo(p.x, p.y - (width === 1 ? 1 : 0))));
+    g.strokePath();
+  }
 }
 
 /** A clothespin: two prongs, a darker one in shadow. */
