@@ -89,10 +89,10 @@ export function drawGate(g: G, centerX: number, baseY: number, width: number, co
   const left = centerX - width / 2;
   const right = centerX + width / 2;
   for (const rh of [36, 16]) {
-    box(g, left, baseY - rh - 4, width, 8, color, PAL.outline, 3);
+    box(g, left, baseY - rh - 5, width, 10, color, PAL.outline, 3);
     line(g, left + 2, baseY - rh - 2, right - 2, baseY - rh - 2, 2, shade(color, 1.4), 0.8);
   }
-  line(g, left + 4, baseY - 14, right - 4, baseY - 38, 6, color);
+  line(g, left + 4, baseY - 14, right - 4, baseY - 38, 8, color);
   line(g, left + 4, baseY - 14, right - 4, baseY - 38, 2, PAL.outline, 0.9);
   drawPost(g, left, baseY, FENCE_HEIGHT + 10, 12);
   drawPost(g, right, baseY, FENCE_HEIGHT + 10, 12);

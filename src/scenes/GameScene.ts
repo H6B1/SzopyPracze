@@ -2,9 +2,8 @@ import Phaser from 'phaser';
 import { session } from '../core/session';
 import { t } from '../i18n';
 import { drawClouds, drawHills, drawSky } from '../scene/drawBackdrop';
-import { drawYard, type YardAnchors } from '../scene/drawYard';
+import { drawYards, type YardAnchors } from '../scene/drawYard';
 import { drawStreet } from '../scene/drawStreet';
-import { yardLeft } from '../scene/layout';
 import { yardStyleFor } from '../scene/yardStyle';
 import { createButton } from '../ui/Button';
 
@@ -24,11 +23,8 @@ export class GameScene extends Phaser.Scene {
     drawHills(g);
     drawStreet(g);
 
-    this.yards = [];
-    for (let i = 0; i < session.playerCount; i++) {
-      const left = yardLeft(session.playerCount, i);
-      this.yards.push(drawYard(g, left, yardStyleFor(session.players[i].raccoon), 100 + i));
-    }
+    const styles = session.players.slice(0, session.playerCount).map((p) => yardStyleFor(p.raccoon));
+    this.yards = drawYards(g, styles);
 
     createButton(this, {
       x: 130,

@@ -11,7 +11,9 @@ type G = Phaser.GameObjects.Graphics;
 const W = 300; // front wall width
 const H = 170; // wall height
 const DY = 62; // depth, vertical component
-const DX = DY * DEPTH_DX_PER_DY; // depth, horizontal component
+export const HOUSE_DEPTH_DX = DY * DEPTH_DX_PER_DY;
+export const HOUSE_DEPTH_DY = DY;
+const DX = HOUSE_DEPTH_DX; // depth, horizontal component
 const RH = 86; // ridge height above the wall top
 const O = 16; // roof overhang (sides)
 const DOOR_W = 66;
@@ -24,6 +26,9 @@ export interface HouseAnchors {
   /** Horizontal extent of the whole house including depth and overhang. */
   left: number;
   right: number;
+  /** Front wall corners (x0..x1) at the base. */
+  x0: number;
+  x1: number;
 }
 
 /** Interpolate a point on a roof slope: f = 0 at the eave, 1 at the ridge; u = 0 front, 1 back. */
@@ -203,5 +208,5 @@ export function drawHouse(g: G, doorCenterX: number, baseY: number, style: YardS
     g.fillStyle(style.flowerColors[i % style.flowerColors.length], 1).fillCircle(fx, win.y + win.h, 4);
   }
 
-  return { door, left: x0 - O, right: x1 + DX + O };
+  return { door, left: x0 - O, right: x1 + DX + O, x0, x1 };
 }
