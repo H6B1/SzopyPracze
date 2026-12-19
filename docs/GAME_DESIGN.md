@@ -19,6 +19,8 @@ Krótkie rozgrywki (2/3/5 min), rywalizacja na punkty.
    (stały czas) i odstawia do kosza z czystym, mokrym praniem.
 3. Gracz bierze mokre pranie z kosza i wiesza na drutach w swoim ogródku (**2 miejsca na start**).
 4. Pranie schnie określony czas; po wyschnięciu gracz je zdejmuje i oddaje do skrzynki za punkty.
+   Gdy gracz niesie mokre pranie, a na drucie nie ma wolnego miejsca, akcja przy suchym lub brudnym ubraniu je zamienia
+   (mokre wisi, tamto gracz bierze) – dzięki temu nie da się utknąć z pełnym drutem.
 
 Rozmieszczenie (komórki w `src/config.ts`): kosz z brudnym praniem na lewo od drzwi (rząd 0),
 kosz z czystym, mokrym praniem na prawo od drzwi (rząd 0), drut z kołeczkami w rzędzie `WIRE_ROW`,

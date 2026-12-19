@@ -13,6 +13,7 @@ Zrobione: etap 1 (szkielet Vite+TS+Phaser 4, deploy workflow na GitHub Pages), 2
 3 (menu startowe), 4 (scena: domki, ogrody, płoty, ulica, chmury, wiatr; wiele poprawek wyglądu),
 9 (10 szopów z części `game/raccoons.ts`, imiona `raccoonName()` w i18n, szopy w menu/HUD/wynikach),
 8 (dźwięk: `audio/AudioEngine.ts` singleton `audio` z efektami i pętlami szumu, `audio/Music.ts` muzyka generatywna; kontekst startuje przy pierwszym dotyku/klawiszu; Phaser ma `audio.noAudio`),
+10 (szlify: symulacja balansu `tools/balance-sim.ts` uruchamiana `npm run sim` – zachłanny bot gra `YardModel` bez przeglądarki; zamiana mokrego prania z suchym/brudnym na drucie; pełny ekran w ustawieniach),
 7 (przeszkody: `game/ObstacleScheduler.ts` harmonogram z ziarna, reakcje w `YardModel`, efekty w `effects/ObstacleFx.ts`),
 6 (sterowanie dotykowe per gracz: `game/TouchInput.ts`, wspólna logika powtarzania kroku w `game/PlayerInput.ts`),
 5 (rozgrywka: ruch po siatce dla 1–3 graczy, kosze, pomocnik + pranie, wieszanie, schnięcie, skrzynka za punkty, HUD, ekran wyników).
@@ -65,5 +66,6 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
 - Rysowanie scen w kodzie: pomocnicze `poly/box/line/dashedLine` w `scene/shapes.ts`, `shade(kolor, k)` w palette do tonów.
 
 ## Następny krok
-Etap 10: szlify i balans na podstawie testów użytkownika (jeszcze nie grał na prawdziwym ekranie). Potem wersja 1.0.0, a od niej praca na gałęziach + PR.
+Etap 11: testy użytkownika na prawdziwym ekranie dotykowym i poprawki po nich. Potem wersja 1.0.0, a od niej praca na gałęziach + PR.
+Balans: po zmianach w configu uruchomić `npm run sim` (średni wynik, rozrzut, trafienia przeszkód, % bezczynności na poziom).
 Do przedyskutowania: miejsce skrzynki, tempo pomocnika, balans punktów i przeszkód, wygląd padów, muzyka, czy dwóch graczy może mieć tego samego szopa.
