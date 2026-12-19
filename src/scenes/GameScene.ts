@@ -9,7 +9,7 @@ import { drawHills, drawSky } from '../scene/drawBackdrop';
 import { drawYards, type YardAnchors } from '../scene/drawYard';
 import { drawStreet } from '../scene/drawStreet';
 import { yardStyleFor } from '../scene/yardStyle';
-import { createButton } from '../ui/Button';
+import { addSettingsButton } from '../ui/settingsButton';
 
 /** Static scenery for now; gameplay arrives in the next stages. */
 export class GameScene extends Phaser.Scene {
@@ -40,15 +40,7 @@ export class GameScene extends Phaser.Scene {
     this.wind = new Wind(this);
     if (WIND_PREVIEW_IN_SCENE) this.scheduleWindPreview(3);
 
-    createButton(this, {
-      x: 130,
-      y: 50,
-      width: 200,
-      height: 70,
-      label: t('menu.back'),
-      fontSize: 32,
-      onClick: () => this.scene.start('Menu'),
-    });
+    addSettingsButton(this);
   }
 
   update(_time: number, delta: number): void {
