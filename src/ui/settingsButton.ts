@@ -50,6 +50,12 @@ export function addSettingsButton(scene: Phaser.Scene): void {
   });
   icon.on('pointerup', () => icon.setScale(1));
   icon.on('pointerout', () => icon.setScale(1));
-  scene.events.on(Phaser.Scenes.Events.RESUME, () => icon.setScale(1));
+  const reset = () => icon.setScale(1);
+  scene.events.on(Phaser.Scenes.Events.RESUME, reset);
   scene.input.keyboard?.on('keydown-ESC', open);
+  // scene.events survive restarts, so drop our listeners when the scene shuts down
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    scene.events.off(Phaser.Scenes.Events.RESUME, reset);
+    scene.input.keyboard?.off('keydown-ESC', open);
+  });
 }
