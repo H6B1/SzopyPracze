@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, SAME_CLOTHES_FOR_ALL, WIND_DURATION_MAX, WIND_DURATION_MIN, WIND_PREVIEW_IN_SCENE } from '../config';
+import { GAME_WIDTH, KEY_HINTS, RACCOON_PLACEHOLDER_COLORS, SAME_CLOTHES_FOR_ALL, TOUCH_PAD_Y, WIND_DURATION_MAX, WIND_DURATION_MIN, WIND_PREVIEW_IN_SCENE } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { session } from '../core/session';
 import { Clouds } from '../effects/Clouds';
 import { Wind } from '../effects/Wind';
 import { Hud } from '../game/Hud';
 import { KeyboardInput } from '../game/KeyboardInput';
+import type { PlayerInput } from '../game/PlayerInput';
+import { TouchInput } from '../game/TouchInput';
 import { YardModel } from '../game/YardModel';
 import { YardView } from '../game/YardView';
 import { t } from '../i18n';
@@ -13,15 +15,16 @@ import { bakeLayers, bakeStatic } from '../scene/bake';
 import { drawHills, drawSky } from '../scene/drawBackdrop';
 import { drawYards, FRONT_LAYER_Y, lineGroundY, type YardAnchors } from '../scene/drawYard';
 import { gardenGrid } from '../scene/gardenGrid';
-import { yardLeft } from '../scene/layout';
+import { YARD_WIDTH, yardLeft } from '../scene/layout';
 import { drawStreet } from '../scene/drawStreet';
 import { yardStyleFor } from '../scene/yardStyle';
 import { addSettingsButton } from '../ui/settingsButton';
+import { UI, UI_FONT } from '../ui/theme';
 
 interface PlayerSlot {
   model: YardModel;
   view: YardView;
-  input: KeyboardInput;
+  input: PlayerInput;
 }
 
 /** The match: one yard per player, each with its own model, view and controls. */
@@ -59,8 +62,8 @@ export class GameScene extends Phaser.Scene {
     const seed = randomSeed();
     this.players = this.yards.map((yard, i) => {
       const model = new YardModel(new Rng(SAME_CLOTHES_FOR_ALL ? seed : seed + i * 7919), session.tempo, yard.lineSlots);
-      // touch controls arrive in stage 6; until then every player uses their keyboard keys
-      return { model, view: new YardView(this, model, yard, session.players[i].raccoon), input: new KeyboardInput(this, i) };
+      const setup = session.players[i];
+      return { model, view: new YardView(this, model, yard, setup.raccoon), input: this.createInput(i, yard) };
     });
     this.hud = new Hud(
       this,
@@ -71,6 +74,29 @@ export class GameScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.players.forEach((p) => p.input.destroy()));
 
     addSettingsButton(this);
+  }
+
+  /** Touch pad over the street below the yard, or keyboard keys with a hint in the same place. */
+  private createInput(i: number, yard: YardAnchors): PlayerInput {
+    const setup = session.players[i];
+    const left = yard.grid.leftX;
+    const width = YARD_WIDTH;
+    if (setup.controls === 'touch') {
+      return new TouchInput(this, left, width, RACCOON_PLACEHOLDER_COLORS[setup.raccoon]);
+    }
+    this.add
+      .text(left + width / 2, TOUCH_PAD_Y, KEY_HINTS[i], {
+        fontFamily: UI_FONT,
+        fontSize: '30px',
+        color: '#ffffff',
+        fontStyle: 'bold',
+        stroke: UI.inkCss,
+        strokeThickness: 6,
+      })
+      .setOrigin(0.5)
+      .setAlpha(0.75)
+      .setDepth(1400);
+    return new KeyboardInput(this, i);
   }
 
   update(_time: number, delta: number): void {
