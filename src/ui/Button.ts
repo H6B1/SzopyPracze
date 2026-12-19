@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { UI, UI_FONT } from './theme';
 
 export interface ButtonOptions {
   x: number;
@@ -12,10 +13,10 @@ export interface ButtonOptions {
   fill?: number; // overrides default fill
 }
 
-const FILL = 0xffffff;
-const FILL_SELECTED = 0xa6e3c4;
-const STROKE = 0x5b4b8a;
-const TEXT = '#4a3d73';
+const FILL = UI.button;
+const FILL_SELECTED = UI.buttonSelected;
+const STROKE = UI.ink;
+const TEXT = UI.inkCss;
 
 /** Big touch-friendly rounded button (triggers on press for snappy touch response). */
 export function createButton(scene: Phaser.Scene, o: ButtonOptions): void {
@@ -23,7 +24,7 @@ export function createButton(scene: Phaser.Scene, o: ButtonOptions): void {
   const draw = (pressed: boolean) => {
     g.clear();
     const fill = o.fill ?? (o.selected ? FILL_SELECTED : FILL);
-    g.fillStyle(0x5b4b8a, 0.25).fillRoundedRect(o.x - o.width / 2, o.y - o.height / 2 + 6, o.width, o.height, 22);
+    g.fillStyle(STROKE, UI.shadowAlpha).fillRoundedRect(o.x - o.width / 2, o.y - o.height / 2 + 6, o.width, o.height, 22);
     g.fillStyle(fill, 1).fillRoundedRect(
       o.x - o.width / 2,
       o.y - o.height / 2 + (pressed ? 4 : 0),
@@ -41,7 +42,7 @@ export function createButton(scene: Phaser.Scene, o: ButtonOptions): void {
   };
   draw(false);
   const text = scene.add
-    .text(o.x, o.y, o.label, { fontFamily: 'sans-serif', fontSize: `${o.fontSize ?? 40}px`, color: TEXT, fontStyle: 'bold' })
+    .text(o.x, o.y, o.label, { fontFamily: UI_FONT, fontSize: `${o.fontSize ?? 40}px`, color: TEXT, fontStyle: 'bold' })
     .setOrigin(0.5);
   const zone = scene.add.zone(o.x, o.y, o.width, o.height).setInteractive({ useHandCursor: true });
   zone.on('pointerdown', () => {

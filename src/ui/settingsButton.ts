@@ -1,16 +1,17 @@
 import Phaser from 'phaser';
+import { UI } from './theme';
 
 export const GEAR_TEXTURE = 'ui-gear';
 const SIZE = 96;
-const STROKE = 0x5b4b8a;
+const STROKE = UI.ink;
 
 /** Round gear icon drawn once into a texture (called from BootScene). */
 export function createGearTexture(scene: Phaser.Scene): void {
   const c = SIZE / 2;
   const g = scene.make.graphics({}, false);
   // button disc with a soft drop shadow
-  g.fillStyle(STROKE, 0.25).fillCircle(c, c + 4, c - 4);
-  g.fillStyle(0xffffff, 1).fillCircle(c, c, c - 6);
+  g.fillStyle(STROKE, UI.shadowAlpha).fillCircle(c, c + 4, c - 4);
+  g.fillStyle(UI.button, 1).fillCircle(c, c, c - 6);
   g.lineStyle(5, STROKE, 1).strokeCircle(c, c, c - 6);
   // gear: teeth around a ring with a hole
   const teeth = 8;
@@ -28,7 +29,7 @@ export function createGearTexture(scene: Phaser.Scene): void {
     );
   }
   g.fillStyle(STROKE, 1).fillPoints(points, true);
-  g.fillStyle(0xffffff, 1).fillCircle(c, c, 9);
+  g.fillStyle(UI.button, 1).fillCircle(c, c, 9);
   g.generateTexture(GEAR_TEXTURE, SIZE, SIZE);
   g.destroy();
 }
