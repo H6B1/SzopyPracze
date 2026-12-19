@@ -20,9 +20,11 @@ export class KeyboardInput {
   private actionQueued = false;
   private moveQueued: Dir | null = null;
 
+  private readonly kb: Phaser.Input.Keyboard.KeyboardPlugin;
+
   constructor(scene: Phaser.Scene, playerIndex: number) {
     const b = KEY_BINDINGS[playerIndex];
-    const kb = scene.input.keyboard!;
+    const kb = (this.kb = scene.input.keyboard!);
     const add = (name: string) => kb.addKey(name, true, false);
     this.keys = { up: add(b.up), down: add(b.down), left: add(b.left), right: add(b.right), action: add(b.action) };
     for (const dir of DIRS) {
@@ -55,5 +57,12 @@ export class KeyboardInput {
       }
     }
     return out;
+  }
+
+  destroy(): void {
+    for (const key of Object.values(this.keys)) {
+      key.removeAllListeners();
+      this.kb.removeKey(key);
+    }
   }
 }
