@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, RACCOON_COLORS } from '../config';
 import { session } from '../core/session';
-import { t } from '../i18n';
+import { TEX } from '../game/textures';
+import { raccoonName, t } from '../i18n';
 import { createButton } from '../ui/Button';
 import { UI, UI_FONT } from '../ui/theme';
 
@@ -9,7 +10,7 @@ interface ResultsData {
   scores: number[];
 }
 
-const PANEL_W = 900;
+const PANEL_W = 1000;
 const ROW_H = 76;
 
 /** End of match: scores (best first), the winner, play again / back to menu. Shown over the paused game. */
@@ -30,7 +31,8 @@ export class ResultsScene extends Phaser.Scene {
     const panelH = 300 + ranking.length * ROW_H + (multi ? 70 : 0);
     const top = (GAME_HEIGHT - panelH) / 2;
     const cx = GAME_WIDTH / 2;
-    const name = (i: number) => t('menu.player', { n: i + 1 });
+    const raccoon = (i: number) => session.players[i].raccoon;
+    const name = (i: number) => `${t('menu.player', { n: i + 1 })} · ${raccoonName(raccoon(i))}`;
 
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, UI.dim, 0.5).setOrigin(0).setInteractive();
     const g = this.add.graphics();
@@ -44,14 +46,16 @@ export class ResultsScene extends Phaser.Scene {
     if (multi) {
       const best = ranking[0].points;
       const draw = ranking.filter((r) => r.points === best).length > 1;
-      this.add.text(cx, y, draw ? t('end.draw') : t('end.winner', { name: name(ranking[0].i) }), style(44)).setOrigin(0.5);
+      this.add.text(cx, y, draw ? t('end.draw') : t('end.winner', { name: raccoonName(raccoon(ranking[0].i)) }), style(44)).setOrigin(0.5);
       y += 70;
     }
+    const best = ranking[0].points;
     ranking.forEach(({ points, i }) => {
-      const color = RACCOON_COLORS[session.players[i].raccoon];
-      g.fillStyle(color, 1).fillCircle(cx - 220, y, 22);
-      g.lineStyle(3, UI.ink, 1).strokeCircle(cx - 220, y, 22);
-      this.add.text(cx - 180, y, t('end.result', { name: name(i), points }), style(40)).setOrigin(0, 0.5);
+      g.fillStyle(RACCOON_COLORS[raccoon(i)], 0.5).fillEllipse(cx - 290, y + 30, 70, 16);
+      const img = this.add.image(cx - 290, y + 34, TEX.raccoon(raccoon(i))).setOrigin(0.5, 1).setScale(0.62);
+      // the winners hop
+      if (multi && points === best) this.tweens.add({ targets: img, y: img.y - 14, duration: 280, yoyo: true, repeat: -1, ease: 'Sine.easeOut' });
+      this.add.text(cx - 240, y, t('end.result', { name: name(i), points }), style(38)).setOrigin(0, 0.5);
       y += ROW_H;
     });
 
