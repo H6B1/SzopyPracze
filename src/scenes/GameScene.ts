@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { WIND_DURATION_MAX, WIND_DURATION_MIN, WIND_PREVIEW_IN_SCENE, GAME_WIDTH } from '../config';
 import { session } from '../core/session';
+import { Clouds } from '../effects/Clouds';
 import { Wind } from '../effects/Wind';
 import { t } from '../i18n';
 import { bakeStatic } from '../scene/bake';
-import { drawClouds, drawHills, drawPuffyClouds, drawSky } from '../scene/drawBackdrop';
+import { drawHills, drawSky } from '../scene/drawBackdrop';
 import { drawYards, type YardAnchors } from '../scene/drawYard';
 import { drawStreet } from '../scene/drawStreet';
 import { yardStyleFor } from '../scene/yardStyle';
@@ -15,6 +16,7 @@ export class GameScene extends Phaser.Scene {
   /** Anchor points of each player's yard (used by gameplay later). */
   yards: YardAnchors[] = [];
   private wind!: Wind;
+  private clouds!: Clouds;
 
   constructor() {
     super('Game');
@@ -22,15 +24,18 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     const styles = session.players.slice(0, session.playerCount).map((p) => yardStyleFor(p.raccoon));
-    // the whole static scenery is drawn once into a texture (see bakeStatic)
-    this.yards = bakeStatic(this, (g) => {
-      drawSky(g);
-      drawClouds(g);
-      drawPuffyClouds(g);
-      drawHills(g);
-      drawStreet(g);
-      return drawYards(g, styles);
-    });
+    // static layers are drawn once into textures (see bakeStatic): sky, then clouds, then hills/street/yards
+    bakeStatic(this, (g) => drawSky(g), -3);
+    this.clouds = new Clouds(this, -2);
+    this.yards = bakeStatic(
+      this,
+      (g) => {
+        drawHills(g);
+        drawStreet(g);
+        return drawYards(g, styles);
+      },
+      -1,
+    );
 
     this.wind = new Wind(this);
     if (WIND_PREVIEW_IN_SCENE) this.scheduleWindPreview(3);
@@ -48,6 +53,7 @@ export class GameScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     this.wind.update(delta);
+    this.clouds.update(delta, this.wind.cloudPush);
   }
 
   /** Temporary preview: random wind every few seconds (the real schedule comes with the obstacles). */
