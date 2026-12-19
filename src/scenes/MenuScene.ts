@@ -9,6 +9,7 @@ import {
   TEMPO_OPTIONS,
 } from '../config';
 import { getLanguage, raccoonName, setLanguage, t } from '../i18n';
+import type { TranslationKey } from '../i18n/en';
 import { TEX } from '../game/textures';
 import { saveSession, session } from '../core/session';
 import { createButton } from '../ui/Button';
@@ -55,10 +56,10 @@ export class MenuScene extends Phaser.Scene {
       },
     );
     this.drawOptionRow(
-      t('menu.tempo'),
+      t('menu.difficulty'),
       385,
       [...TEMPO_OPTIONS],
-      (n) => `×${n}`,
+      (n) => t(`difficulty.${(TEMPO_OPTIONS as readonly number[]).indexOf(n)}` as TranslationKey),
       () => session.tempo,
       (n) => {
         session.tempo = n;
