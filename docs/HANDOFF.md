@@ -11,10 +11,11 @@ Rywalizacja na punkty, mecze 2/3/5 min, tempo ×0.5/1/2.5/5 (dzieli czasy akcji)
 ## Stan prac (roadmapa w `docs/ROADMAP.md`)
 Zrobione: etap 1 (szkielet Vite+TS+Phaser 4, deploy workflow na GitHub Pages), 2 (config, i18n en/pl, seedowany RNG),
 3 (menu startowe), 4 (scena: domki, ogrody, płoty, ulica, chmury, wiatr; wiele poprawek wyglądu),
-5 (rozgrywka: ruch po siatce z klawiatury dla 1–3 graczy, kosze, pomocnik + pranie, wieszanie, schnięcie, skrzynka za punkty, HUD, ekran wyników).
+6 (sterowanie dotykowe per gracz: `game/TouchInput.ts`, wspólna logika powtarzania kroku w `game/PlayerInput.ts`),
+5 (rozgrywka: ruch po siatce dla 1–3 graczy, kosze, pomocnik + pranie, wieszanie, schnięcie, skrzynka za punkty, HUD, ekran wyników).
 NIE zrobione:
 6 (3 graczy: klawiatura+multitouch), 7 (przeszkody + zwiastuny + wpływ wiatru), 8 (dźwięk), 9 (10 szopów, ekran końca, pauza), 10 (balans).
-Repo lokalne, brak zdalnego (użytkownik sam podepnie GitHub i włączy Pages ze źródłem „GitHub Actions").
+Repo: https://github.com/H6B1/SzopyPracze (`origin`, gałąź `main`). Pages: użytkownik musi włączyć źródło „GitHub Actions"; adres https://h6b1.github.io/SzopyPracze/.
 
 ## Uruchamianie
 `npm run dev` (podgląd), `npm run build` (tsc + vite). Testy wizualne: Brave (`/usr/bin/brave`) przez `playwright-core`
@@ -53,11 +54,13 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
 ## Lekcje / pułapki
 - Obiekty Graphics odtwarzają polecenia co klatkę → statyczną scenerię rysować raz do tekstury (`bakeStatic`, warstwy: niebo −3, chmury −2, pierwszy plan −1). Dało 3→21 fps w renderowaniu programowym.
 - Głębia obiektów ruchomych = ich y na ziemi. Podwórka pieczone w 3 warstwach (`bakeLayers`): ziemia (−1), suszarka (y ziemi drutu), przedni płot (`FRONT_LAYER_Y`), więc szopy chowają się za drutem/płotem poprawnie.
+- Test wielodotyku: Playwright z `hasTouch` + CDP `Input.dispatchTouchEvent` z kilkoma `touchPoints`.
 - W headless (render programowy) gra ma bardzo mało fps, a `dt` jest obcinane do 0.1 s → czas gry płynie wolniej. Testy: tempo ×5 przez localStorage `szopy.session`.
 - Phaser 4.3: `renderTexture.draw(graphics)` działa; tekstury z canvasu przez `textures.addCanvas`.
 - Rysowanie scen w kodzie: pomocnicze `poly/box/line/dashedLine` w `scene/shapes.ts`, `shade(kolor, k)` w palette do tonów.
 - Menu ma na razie placeholderowe sylwetki szopów (kolorowe kółka) do etapu 9.
 
 ## Następny krok
-Etap 6: sterowanie dotykowe (strefa z przyciskami kierunków i akcji per gracz, półprzezroczyście nad ogrodem/ulicą), test 3 graczy.
-Do przedyskutowania z użytkownikiem po testach etapu 5: miejsce skrzynki na suche pranie, tempo pomocnika, balans punktów.
+Etap 7: przeszkody (samochód z kałużą, piłka, ptak, deszcz, wiatr) + zwiastuny + harmonogram z ziarna (`SAME_OBSTACLES_FOR_ALL`), usunąć `WIND_PREVIEW_IN_SCENE`.
+Pranie zrzucone na ziemię trzeba podnieść (akcja na polu) – model potrzebuje „ubrań na ziemi”.
+Do przedyskutowania z użytkownikiem po testach: miejsce skrzynki na suche pranie, tempo pomocnika, balans punktów, wygląd padów dotykowych.

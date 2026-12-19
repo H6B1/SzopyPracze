@@ -93,6 +93,9 @@ Potwierdzone:
 - Ruch po polach siatki + jeden przycisk akcji.
 - Dotyk: każdy gracz ma strefę na ekranie z własnymi przyciskami (duże, multi-touch).
 - Klawiatura: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H (retro-styl, konfigurowalne).
+- Dotyk: pad gracza leży na ulicy pod jego podwórkiem: krzyżak po lewej (strzałki góra/dół przechylone jak oś głębi ogrodu),
+  duży przycisk akcji z klamerką po prawej, obwódka w kolorze szopa. Przytrzymanie = kolejne kroki, przesunięcie palca na inną strzałkę zmienia kierunek.
+  Gracze z klawiaturą mają w tym miejscu podpowiedź klawiszy.
 
 ## Przyszłość (patrz `docs/TODO.md`)
 Tryb współpracy, obrona przed przeszkodami, gra przez internet, tablica wyników.
