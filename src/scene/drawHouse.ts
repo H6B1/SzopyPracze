@@ -16,6 +16,7 @@ const RH = 86; // ridge height above the wall top
 const O = 16; // roof overhang (sides)
 const DOOR_W = 66;
 const DOOR_H = 104;
+const DOOR_OFFSET = 80; // door center from the left edge of the front wall
 
 export interface HouseAnchors {
   /** Door on the front wall; the helper walks out of it. */
@@ -62,7 +63,7 @@ function drawSlope(g: G, eaveFront: Pt, ridgeFront: Pt, color: number): void {
  * Light comes from the top-left: the left roof slope is lit, the right one and the side wall are in shade.
  */
 export function drawHouse(g: G, doorCenterX: number, baseY: number, style: YardStyle): HouseAnchors {
-  const x0 = doorCenterX - (W - 70);
+  const x0 = doorCenterX - DOOR_OFFSET;
   const x1 = x0 + W;
   const y1 = baseY;
   const y0 = baseY - H;
@@ -80,8 +81,21 @@ export function drawHouse(g: G, doorCenterX: number, baseY: number, style: YardS
     const t = k / 10;
     line(g, x1, y0 + H * t, x1 + DX, y0 - DY + H * t, 2, shade(wall, 0.6), 0.7);
   }
-  poly(g, [[x1 + 12, y0 + 46], [x1 + 34, y0 + 34], [x1 + 34, y0 + 76], [x1 + 12, y0 + 88]], PAL.glass);
-  line(g, x1 + 12, y0 + 67, x1 + 34, y0 + 55, 3, PAL.outline);
+  // window on the side wall, drawn in the same oblique projection (u along the depth, h = height above the ground)
+  const sp = (u: number, h: number): Pt => [x1 + u * DX, y1 - h - u * DY];
+  const quad = (u0: number, u1: number, h0: number, h1: number): Pt[] => [sp(u0, h0), sp(u1, h0), sp(u1, h1), sp(u0, h1)];
+  poly(g, quad(0.2, 0.8, 54, 136), shade(wall, 0.9), PAL.outline, 3); // frame
+  poly(g, quad(0.27, 0.73, 62, 128), PAL.glass, PAL.outline, 3);
+  const [ga, gb] = [sp(0.27, 128), sp(0.73, 128)];
+  poly(g, [[ga[0], ga[1]], [gb[0], gb[1]], [gb[0], gb[1] + 14], [ga[0], ga[1] + 14]], PAL.outline, null, 0, 0.25); // frame shadow on the glass
+  line(g, sp(0.5, 62)[0], sp(0.5, 62)[1], sp(0.5, 128)[0], sp(0.5, 128)[1], 3, shade(wall, 0.9));
+  line(g, sp(0.27, 95)[0], sp(0.27, 95)[1], sp(0.73, 95)[0], sp(0.73, 95)[1], 3, shade(wall, 0.9));
+  poly(g, [sp(0.32, 70), sp(0.42, 70), sp(0.42, 100), sp(0.32, 100)], 0xffffff, null, 0, 0.28); // reflection
+  // sill sticking out of the wall (top face + front edge)
+  const sa = sp(0.17, 54);
+  const sb = sp(0.83, 54);
+  poly(g, [sa, sb, [sb[0] + 9, sb[1]], [sa[0] + 9, sa[1]]], shade(wall, 1.05), PAL.outline, 2);
+  poly(g, [[sa[0] + 9, sa[1]], [sb[0] + 9, sb[1]], [sb[0] + 9, sb[1] + 5], [sa[0] + 9, sa[1] + 5]], shade(wall, 0.7), PAL.outline, 2);
 
   // --- front wall with siding and ambient shading ---
   box(g, x0, y0, W, H, wall, PAL.outline, 4);
@@ -128,17 +142,26 @@ export function drawHouse(g: G, doorCenterX: number, baseY: number, style: YardS
   // eave shadow on the front wall
   g.fillStyle(PAL.outline, 0.28).fillRect(x0 + 2, y0 + 8, W - 4, 14);
 
-  // --- chimney on a slope ---
+  // --- chimney: a vertical box whose base follows the roof plane (slanted bottom edge, flat top) ---
   if (style.hasChimney) {
-    const base = style.chimneyOnLeftSlope
-      ? slopePoint(eaveL, apex, 0.5, 0.62)
-      : slopePoint(eaveR, apex, 0.5, 0.62);
-    const cw = 34;
-    const ch = 56;
-    box(g, base[0] - cw / 2, base[1] - ch, cw, ch, PAL.wood, PAL.outline, 3);
-    for (let by = base[1] - ch + 12; by < base[1]; by += 14) line(g, base[0] - cw / 2 + 2, by, base[0] + cw / 2 - 2, by, 2, shade(PAL.wood, 0.75), 0.9);
-    poly(g, [[base[0] + cw / 2, base[1] - ch], [base[0] + cw / 2 + 12, base[1] - ch - 6], [base[0] + cw / 2 + 12, base[1] - 6], [base[0] + cw / 2, base[1]]], shade(PAL.wood, 0.7));
-    poly(g, [[base[0] - cw / 2 - 3, base[1] - ch], [base[0] - cw / 2 + 9, base[1] - ch - 6], [base[0] + cw / 2 + 12, base[1] - ch - 6], [base[0] + cw / 2 + 3, base[1] - ch]], shade(PAL.wood, 1.25));
+    const [eave, f1, f2] = style.chimneyOnLeftSlope ? [eaveL, 0.4, 0.66] : [eaveR, 0.4, 0.66];
+    const u0 = 0.45;
+    const du = 0.26;
+    const p1 = slopePoint(eave, apex, f1, u0);
+    const p2 = slopePoint(eave, apex, f2, u0);
+    const [pl, pr] = p1[0] < p2[0] ? [p1, p2] : [p2, p1];
+    const topY = Math.min(p1[1], p2[1]) - 56;
+    const ox = du * DX;
+    const oy = du * DY;
+    // right face (in shade): its base runs along the depth direction
+    poly(g, [pr, [pr[0] + ox, pr[1] - oy], [pr[0] + ox, topY - oy], [pr[0], topY]], shade(PAL.wood, 0.68));
+    // front face with brick courses
+    poly(g, [pl, pr, [pr[0], topY], [pl[0], topY]], PAL.wood);
+    for (let by = topY + 10; by < Math.min(pl[1], pr[1]); by += 12) line(g, pl[0] + 2, by, pr[0] - 2, by, 2, shade(PAL.wood, 0.72), 0.85);
+    g.fillStyle(0xffffff, 0.16).fillRect(pl[0] + 2, topY + 2, 5, Math.min(pl[1], pr[1]) - topY - 4);
+    // top face with the flue opening
+    poly(g, [[pl[0] - 3, topY], [pr[0] + 3, topY], [pr[0] + ox + 3, topY - oy], [pl[0] + ox - 3, topY - oy]], shade(PAL.wood, 1.25));
+    poly(g, [[pl[0] + 6, topY - 1], [pr[0] - 4, topY - 1], [pr[0] - 4 + ox * 0.8, topY - oy * 0.8], [pl[0] + 6 + ox * 0.8, topY - oy * 0.8]], PAL.outline, null, 0, 0.85);
   }
 
   // --- stoop and door (the helper walks out of it) ---
@@ -158,7 +181,7 @@ export function drawHouse(g: G, doorCenterX: number, baseY: number, style: YardS
   g.fillStyle(0xffffff, 0.6).fillCircle(door.x + 54, door.y + 52, 2);
 
   // --- small window on the left of the front wall ---
-  const win = { x: x0 + 42, y: y0 + 46, w: 58, h: 52 };
+  const win = { x: x0 + 192, y: y0 + 46, w: 58, h: 52 };
   if (style.hasShutters) {
     for (const sx of [win.x - 20, win.x + win.w + 4]) {
       box(g, sx, win.y - 2, 16, win.h + 4, style.accentColor);
