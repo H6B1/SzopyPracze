@@ -12,6 +12,7 @@ import {
   HELPER_SPEED,
   CAR_SPLASH_CHANCE,
   POINTS,
+  PUDDLE_TIME,
   WASH_TIME,
   WIND_LIGHT_DRY_SPEEDUP,
   WIND_STRONG_DROP_CHANCE,
@@ -86,6 +87,8 @@ export class YardModel {
   readonly ground: GroundItem[] = [];
   readonly player: CellPos;
   raining = false;
+  /** Seconds the rain puddles in front of the yard still last after the rain. */
+  puddleLeft = 0;
   wind: WindState = 'none';
   carrying: ClothesItem | null = null;
   score = 0;
@@ -117,11 +120,17 @@ export class YardModel {
     this.washTotal = WASH_TIME / tempo;
   }
 
+  /** Puddles lie on the road during the rain and for a while after it; passing cars splash through them. */
+  get hasPuddle(): boolean {
+    return this.raining || this.puddleLeft > 0;
+  }
+
   get helperVisible(): boolean {
     return this.helperPhase !== 'washing' && this.helperPhase !== 'idle';
   }
 
   update(dt: number): void {
+    if (this.puddleLeft > 0) this.puddleLeft = Math.max(0, this.puddleLeft - dt);
     this.updateSpawn(dt);
     this.updateHelper(dt);
     const dryRate = this.raining ? 0 : this.wind === 'light' ? WIND_LIGHT_DRY_SPEEDUP : 1;
@@ -224,7 +233,9 @@ export class YardModel {
   }
 
   /** Car through the puddle: each hung item may get splashed. Returns the dirtied slots. */
+  /** A car drives by in the lane next to the sidewalk: harmless unless there's a puddle. */
   splashByCar(): number[] {
+    if (!this.hasPuddle) return [];
     const hit = this.occupiedSlots((item) => item.state !== 'dirty').filter(() => this.obstacleRng.next() < CAR_SPLASH_CHANCE);
     for (const i of hit) this.slots[i].item!.state = 'dirty';
     return hit;
@@ -247,7 +258,10 @@ export class YardModel {
   /** Rain soaks everything again (drying restarts) and stops drying while it lasts. */
   setRain(on: boolean): void {
     this.raining = on;
-    if (!on) return;
+    if (!on) {
+      this.puddleLeft = PUDDLE_TIME;
+      return;
+    }
     for (const s of this.slots) {
       if (s.item && s.item.state !== 'dirty') {
         s.item.state = 'wet';
