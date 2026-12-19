@@ -89,6 +89,11 @@ export class MenuScene extends Phaser.Scene {
       MenuScene.cloudState = this.clouds.snapshot();
     });
     bakeStatic(this, (g) => drawHills(g), -1);
+    // cream card behind the option rows so labels stay readable over the hatched hills
+    bakeStatic(this, (g) => {
+      g.fillStyle(UI.panel, 0.92).fillRoundedRect(200, 150, 1520, 290, 30);
+      g.lineStyle(5, UI.ink, 1).strokeRoundedRect(200, 150, 1520, 290, 30);
+    }, 0);
   }
 
   update(_time: number, delta: number): void {
