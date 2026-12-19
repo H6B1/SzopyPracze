@@ -1,0 +1,55 @@
+import Phaser from 'phaser';
+
+export const GEAR_TEXTURE = 'ui-gear';
+const SIZE = 96;
+const STROKE = 0x5b4b8a;
+
+/** Round gear icon drawn once into a texture (called from BootScene). */
+export function createGearTexture(scene: Phaser.Scene): void {
+  const c = SIZE / 2;
+  const g = scene.make.graphics({}, false);
+  // button disc with a soft drop shadow
+  g.fillStyle(STROKE, 0.25).fillCircle(c, c + 4, c - 4);
+  g.fillStyle(0xffffff, 1).fillCircle(c, c, c - 6);
+  g.lineStyle(5, STROKE, 1).strokeCircle(c, c, c - 6);
+  // gear: teeth around a ring with a hole
+  const teeth = 8;
+  const rOuter = 30;
+  const rInner = 22;
+  const points: Phaser.Math.Vector2[] = [];
+  for (let i = 0; i < teeth; i++) {
+    const a = (i / teeth) * Math.PI * 2;
+    const half = Math.PI / teeth;
+    points.push(
+      new Phaser.Math.Vector2(c + Math.cos(a - half * 0.95) * rInner, c + Math.sin(a - half * 0.95) * rInner),
+      new Phaser.Math.Vector2(c + Math.cos(a - half * 0.45) * rOuter, c + Math.sin(a - half * 0.45) * rOuter),
+      new Phaser.Math.Vector2(c + Math.cos(a + half * 0.45) * rOuter, c + Math.sin(a + half * 0.45) * rOuter),
+      new Phaser.Math.Vector2(c + Math.cos(a + half * 0.95) * rInner, c + Math.sin(a + half * 0.95) * rInner),
+    );
+  }
+  g.fillStyle(STROKE, 1).fillPoints(points, true);
+  g.fillStyle(0xffffff, 1).fillCircle(c, c, 9);
+  g.generateTexture(GEAR_TEXTURE, SIZE, SIZE);
+  g.destroy();
+}
+
+/** Gear button in the top-left corner that opens the settings overlay over the given scene. */
+export function addSettingsButton(scene: Phaser.Scene): void {
+  const open = () => {
+    if (scene.scene.isActive('Settings')) return;
+    scene.scene.pause();
+    scene.scene.launch('Settings', { from: scene.scene.key });
+  };
+  const icon = scene.add
+    .image(70, 70, GEAR_TEXTURE)
+    .setDepth(1000)
+    .setInteractive({ useHandCursor: true });
+  icon.on('pointerdown', () => {
+    icon.setScale(0.92);
+    open();
+  });
+  icon.on('pointerup', () => icon.setScale(1));
+  icon.on('pointerout', () => icon.setScale(1));
+  scene.events.on(Phaser.Scenes.Events.RESUME, () => icon.setScale(1));
+  scene.input.keyboard?.on('keydown-ESC', open);
+}
