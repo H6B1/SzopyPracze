@@ -11,6 +11,7 @@ Rywalizacja na punkty, mecze 2/3/5 min, tempo ×0.5/1/2.5/5 (dzieli czasy akcji)
 ## Stan prac (roadmapa w `docs/ROADMAP.md`)
 Zrobione: etap 1 (szkielet Vite+TS+Phaser 4, deploy workflow na GitHub Pages), 2 (config, i18n en/pl, seedowany RNG),
 3 (menu startowe), 4 (scena: domki, ogrody, płoty, ulica, chmury, wiatr; wiele poprawek wyglądu),
+7 (przeszkody: `game/ObstacleScheduler.ts` harmonogram z ziarna, reakcje w `YardModel`, efekty w `effects/ObstacleFx.ts`),
 6 (sterowanie dotykowe per gracz: `game/TouchInput.ts`, wspólna logika powtarzania kroku w `game/PlayerInput.ts`),
 5 (rozgrywka: ruch po siatce dla 1–3 graczy, kosze, pomocnik + pranie, wieszanie, schnięcie, skrzynka za punkty, HUD, ekran wyników).
 NIE zrobione:
@@ -27,7 +28,7 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
 - `config.ts` – wszystkie zmienne: rozdzielczość 1920×1080, czasy, punkty, ubrania (skarpetki 5pkt/5s, koszulka 10/7, spodnie 15/10),
   `LINE_SLOTS=2`, `WASH_TIME`, przeszkody (`car|ball|bird|rain|wind`, odstęp 10–25 s, zwiastun), `SAME_OBSTACLES_FOR_ALL`, `SAME_CLOTHES_FOR_ALL`,
   klawisze (`KEY_BINDINGS`: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H), siatka ogrodu `GARDEN_COLS=5`, `GARDEN_ROWS=4`, `WIRE_ROW=1`, `GATE_COL=1`,
-  wiatr (`WIND_*`, `WIND_PREVIEW_IN_SCENE=true` — tymczasowy losowy podgląd, usunąć w etapie 7), chmury (`CLOUD_*`), FPS (`FPS_OPTIONS=[30,60]`, domyślnie 30).
+  wiatr (`WIND_*`), przeszkody (`OBSTACLE_*`, `CAR_SPLASH_CHANCE`, `RAIN_DURATION`, `FIRST_OBSTACLE_DELAY`), chmury (`CLOUD_*`), FPS (`FPS_OPTIONS=[30,60]`, domyślnie 30).
 - `core/rng.ts` (Rng mulberry32), `core/session.ts` (ustawienia + localStorage: liczba graczy, sterowanie, szop, długość, tempo, fps).
 - `i18n/` (`en.ts` domyślny, `pl.ts`, `index.ts` z `t()`).
 - `scenes/` BootScene (tworzy tekstury liścia i chmur) → MenuScene → GameScene (na razie tylko scenografia + wiatr + chmury); SettingsScene (nakładka z zębatki).
@@ -54,6 +55,7 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
 ## Lekcje / pułapki
 - Obiekty Graphics odtwarzają polecenia co klatkę → statyczną scenerię rysować raz do tekstury (`bakeStatic`, warstwy: niebo −3, chmury −2, pierwszy plan −1). Dało 3→21 fps w renderowaniu programowym.
 - Głębia obiektów ruchomych = ich y na ziemi. Podwórka pieczone w 3 warstwach (`bakeLayers`): ziemia (−1), suszarka (y ziemi drutu), przedni płot (`FRONT_LAYER_Y`), więc szopy chowają się za drutem/płotem poprawnie.
+- Test przeszkód: tymczasowo (bez commitu) skrócić odstępy w configu, wymusić kolejność typów w `ObstacleScheduler.next()` i powiesić ubrania na starcie w `GameScene`; robić serię zrzutów i `montage` (ImageMagick).
 - Test wielodotyku: Playwright z `hasTouch` + CDP `Input.dispatchTouchEvent` z kilkoma `touchPoints`.
 - W headless (render programowy) gra ma bardzo mało fps, a `dt` jest obcinane do 0.1 s → czas gry płynie wolniej. Testy: tempo ×5 przez localStorage `szopy.session`.
 - Phaser 4.3: `renderTexture.draw(graphics)` działa; tekstury z canvasu przez `textures.addCanvas`.
@@ -61,6 +63,5 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
 - Menu ma na razie placeholderowe sylwetki szopów (kolorowe kółka) do etapu 9.
 
 ## Następny krok
-Etap 7: przeszkody (samochód z kałużą, piłka, ptak, deszcz, wiatr) + zwiastuny + harmonogram z ziarna (`SAME_OBSTACLES_FOR_ALL`), usunąć `WIND_PREVIEW_IN_SCENE`.
-Pranie zrzucone na ziemię trzeba podnieść (akcja na polu) – model potrzebuje „ubrań na ziemi”.
-Do przedyskutowania z użytkownikiem po testach: miejsce skrzynki na suche pranie, tempo pomocnika, balans punktów, wygląd padów dotykowych.
+Etap 8: dźwięk — spokojna muzyka w tle i efekty cartoon generowane w kodzie (Web Audio), wyciszenie w panelu ustawień.
+Do przedyskutowania z użytkownikiem po testach: miejsce skrzynki, tempo pomocnika, balans punktów i przeszkód, wygląd padów dotykowych.

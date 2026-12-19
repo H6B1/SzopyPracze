@@ -54,8 +54,14 @@ Każde ma **zapowiedź** (żeby można było się przygotować; baza pod późni
 4. **Deszcz** – chmury, pranie znów mokre, schnięcie od nowa. Zapowiedź: ciemniejące chmury, grzmot.
 5. **Wiatr** (losowo utrudnienie albo ułatwienie): animowane liście i smugi wiatru lecące z lewej do prawej.
    Słaby wiatr przyspiesza schnięcie (`WIND_LIGHT_DRY_SPEEDUP`), silny zrzuca pranie z drutu
-   (`WIND_STRONG_DROP_CHANCE`). Zapowiedź: komunikat na ekranie. Efekt wizualny jest gotowy
-   (`src/effects/Wind.ts`), wpływ na pranie wejdzie w etapie 7.
+   (`WIND_STRONG_DROP_CHANCE`). Zapowiedź: komunikat na ekranie.
+
+Jak działają w grze (etap 7):
+- Samochód: przed nim pojawia się kałuża na jezdni; każde wiszące ubranie z szansą `CAR_SPLASH_CHANCE` robi się brudne.
+- Ptak: jedno wiszące ubranie robi się brudne. Brudne zdejmuje się z drutu i odnosi do kosza z brudnym praniem (pomocnik pierze je ponownie).
+- Piłka: strąca jedno ubranie na trawę przed drutem; trzeba je podnieść i powiesić (schnie od nowa). Silny wiatr zdmuchuje ubrania w prawo.
+- Deszcz: niebo ciemnieje, wszystko na drucie znów mokre, a w czasie deszczu (`RAIN_DURATION`) nic nie schnie (szary pasek).
+- Jedna przeszkoda naraz; pierwsza po `FIRST_OBSTACLE_DELAY`. Gdy `SAME_OBSTACLES_FOR_ALL=false`, każda przeszkoda trafia w jedno losowe podwórko.
 
 Reguły losowania:
 - Odstęp między zdarzeniami losowy, domyślnie **10–25 s** (dzielony przez tempo), konfigurowalny.
