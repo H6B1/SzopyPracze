@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import {
   TOUCH_ACTION_SIZE,
+  TOUCH_ACTION_SLOP,
   TOUCH_BUTTON_SIZE,
   TOUCH_BUTTON_SPACING,
+  TOUCH_DEAD_ZONE,
   TOUCH_PAD_ALPHA,
   TOUCH_PAD_Y,
 } from '../config';
@@ -30,11 +32,11 @@ class TouchButton {
     y: number,
     texture: string,
     size: number,
-    angle: number,
     private readonly onPress: () => void,
+    slop = 0, // extra touch radius around the visible button
   ) {
-    this.img = scene.add.image(x, y, texture).setRotation(angle).setAlpha(TOUCH_PAD_ALPHA).setDepth(PAD_DEPTH);
-    this.img.setInteractive(new Phaser.Geom.Circle(size / 2, size / 2, size / 2), Phaser.Geom.Circle.Contains);
+    this.img = scene.add.image(x, y, texture).setAlpha(TOUCH_PAD_ALPHA).setDepth(PAD_DEPTH);
+    this.img.setInteractive(new Phaser.Geom.Circle(size / 2, size / 2, size / 2 + slop), Phaser.Geom.Circle.Contains);
     this.img.on('pointerdown', (p: Phaser.Input.Pointer) => this.add(p.id));
     // sliding a finger onto another button presses it (handy on the direction cross)
     this.img.on('pointerover', (p: Phaser.Input.Pointer) => {
@@ -67,15 +69,100 @@ class TouchButton {
 }
 
 /**
+ * The direction cross as one big touch area: the finger's position relative to the center picks the direction
+ * (the nearest arrow), so the arrows don't have to be hit exactly. Sliding the finger changes the direction.
+ */
+class DirPad {
+  private readonly arrows: Record<Dir, Phaser.GameObjects.Image>;
+  private readonly zone: Phaser.GameObjects.Zone;
+  private readonly held = new Map<number, Dir>(); // pointer id -> direction
+
+  constructor(
+    scene: Phaser.Scene,
+    private readonly x: number,
+    private readonly y: number,
+    private readonly onPress: (dir: Dir) => void,
+  ) {
+    const place = (dir: Dir) => {
+      const a = DIR_PLACE[dir];
+      return scene.add
+        .image(x + Math.sin(a) * TOUCH_BUTTON_SPACING, y - Math.cos(a) * TOUCH_BUTTON_SPACING, TEX.padArrow)
+        .setRotation(DIR_ARROW[dir])
+        .setAlpha(TOUCH_PAD_ALPHA)
+        .setDepth(PAD_DEPTH);
+    };
+    this.arrows = { up: place('up'), down: place('down'), left: place('left'), right: place('right') };
+    const r = TOUCH_BUTTON_SPACING + TOUCH_BUTTON_SIZE / 2;
+    this.zone = scene.add.zone(x, y, r * 2, r * 2).setDepth(PAD_DEPTH + 1);
+    this.zone.setInteractive(new Phaser.Geom.Circle(r, r, r), Phaser.Geom.Circle.Contains);
+    this.zone.on('pointerdown', (p: Phaser.Input.Pointer) => this.track(p));
+    this.zone.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (p.isDown) this.track(p);
+    });
+    this.zone.on('pointerout', (p: Phaser.Input.Pointer) => this.release(p.id));
+  }
+
+  isDown(dir: Dir): boolean {
+    for (const d of this.held.values()) if (d === dir) return true;
+    return false;
+  }
+
+  private dirAt(p: Phaser.Input.Pointer): Dir | null {
+    const dx = p.worldX - this.x;
+    const dy = p.worldY - this.y;
+    if (Math.hypot(dx, dy) < TOUCH_DEAD_ZONE) return null;
+    if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? 'left' : 'right';
+    return dy < 0 ? 'up' : 'down';
+  }
+
+  private track(p: Phaser.Input.Pointer): void {
+    const dir = this.dirAt(p);
+    if (dir === (this.held.get(p.id) ?? null)) return;
+    const wasDown = dir !== null && this.isDown(dir);
+    if (dir) this.held.set(p.id, dir);
+    else this.held.delete(p.id);
+    this.refresh();
+    if (dir && !wasDown) this.onPress(dir);
+  }
+
+  release(id: number): void {
+    if (this.held.delete(id)) this.refresh();
+  }
+
+  releaseAll(): void {
+    this.held.clear();
+    this.refresh();
+  }
+
+  private refresh(): void {
+    for (const dir of DIRS) {
+      const down = this.isDown(dir);
+      this.arrows[dir].setScale(down ? 0.9 : 1).setAlpha(down ? 1 : TOUCH_PAD_ALPHA);
+    }
+  }
+
+  destroy(): void {
+    this.zone.destroy();
+    DIRS.forEach((d) => this.arrows[d].destroy());
+  }
+}
+
+/**
  * On-screen controls for one player: a direction cross on the left and a big action button on the right,
  * placed over the street below the player's yard. Works with several fingers (and players) at once.
  */
 export class TouchInput extends PlayerInput {
-  private readonly dirButtons: Record<Dir, TouchButton>;
-  private readonly buttons: TouchButton[];
+  private readonly dirPad: DirPad;
+  private readonly action: TouchButton;
   private readonly extras: Phaser.GameObjects.GameObject[] = [];
-  private readonly onPointerUp = (p: Phaser.Input.Pointer) => this.buttons.forEach((b) => b.release(p.id));
-  private readonly onResume = () => this.buttons.forEach((b) => b.releaseAll());
+  private readonly onPointerUp = (p: Phaser.Input.Pointer) => {
+    this.dirPad.release(p.id);
+    this.action.release(p.id);
+  };
+  private readonly onResume = () => {
+    this.dirPad.releaseAll();
+    this.action.releaseAll();
+  };
 
   /** `left` and `width`: horizontal extent of the player's yard front; `color`: the player's color. */
   constructor(
@@ -89,33 +176,27 @@ export class TouchInput extends PlayerInput {
     const actionX = left + width * 0.78;
     const y = TOUCH_PAD_Y;
 
-    const make = (dir: Dir) => {
-      const a = DIR_PLACE[dir];
-      const bx = crossX + Math.sin(a) * TOUCH_BUTTON_SPACING;
-      const by = y - Math.cos(a) * TOUCH_BUTTON_SPACING;
-      return new TouchButton(scene, bx, by, TEX.padArrow, TOUCH_BUTTON_SIZE, DIR_ARROW[dir], () => this.pressDirection(dir));
-    };
-    this.dirButtons = { up: make('up'), down: make('down'), left: make('left'), right: make('right') };
+    this.dirPad = new DirPad(scene, crossX, y, (dir) => this.pressDirection(dir));
 
     // the player's color ring tells whose pad it is
     this.extras.push(scene.add.image(actionX, y, TEX.padRing).setTint(color).setAlpha(TOUCH_PAD_ALPHA).setDepth(PAD_DEPTH - 1));
-    const action = new TouchButton(scene, actionX, y, TEX.padAction, TOUCH_ACTION_SIZE, 0, () => this.pressAction());
+    this.action = new TouchButton(scene, actionX, y, TEX.padAction, TOUCH_ACTION_SIZE, () => this.pressAction(), TOUCH_ACTION_SLOP);
 
-    this.buttons = [...DIRS.map((d) => this.dirButtons[d]), action];
     scene.input.on(Phaser.Input.Events.POINTER_UP, this.onPointerUp);
     scene.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onPointerUp);
     scene.events.on(Phaser.Scenes.Events.RESUME, this.onResume); // fingers lifted while the settings were open
   }
 
   protected isHeld(dir: Dir): boolean {
-    return this.dirButtons[dir].isDown;
+    return this.dirPad.isDown(dir);
   }
 
   destroy(): void {
     this.scene.input.off(Phaser.Input.Events.POINTER_UP, this.onPointerUp);
     this.scene.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onPointerUp);
     this.scene.events.off(Phaser.Scenes.Events.RESUME, this.onResume);
-    this.buttons.forEach((b) => b.img.destroy());
+    this.dirPad.destroy();
+    this.action.img.destroy();
     this.extras.forEach((o) => o.destroy());
   }
 }
