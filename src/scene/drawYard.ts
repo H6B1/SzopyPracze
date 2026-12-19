@@ -26,6 +26,24 @@ export interface YardAnchors {
   lineSlots: { col: number; row: number; pegX: number; pegY: number }[];
 }
 
+/**
+ * Separate static layers, so moving objects can be sorted between them by their ground y:
+ * `ground` (lawn, house, side fences), `line` (drying line, at its ground y) and `front` (front fence and gates).
+ */
+export interface YardLayers {
+  ground: G;
+  line: G;
+  front: G;
+}
+
+/** Ground y of the drying line poles: depth of the `line` layer. */
+export function lineGroundY(grid: GardenGrid): number {
+  return grid.cellCenter(0, WIRE_ROW).y + 14;
+}
+
+/** Depth of the `front` layer (front fence line). */
+export const FRONT_LAYER_Y = GARDEN_FRONT_Y;
+
 const WIRE_SAG = 14;
 const WIRE_HEIGHT = 124; // wire height above the ground
 
@@ -87,7 +105,8 @@ function drawGround(g: G, grid: GardenGrid, rng: Rng): void {
   }
 }
 
-export function drawYards(g: G, styles: YardStyle[]): YardAnchors[] {
+export function drawYards(layers: YardLayers, styles: YardStyle[]): YardAnchors[] {
+  const g = layers.ground;
   const n = styles.length;
   const grids = styles.map((_, i) => gardenGrid(yardLeft(n, i)));
   const rngs = styles.map((_, i) => new Rng(100 + i));
@@ -134,17 +153,17 @@ export function drawYards(g: G, styles: YardStyle[]): YardAnchors[] {
   }
 
   // 5) drying line with poles and pegs
+  const lineG = layers.line;
   const anchors: YardAnchors[] = grids.map((grid, i) => {
-    const rowMidY = grid.cellCenter(0, WIRE_ROW).y;
     const poleXl = grid.corner(0, WIRE_ROW + 0.5).x + 12;
     const poleXr = grid.corner(grid.cols, WIRE_ROW + 0.5).x - 12;
-    const groundY = rowMidY + 14;
+    const groundY = lineGroundY(grid);
     const topY = groundY - WIRE_HEIGHT;
-    drawPole(g, poleXl, topY, groundY);
-    drawPole(g, poleXr, topY, groundY);
+    drawPole(lineG, poleXl, topY, groundY);
+    drawPole(lineG, poleXr, topY, groundY);
     const wireY = (x: number) => topY + 8 + WIRE_SAG * Math.sin((Math.PI * (x - poleXl)) / (poleXr - poleXl));
     const steps = 28;
-    g.lineStyle(3, PAL.outline, 0.2); // wire shadow on the ground
+    g.lineStyle(3, PAL.outline, 0.2); // wire shadow lies on the lawn, under everything
     g.beginPath();
     for (let k = 0; k <= steps; k++) {
       const x = poleXl + ((poleXr - poleXl) * k) / steps;
@@ -152,31 +171,32 @@ export function drawYards(g: G, styles: YardStyle[]): YardAnchors[] {
       else g.lineTo(x + 12, groundY + 4);
     }
     g.strokePath();
-    g.lineStyle(3, PAL.wire, 1);
-    g.beginPath();
+    lineG.lineStyle(3, PAL.wire, 1);
+    lineG.beginPath();
     for (let k = 0; k <= steps; k++) {
       const x = poleXl + ((poleXr - poleXl) * k) / steps;
-      if (k === 0) g.moveTo(x, wireY(x));
-      else g.lineTo(x, wireY(x));
+      if (k === 0) lineG.moveTo(x, wireY(x));
+      else lineG.lineTo(x, wireY(x));
     }
-    g.strokePath();
+    lineG.strokePath();
     const lineSlots = lineSlotCols().map((col) => {
       const cell = grid.cellCenter(col, WIRE_ROW);
-      drawPeg(g, cell.x, wireY(cell.x));
+      drawPeg(lineG, cell.x, wireY(cell.x));
       return { col, row: WIRE_ROW, pegX: cell.x, pegY: wireY(cell.x) };
     });
     return { grid, door: houses[i].door, lineSlots };
   });
 
   // 6) front fences with a gate per yard (drawn last: closest to the viewer)
+  const frontG = layers.front;
   grids.forEach((grid) => {
     const gateX = grid.corner(GATE_COL + 0.5, grid.rows).x;
     const gateW = CELL_W - 26;
     const y = GARDEN_FRONT_Y;
-    drawFenceRun(g, grid.corner(0, grid.rows), { x: gateX - gateW / 2, y }, 62);
-    drawFenceRun(g, { x: gateX + gateW / 2, y }, grid.corner(grid.cols, grid.rows), 62);
+    drawFenceRun(frontG, grid.corner(0, grid.rows), { x: gateX - gateW / 2, y }, 62);
+    drawFenceRun(frontG, { x: gateX + gateW / 2, y }, grid.corner(grid.cols, grid.rows), 62);
     const style = styles[grids.indexOf(grid)];
-    drawGate(g, gateX, y, gateW, style.accentColor, style.flowerColors);
+    drawGate(frontG, gateX, y, gateW, style.accentColor, style.flowerColors);
   });
 
   return anchors;

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { CLEAN_BASKET_CELL, DIRTY_BASKET_CELL, DRY_CRATE_CELL, MOVE_TIME, RACCOON_PLACEHOLDER_COLORS } from '../config';
-import type { YardAnchors } from '../scene/drawYard';
+import { lineGroundY, type YardAnchors } from '../scene/drawYard';
 import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
 import { TEX, WET_TINT } from './textures';
@@ -54,9 +54,9 @@ export class YardView {
     const crateAt = this.cell(DRY_CRATE_CELL[0], DRY_CRATE_CELL[1]);
     scene.add.image(crateAt.x, crateAt.y + 14, TEX.crate).setOrigin(0.45, 0.92).setDepth(groundDepth(crateAt.y));
 
-    // clothes on the line hang from the pegs (above the ground objects of that row)
+    // clothes on the line hang from the pegs, just in front of the line layer
     this.slotItems = yard.lineSlots.map((s) =>
-      scene.add.image(s.pegX, s.pegY + 6, TEX.clothes('shirt')).setOrigin(0.5, 0).setVisible(false).setDepth(groundDepth(s.pegY + 140)),
+      scene.add.image(s.pegX, s.pegY + 6, TEX.clothes('shirt')).setOrigin(0.5, 0).setVisible(false).setDepth(lineGroundY(yard.grid) + 0.5),
     );
 
     // washing bubble icon next to the door

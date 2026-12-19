@@ -9,9 +9,11 @@ import { KeyboardInput } from '../game/KeyboardInput';
 import { YardModel } from '../game/YardModel';
 import { YardView } from '../game/YardView';
 import { t } from '../i18n';
-import { bakeStatic } from '../scene/bake';
+import { bakeLayers, bakeStatic } from '../scene/bake';
 import { drawHills, drawSky } from '../scene/drawBackdrop';
-import { drawYards, type YardAnchors } from '../scene/drawYard';
+import { drawYards, FRONT_LAYER_Y, lineGroundY, type YardAnchors } from '../scene/drawYard';
+import { gardenGrid } from '../scene/gardenGrid';
+import { yardLeft } from '../scene/layout';
 import { drawStreet } from '../scene/drawStreet';
 import { yardStyleFor } from '../scene/yardStyle';
 import { addSettingsButton } from '../ui/settingsButton';
@@ -39,18 +41,16 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     const styles = session.players.slice(0, session.playerCount).map((p) => yardStyleFor(p.raccoon));
-    // static layers are drawn once into textures (see bakeStatic): sky, then clouds, then hills/street/yards
+    // static layers are drawn once into textures (see bakeStatic): sky, then clouds, then hills/street/yards.
+    // The drying line and the front fence get their own layers at their ground y, so characters sort between them.
     bakeStatic(this, (g) => drawSky(g), -3);
     this.clouds = new Clouds(this, -2);
-    this.yards = bakeStatic(
-      this,
-      (g) => {
-        drawHills(g);
-        drawStreet(g);
-        return drawYards(g, styles);
-      },
-      -1,
-    );
+    const lineY = lineGroundY(gardenGrid(yardLeft(styles.length, 0)));
+    this.yards = bakeLayers(this, [-1, lineY, FRONT_LAYER_Y], ([ground, line, front]) => {
+      drawHills(ground);
+      drawStreet(ground);
+      return drawYards({ ground, line, front }, styles);
+    });
 
     this.wind = new Wind(this);
     if (WIND_PREVIEW_IN_SCENE) this.scheduleWindPreview(3);
