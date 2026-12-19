@@ -13,15 +13,11 @@ import type { Dir } from './YardModel';
 
 const PAD_DEPTH = 1400;
 
-// "Up" moves one row back, which on screen goes up and to the right along the oblique depth axis,
-// so the up/down buttons are tilted the same way.
+// Buttons sit on a straight cross. "Up" moves one row back, which on screen goes up and to the right
+// along the oblique depth axis, so the up/down arrows are tilted the same way.
 const TILT = Math.atan(DEPTH_DX_PER_DY);
-const DIR_ANGLE: Record<Dir, number> = {
-  up: TILT,
-  down: Math.PI + TILT,
-  left: -Math.PI / 2,
-  right: Math.PI / 2,
-};
+const DIR_PLACE: Record<Dir, number> = { up: 0, down: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
+const DIR_ARROW: Record<Dir, number> = { up: TILT, down: Math.PI + TILT, left: -Math.PI / 2, right: Math.PI / 2 };
 
 /** A round on-screen button that knows which pointers (fingers) are holding it. */
 class TouchButton {
@@ -94,10 +90,10 @@ export class TouchInput extends PlayerInput {
     const y = TOUCH_PAD_Y;
 
     const make = (dir: Dir) => {
-      const a = DIR_ANGLE[dir];
+      const a = DIR_PLACE[dir];
       const bx = crossX + Math.sin(a) * TOUCH_BUTTON_SPACING;
       const by = y - Math.cos(a) * TOUCH_BUTTON_SPACING;
-      return new TouchButton(scene, bx, by, TEX.padArrow, TOUCH_BUTTON_SIZE, a, () => this.pressDirection(dir));
+      return new TouchButton(scene, bx, by, TEX.padArrow, TOUCH_BUTTON_SIZE, DIR_ARROW[dir], () => this.pressDirection(dir));
     };
     this.dirButtons = { up: make('up'), down: make('down'), left: make('left'), right: make('right') };
 

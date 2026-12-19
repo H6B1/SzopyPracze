@@ -72,9 +72,9 @@ export const KEY_BINDINGS = [
 ] as const;
 
 // ---- Touch controls (one pad per touch player, over the street below their yard) ----
-export const TOUCH_PAD_Y = 958; // center of the pad
-export const TOUCH_BUTTON_SIZE = 88; // direction buttons (diameter)
-export const TOUCH_BUTTON_SPACING = 80; // distance of a direction button from the pad center
+export const TOUCH_PAD_Y = 960; // center of the pad
+export const TOUCH_BUTTON_SIZE = 80; // direction buttons (diameter)
+export const TOUCH_BUTTON_SPACING = 76; // distance of a direction button from the pad center
 export const TOUCH_ACTION_SIZE = 156; // action button (diameter)
 export const TOUCH_PAD_ALPHA = 0.8;
 
