@@ -74,7 +74,8 @@ Jak działają w grze (etap 7):
   z szansą `CAR_SPLASH_CHANCE`. Gdy stoi szkolny autobus, nowe auta nie wjeżdżają.
 - Szkolny autobus (`effects/SchoolBus.ts`): staje między padami, trójka małych szopów skacze na chodnik, przed każdym trafianym
   ogrodem jedno kopie piłkę (`BUS_ARRIVE_TIME`, `KIDS_PLAY_TIME`), potem wracają i autobus odjeżdża.
-- Ptak: celuje w jedno wiszące ubranie; brudzi je dopiero, gdy kupa doleci (zdjęte w porę jest bezpieczne). Brudne zdejmuje się z drutu i odnosi do kosza z brudnym praniem (pomocnik pierze je ponownie).
+- Ptak: nad każdym domem zrzuca kupę w jedno losowe miejsce na drucie (przy wspólnych przeszkodach to samo miejsce u wszystkich).
+  Jeśli coś tam wisi, brudzi się dopiero, gdy kupa doleci (zdjęte w porę jest bezpieczne); puste miejsce = kupa ląduje na trawie. Brudne zdejmuje się z drutu i odnosi do kosza z brudnym praniem (pomocnik pierze je ponownie).
 - Piłka: strąca jedno ubranie na trawę przed drutem; trzeba je podnieść i powiesić (schnie od nowa). Silny wiatr zdmuchuje ubrania w prawo.
 - Deszcz: niebo ciemnieje, wszystko na drucie znów mokre, a w czasie deszczu (`RAIN_DURATION`) nic nie schnie (szary pasek).
 - Jedna przeszkoda naraz; pierwsza po `FIRST_OBSTACLE_DELAY`. Gdy `SAME_OBSTACLES_FOR_ALL=false`, każda przeszkoda trafia w jedno losowe podwórko.
