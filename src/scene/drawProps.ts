@@ -42,50 +42,60 @@ export function drawPeg(g: G, x: number, y: number): void {
   box(g, x + 1, y - 4, 7, 24, shade(PAL.coral, 0.72), PAL.outline, 2);
 }
 
-const FENCE_HEIGHT = 52;
+export const FENCE_HEIGHT = 50;
+const POST_W = 9;
+const RAIL_HEIGHTS = [38, 18]; // rail centers above the ground
+const RAIL_THICKNESS = 7;
+
+/** Slim post with a lit left edge, shaded right edge and grass tufts at its foot. */
+function drawPost(g: G, x: number, y: number, height = FENCE_HEIGHT, width = POST_W): void {
+  g.fillStyle(PAL.outline, 0.2).fillEllipse(x + 8, y + 2, 22, 6);
+  poly(g, [[x - width / 2, y], [x - width / 2, y - height + 4], [x, y - height], [x + width / 2, y - height + 4], [x + width / 2, y]], PAL.wood, PAL.outline, 3);
+  g.fillStyle(shade(PAL.wood, 1.3), 1).fillRect(x - width / 2 + 2, y - height + 6, 2, height - 8);
+  g.fillStyle(shade(PAL.wood, 0.7), 1).fillRect(x + width / 2 - 4, y - height + 6, 2, height - 8);
+  g.lineStyle(2, PAL.grassDark, 0.9);
+  g.beginPath();
+  g.moveTo(x - 6, y);
+  g.lineTo(x - 10, y - 9);
+  g.moveTo(x + 5, y);
+  g.lineTo(x + 8, y - 8);
+  g.moveTo(x, y);
+  g.lineTo(x - 1, y - 11);
+  g.strokePath();
+}
 
 /**
- * Picket fence along a ground line from `from` to `to` (works for horizontal and oblique runs).
- * Pickets are drawn back to front; narrower pickets read as a side-on fence.
+ * Light post-and-rail fence along a ground line from `from` to `to` (horizontal or oblique), like a farm fence.
+ * Rails are drawn first, posts on top; runs are drawn back to front.
  */
-export function drawFenceRun(g: G, from: Point, to: Point, picketWidth = 22, spacing = 34): void {
+export function drawFenceRun(g: G, from: Point, to: Point, spacing = 70): void {
   const [a, b] = from.y <= to.y ? [from, to] : [to, from];
   const len = Math.hypot(b.x - a.x, b.y - a.y);
   const count = Math.max(1, Math.round(len / spacing));
   const at = (t: number): Point => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-  // shadow on the ground to the right of the fence
-  poly(g, [[a.x + 6, a.y], [b.x + 6, b.y], [b.x + 20, b.y + 10], [a.x + 20, a.y + 10]], PAL.outline, null, 0, 0.2);
-  // rails
-  for (const rh of [34, 14]) {
-    poly(g, [[a.x, a.y - rh - 4], [b.x, b.y - rh - 4], [b.x, b.y - rh + 4], [a.x, a.y - rh + 4]], shade(PAL.wood, 0.85), PAL.outline, 3);
+  for (const rh of RAIL_HEIGHTS) {
+    const h = RAIL_THICKNESS / 2;
+    poly(g, [[a.x, a.y - rh - h], [b.x, b.y - rh - h], [b.x, b.y - rh + h], [a.x, a.y - rh + h]], shade(PAL.wood, 0.95), PAL.outline, 3);
+    line(g, a.x, a.y - rh - h + 2, b.x, b.y - rh - h + 2, 2, shade(PAL.wood, 1.35), 0.8);
   }
   for (let i = 0; i <= count; i++) {
     const p = at(i / count);
-    const x = p.x - picketWidth / 2;
-    const y = p.y;
-    box(g, x, y - FENCE_HEIGHT, picketWidth, FENCE_HEIGHT, PAL.wood, PAL.outline, 3);
-    g.fillStyle(shade(PAL.wood, 1.25), 1).fillRect(x + 2, y - FENCE_HEIGHT + 2, Math.max(2, picketWidth * 0.22), FENCE_HEIGHT - 4);
-    g.fillStyle(shade(PAL.wood, 0.7), 1).fillRect(x + picketWidth * 0.72, y - FENCE_HEIGHT + 2, Math.max(2, picketWidth * 0.18), FENCE_HEIGHT - 4);
-    poly(g, [[x, y - FENCE_HEIGHT], [x + picketWidth, y - FENCE_HEIGHT], [p.x, y - FENCE_HEIGHT - 12]], PAL.wood, PAL.outline, 3);
-    poly(g, [[p.x, y - FENCE_HEIGHT], [x + picketWidth, y - FENCE_HEIGHT], [p.x, y - FENCE_HEIGHT - 12]], shade(PAL.wood, 0.75), null);
+    drawPost(g, p.x, p.y);
   }
 }
 
-/** A gate in the front fence: two posts and a framed leaf with a diagonal brace. */
+/** A farm gate in the front fence: two taller posts and a rail gate with a diagonal brace. */
 export function drawGate(g: G, centerX: number, baseY: number, width: number, color: number): void {
-  const h = FENCE_HEIGHT - 6;
-  g.fillStyle(PAL.outline, 0.2).fillRect(centerX - width / 2 + 6, baseY, width + 10, 10);
-  const leafX = centerX - width / 2;
-  box(g, leafX, baseY - h, width, h, color, PAL.outline, 4);
-  box(g, leafX + 6, baseY - h + 6, width - 12, h - 12, shade(color, 0.7), null);
-  line(g, leafX + 6, baseY - 6, leafX + width - 6, baseY - h + 6, 6, color);
-  line(g, leafX + 6, baseY - 6, leafX + width - 6, baseY - h + 6, 2, PAL.outline, 0.8);
-  g.fillStyle(0xffffff, 0.3).fillRect(leafX + 3, baseY - h + 3, width - 6, 3);
-  for (const px of [leafX - 11, leafX + width + 11]) {
-    box(g, px - 9, baseY - FENCE_HEIGHT - 14, 18, FENCE_HEIGHT + 14, shade(PAL.wood, 0.9), PAL.outline, 3);
-    g.fillStyle(shade(PAL.wood, 1.3), 1).fillRect(px - 7, baseY - FENCE_HEIGHT - 12, 4, FENCE_HEIGHT + 10);
-    box(g, px - 12, baseY - FENCE_HEIGHT - 22, 24, 10, PAL.wood, PAL.outline, 3);
+  const left = centerX - width / 2;
+  const right = centerX + width / 2;
+  for (const rh of [36, 16]) {
+    box(g, left, baseY - rh - 4, width, 8, color, PAL.outline, 3);
+    line(g, left + 2, baseY - rh - 2, right - 2, baseY - rh - 2, 2, shade(color, 1.4), 0.8);
   }
+  line(g, left + 4, baseY - 14, right - 4, baseY - 38, 6, color);
+  line(g, left + 4, baseY - 14, right - 4, baseY - 38, 2, PAL.outline, 0.9);
+  drawPost(g, left, baseY, FENCE_HEIGHT + 10, 12);
+  drawPost(g, right, baseY, FENCE_HEIGHT + 10, 12);
 }
 
 /** Small flower patch: green stems with colored blooms. */
@@ -98,16 +108,6 @@ export function drawFlowers(g: G, x: number, y: number, colors: number[], count:
     g.fillStyle(PAL.mustard, 1).fillCircle(fx, fy - 15, 2);
     g.lineStyle(2, PAL.outline, 0.8).strokeCircle(fx, fy - 15, 5);
   }
-}
-
-/** Mailbox on a post. */
-export function drawMailbox(g: G, x: number, baseY: number, color: number): void {
-  g.fillStyle(PAL.outline, 0.25).fillEllipse(x + 12, baseY + 2, 34, 8);
-  box(g, x - 3, baseY - 40, 6, 40, shade(PAL.wood, 0.85), PAL.outline, 2);
-  box(g, x - 16, baseY - 64, 32, 24, color, PAL.outline, 3);
-  g.fillStyle(0xffffff, 0.3).fillRect(x - 14, baseY - 62, 28, 5);
-  g.fillStyle(shade(color, 0.7), 1).fillRect(x + 8, baseY - 62, 6, 20);
-  box(g, x + 16, baseY - 78, 4, 20, PAL.coral, PAL.outline, 2); // flag
 }
 
 /** Trees in the shaded 3-tone style; `x,y` is the base of the trunk. */
