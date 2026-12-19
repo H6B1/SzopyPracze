@@ -247,9 +247,9 @@ export class YardModel {
     return hit;
   }
 
-  /** Bird: picks the hung item it will drop on (one that isn't dirty yet). */
-  birdAim(): number | null {
-    return this.pickSlot((item) => item.state !== 'dirty');
+  /** Bird: picks one random spot (line slot) of the yard to drop on, whatever hangs there (or nothing). */
+  birdAim(): number {
+    return Math.floor(this.obstacleRng.next() * this.slots.length);
   }
 
   /** The bird's dropping lands on a slot: the item there gets dirty (unless it was taken down meanwhile). */

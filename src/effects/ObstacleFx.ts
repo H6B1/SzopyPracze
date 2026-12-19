@@ -26,7 +26,9 @@ const PUDDLE_FADE = 0.6; // alpha per second while puddles form or dry up
 export interface ObstacleHits {
   hasPuddle(yard: number): boolean;
   carSplash(yard: number): number[];
-  birdAim(yard: number): number | null;
+  birdAim(yard: number): number;
+  /** Whether something hangs in the slot (the dropping stops on it instead of falling to the lawn). */
+  slotTaken(yard: number, slot: number): boolean;
   birdHit(yard: number, slot: number): boolean;
   ballHit(yard: number): number | null;
 }
@@ -172,7 +174,7 @@ export class ObstacleFx {
     const aims: { yard: number; slot: number; releaseX: number }[] = [];
     const bird = this.cross(TEX.birdUp, BIRD_Y, SKY_DEPTH + 10, BIRD_CROSS_TIME, targets, (yard) => {
       const slot = this.hits.birdAim(yard);
-      if (slot !== null) aims.push({ yard, slot, releaseX: this.slotPoint(yard, slot).x - bird.speed * DROPPING_FALL_TIME });
+      aims.push({ yard, slot, releaseX: this.slotPoint(yard, slot).x - bird.speed * DROPPING_FALL_TIME });
     });
     // aim early enough: before the bird passes the first slot of the yard
     bird.reachX = (yard) => this.slotPoint(yard, 0).x - bird.speed * DROPPING_FALL_TIME - 60;
@@ -191,7 +193,10 @@ export class ObstacleFx {
   /** A bird dropping falls onto a line slot; the item gets dirty when it lands (moved in `update`, in step with the bird). */
   private dropDropping(x: number, y: number, yard: number, slot: number): void {
     const img = this.scene.add.image(x, y, TEX.dropping).setDepth(SKY_DEPTH + 5);
-    this.droppings.push({ img, from: { x, y }, to: this.slotPoint(yard, slot), t: 0, yard, slot });
+    // onto the clothes hanging there, or down to the lawn under an empty spot
+    const s = this.yards[yard].lineSlots[slot];
+    const to = this.hits.slotTaken(yard, slot) ? this.slotPoint(yard, slot) : this.yards[yard].grid.cellCenter(s.col, s.row);
+    this.droppings.push({ img, from: { x, y }, to, t: 0, yard, slot });
   }
 
   private updateDroppings(dt: number): void {
@@ -203,8 +208,13 @@ export class ObstacleFx {
       if (d.t < 1) continue;
       d.img.destroy();
       this.droppings.splice(i, 1);
-      if (!this.hits.birdHit(d.yard, d.slot)) continue; // taken down in time
       audio.play('splat');
+      if (!this.hits.birdHit(d.yard, d.slot)) {
+        // missed: a little white splat on the lawn that fades away
+        const splat = this.scene.add.image(d.to.x, d.to.y, TEX.dropping).setScale(1.2, 0.5).setDepth(d.to.y - 1);
+        this.scene.tweens.add({ targets: splat, alpha: 0, delay: 1500, duration: 1500, onComplete: () => splat.destroy() });
+        continue;
+      }
       for (let k = 0; k < 6; k++) {
         this.splash(d.to.x, d.to.y, { x: d.to.x + Phaser.Math.Between(-26, 26), y: d.to.y + Phaser.Math.Between(-18, 14) }, 0xf4f4ec, 0);
       }

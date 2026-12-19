@@ -100,6 +100,7 @@ export class GameScene extends Phaser.Scene {
       carSplash: (i) => this.players[i].model.splashByCar(),
       birdAim: (i) => this.players[i].model.birdAim(),
       birdHit: (i, slot) => this.players[i].model.birdHit(slot),
+      slotTaken: (i, slot) => this.players[i].model.slots[slot].item !== null,
       ballHit: (i) => this.players[i].model.ballHit(),
     });
     this.timeLeft = session.durationMin * 60;

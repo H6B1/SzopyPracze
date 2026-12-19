@@ -85,8 +85,7 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace): Result 
     for (const { phase, obstacle } of obstacles.update(DT)) {
       if (phase === 'start') {
         if (obstacle.type === 'bird') {
-          const slot = m.birdAim();
-          if (slot !== null && m.birdHit(slot)) lost++;
+          if (m.birdHit(m.birdAim())) lost++;
         }
         if (obstacle.type === 'ball') lost += m.ballHit() !== null ? 1 : 0;
         if (obstacle.type === 'rain') m.setRain(true);
