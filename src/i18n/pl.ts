@@ -25,6 +25,8 @@ export const pl: Record<TranslationKey, string> = {
   'pause.mute': 'Wycisz',
   'end.title': 'Koniec czasu!',
   'end.winner': 'Wygrywa: {name}',
+  'end.draw': "Remis!",
+  'end.result': '{name}: {points} pkt',
   'end.playAgain': 'Zagraj ponownie',
   'end.menu': 'Menu',
   'clothes.socks': 'Skarpetki',

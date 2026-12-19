@@ -23,6 +23,8 @@ export const en = {
   'pause.mute': 'Mute',
   'end.title': 'Time is up!',
   'end.winner': 'Winner: {name}',
+  'end.draw': "It's a draw!",
+  'end.result': '{name}: {points} pts',
   'end.playAgain': 'Play again',
   'end.menu': 'Menu',
   'clothes.socks': 'Socks',
