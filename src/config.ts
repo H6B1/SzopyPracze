@@ -18,6 +18,19 @@ export const LINE_SLOTS = 2; // clothespin places on the drying line per player
 export const WASH_TIME = 5; // helper's constant washing time
 export const BASKET_SPAWN_INTERVAL = 4; // new dirty item appears in the basket every N s
 export const BASKET_MAX_ITEMS = 4; // dirty basket capacity
+export const FIRST_SPAWN_DELAY = 1; // s before the first dirty item appears
+
+// Garden cells of the stations: [col, row]. Row 0 is next to the house, the door is in column GATE_COL.
+export const DIRTY_BASKET_CELL = [0, 0] as const; // left of the door
+export const CLEAN_BASKET_CELL = [2, 0] as const; // right of the door
+export const DRY_CRATE_CELL = [4, 3] as const; // front right corner: dry clothes are handed in here for points
+
+// ---- Helper (washes automatically) ----
+export const HELPER_SPEED = 2.5; // cells per second (multiplied by tempo)
+
+// ---- Player movement ----
+export const MOVE_TIME = 0.14; // s for one step animation (not affected by tempo)
+export const MOVE_REPEAT = 0.17; // s between steps while a direction key is held
 
 // ---- Clothes ----
 export type ClothesType = 'socks' | 'shirt' | 'pants';
@@ -37,7 +50,8 @@ export const CLOTHES: Record<ClothesType, ClothesConfig> = {
 export const POINTS = {
   takeFromBasket: 1,
   hangOnLine: 1,
-  collectDry: 0, // dry clothes award CLOTHES[type].points
+  collectDry: 0, // taking dry clothes off the line
+  // handing dry clothes in at the crate awards CLOTHES[type].points
 };
 
 // ---- Obstacles ----
