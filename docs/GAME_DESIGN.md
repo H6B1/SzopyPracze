@@ -57,8 +57,10 @@ tykanie w ostatnich 10 s, fanfara na koniec. Muzykę i efekty włącza się osob
 
 ## Utrudnienia
 Każde ma **zapowiedź** (żeby można było się przygotować; baza pod późniejszą obronę).
-1. **Samochód z kałużą** – szybki samochód ochlapuje pranie → brudne, trzeba prać od nowa. Zapowiedź: dźwięk silnika/klaksonu, kałuża na jezdni.
-2. **Dzieci z piłką** – piłka zrzuca pranie na ziemię → podnieść i powiesić ponownie (pranie czyste, schnięcie od nowa). Zapowiedź: dzieci wbiegają, piłka w locie.
+1. **Kałuże po deszczu** – po ulicy cały czas jeżdżą auta (w obu pasach) i zwykle nic nie robią. Po deszczu przez chwilę leżą kałuże;
+   auto jadące pasem przy chodniku ochlapuje wtedy pranie → brudne, trzeba prać od nowa. Zapowiedź: widoczne kałuże, klakson.
+2. **Dzieci z piłką** – podjeżdża szkolny autobus, wyskakują z niego małe szopy, bawią się na chodniku i kopią piłkę przez płot;
+   piłka zrzuca pranie na ziemię → podnieść i powiesić ponownie (pranie czyste, schnięcie od nowa). Zapowiedź: autobus, komunikat.
 3. **Ptak** – leci nad drutami i robi kupę → pranie brudne. Zapowiedź: cień/ćwierkanie.
 4. **Deszcz** – chmury, pranie znów mokre, schnięcie od nowa. Zapowiedź: ciemniejące chmury, grzmot.
 5. **Wiatr** (losowo utrudnienie albo ułatwienie): animowane liście i smugi wiatru lecące z lewej do prawej.
@@ -66,7 +68,11 @@ Każde ma **zapowiedź** (żeby można było się przygotować; baza pod późni
    (`WIND_STRONG_DROP_CHANCE`). Zapowiedź: komunikat na ekranie.
 
 Jak działają w grze (etap 7):
-- Samochód: przed nim pojawia się kałuża na jezdni; każde wiszące ubranie z szansą `CAR_SPLASH_CHANCE` robi się brudne.
+- Ruch uliczny (`game/Traffic.ts`, seedowany): auto co `TRAFFIC_INTERVAL_MIN`–`MAX` s w każdym pasie. Kałuże leżą w czasie deszczu
+  i `PUDDLE_TIME` s po nim; auto z pasa przy chodniku przejeżdżające przez kałużę przed ogrodem brudzi każde wiszące ubranie
+  z szansą `CAR_SPLASH_CHANCE`. Gdy stoi szkolny autobus, nowe auta nie wjeżdżają.
+- Szkolny autobus (`effects/SchoolBus.ts`): staje między padami, trójka małych szopów skacze na chodnik, przed każdym trafianym
+  ogrodem jedno kopie piłkę (`BUS_ARRIVE_TIME`, `KIDS_PLAY_TIME`), potem wracają i autobus odjeżdża.
 - Ptak: jedno wiszące ubranie robi się brudne. Brudne zdejmuje się z drutu i odnosi do kosza z brudnym praniem (pomocnik pierze je ponownie).
 - Piłka: strąca jedno ubranie na trawę przed drutem; trzeba je podnieść i powiesić (schnie od nowa). Silny wiatr zdmuchuje ubrania w prawo.
 - Deszcz: niebo ciemnieje, wszystko na drucie znów mokre, a w czasie deszczu (`RAIN_DURATION`) nic nie schnie (szary pasek).

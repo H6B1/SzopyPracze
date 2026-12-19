@@ -13,3 +13,4 @@ Każdy etap = wiele małych commitów.
 9. ✅ **10 szopów**, ekran końcowy z wynikami, pauza, wyciszenie.
 10. ✅ **Szlify i balans**: symulacja z botem (`npm run sim`), zamiana prania na pełnym drucie, łatwiejszy poziom bez nudy, pełny ekran, marginesy.
 11. **Testy na prawdziwym ekranie** i poprawki po nich → wersja 1.0.0.
+    Zrobione w trakcie: ruch uliczny i kałuże po deszczu zamiast przeszkody „samochód”, szkolny autobus z małymi szopami przy piłce.
