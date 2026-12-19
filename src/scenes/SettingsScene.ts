@@ -3,14 +3,18 @@ import { FPS_OPTIONS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { saveSession, session } from '../core/session';
 import { t } from '../i18n';
 import { createButton } from '../ui/Button';
+import { UI, UI_FONT } from '../ui/theme';
 
 interface SettingsData {
   from: string; // key of the paused scene underneath
 }
 
-const FONT = 'sans-serif';
-const DARK = '#4a3d73';
-const PANEL_W = 900;
+const FONT = UI_FONT;
+const DARK = UI.inkCss;
+const PANEL_W = 1000;
+const PAD = 70; // inner horizontal padding of the panel
+const OPTION_W = 200;
+const OPTION_GAP = 30;
 
 /** Settings overlay launched over any scene (which stays paused underneath). */
 export class SettingsScene extends Phaser.Scene {
@@ -31,24 +35,27 @@ export class SettingsScene extends Phaser.Scene {
     const cx = GAME_WIDTH / 2;
 
     // dim the paused scene and swallow clicks outside the panel
-    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x2b2a3a, 0.55).setOrigin(0).setInteractive();
+    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, UI.dim, 0.5).setOrigin(0).setInteractive();
 
     const g = this.add.graphics();
-    g.fillStyle(0xffffff, 0.95).fillRoundedRect(cx - PANEL_W / 2, top, PANEL_W, panelH, 30);
-    g.lineStyle(5, 0x5b4b8a, 1).strokeRoundedRect(cx - PANEL_W / 2, top, PANEL_W, panelH, 30);
+    g.fillStyle(UI.panel, 0.97).fillRoundedRect(cx - PANEL_W / 2, top, PANEL_W, panelH, 30);
+    g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - PANEL_W / 2, top, PANEL_W, panelH, 30);
 
     this.add
-      .text(cx, top + 70, t('settings.title'), { fontFamily: FONT, fontSize: '60px', color: '#5b4b8a', fontStyle: 'bold' })
+      .text(cx, top + 70, t('settings.title'), { fontFamily: FONT, fontSize: '60px', color: UI.titleCss, fontStyle: 'bold' })
       .setOrigin(0.5);
 
     // frame rate
     const fpsY = top + 190;
-    this.add.text(cx - PANEL_W / 2 + 60, fpsY, t('menu.fps'), { fontFamily: FONT, fontSize: '44px', color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
+    const left = cx - PANEL_W / 2 + PAD;
+    const right = cx + PANEL_W / 2 - PAD;
+    this.add.text(left, fpsY, t('menu.fps'), { fontFamily: FONT, fontSize: '44px', color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
     FPS_OPTIONS.forEach((n, i) => {
       createButton(this, {
-        x: cx + 80 + i * 230,
+        // options are right-aligned so the last one keeps PAD from the panel edge
+        x: right - OPTION_W / 2 - (FPS_OPTIONS.length - 1 - i) * (OPTION_W + OPTION_GAP),
         y: fpsY,
-        width: 200,
+        width: OPTION_W,
         height: 76,
         label: `${n} FPS`,
         selected: session.fps === n,
@@ -83,7 +90,7 @@ export class SettingsScene extends Phaser.Scene {
       height: 90,
       label: t('settings.close'),
       fontSize: 40,
-      fill: 0xffd98a,
+      fill: UI.accent,
       onClick: () => this.close(),
     });
 
