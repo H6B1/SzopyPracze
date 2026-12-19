@@ -46,7 +46,7 @@ export class SettingsScene extends Phaser.Scene {
     this.add.text(cx - PANEL_W / 2 + 60, fpsY, t('menu.fps'), { fontFamily: FONT, fontSize: '44px', color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
     FPS_OPTIONS.forEach((n, i) => {
       createButton(this, {
-        x: cx + 120 + i * 230,
+        x: cx + 80 + i * 230,
         y: fpsY,
         width: 200,
         height: 76,
