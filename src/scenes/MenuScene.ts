@@ -65,6 +65,10 @@ export class MenuScene extends Phaser.Scene {
 
     this.drawPlayerPanels();
     addSettingsButton(this);
+    this.add
+      .text(GAME_WIDTH - 20, GAME_HEIGHT - 16, `v${__APP_VERSION__}`, { fontFamily: FONT, fontSize: '24px', color: DARK })
+      .setOrigin(1, 1)
+      .setAlpha(0.7);
 
     createButton(this, {
       x: GAME_WIDTH / 2,

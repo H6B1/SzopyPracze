@@ -6,6 +6,8 @@ Szczegóły rozgrywki: `docs/GAME_DESIGN.md`.
 ## Zasady pracy
 - Rozmawiamy po polsku; kod, nazwy i komentarze w kodzie po angielsku.
 - Commitujemy każdą, nawet najmniejszą zmianę osobno (małe, atomowe commity), żeby łatwo cofać.
+- Wersjonowanie (semver, tagi `vX.Y.Z`, wersja w `package.json`, widoczna w menu): przed 1.0.0 wersja `0.<etap>.<poprawka>` (np. `v0.6.0` = koniec etapu 6).
+  Pierwsza w miarę grywalna wersja = `v1.0.0`. Do 1.0.0 pracujemy na `main`; od 1.0.0 każda zmiana na osobnej gałęzi + PR.
 - Gra ma działać w przeglądarce, przede wszystkim na dużych ekranach dotykowych (multi-touch, duże przyciski).
 - Styl: prosty, kolorowy, nierealistyczny, spokojna muzyka w tle.
 
