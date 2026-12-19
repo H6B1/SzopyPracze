@@ -41,9 +41,9 @@ export const POINTS = {
 };
 
 // ---- Obstacles ----
-export type ObstacleType = 'car' | 'ball' | 'bird' | 'rain';
+export type ObstacleType = 'car' | 'ball' | 'bird' | 'rain' | 'wind';
 
-export const OBSTACLE_TYPES: readonly ObstacleType[] = ['car', 'ball', 'bird', 'rain'];
+export const OBSTACLE_TYPES: readonly ObstacleType[] = ['car', 'ball', 'bird', 'rain', 'wind'];
 export const OBSTACLE_MIN_INTERVAL = 10; // s between obstacles (divided by tempo)
 export const OBSTACLE_MAX_INTERVAL = 25;
 export const OBSTACLE_WARNING_TIME = 2; // s of warning before the effect (divided by tempo)
@@ -69,4 +69,11 @@ export const RACCOON_PLACEHOLDER_COLORS = [
 export const GARDEN_COLS = 5;
 export const GARDEN_ROWS = 4; // row 0 is next to the house, the last row is next to the fence
 export const WIRE_ROW = 1; // row the drying line runs along
-export const GATE_COL = 1; // column of the front fence where the gate is
+export const GATE_COL = 1; // column of the gate and of the path to the door (keep 0..2 so the house fits in the yard)
+
+// ---- Wind (weak wind dries faster, strong wind blows clothes off; effects arrive in stage 7) ----
+export const WIND_DURATION_MIN = 6; // s
+export const WIND_DURATION_MAX = 10; // s
+export const WIND_LIGHT_DRY_SPEEDUP = 1.5; // drying speed multiplier during light wind
+export const WIND_STRONG_DROP_CHANCE = 0.25; // chance per second that a hung item is blown off in strong wind
+export const WIND_PREVIEW_IN_SCENE = true; // temporary: random wind in the scene to preview the effect
