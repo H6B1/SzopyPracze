@@ -61,7 +61,7 @@ export class GameScene extends Phaser.Scene {
     // one clothes sequence for everybody (or one per player), see SAME_CLOTHES_FOR_ALL
     const seed = randomSeed();
     this.players = this.yards.map((yard, i) => {
-      const model = new YardModel(new Rng(SAME_CLOTHES_FOR_ALL ? seed : seed + i * 7919), session.tempo, yard.lineSlots);
+      const model = new YardModel(new Rng(SAME_CLOTHES_FOR_ALL ? seed : seed + i * 7919), new Rng(seed ^ 0x5bd1e995), session.tempo, yard.lineSlots);
       const setup = session.players[i];
       return { model, view: new YardView(this, model, yard, setup.raccoon), input: this.createInput(i, yard) };
     });

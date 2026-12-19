@@ -10,8 +10,12 @@ import {
   GARDEN_ROWS,
   GATE_COL,
   HELPER_SPEED,
+  CAR_SPLASH_CHANCE,
   POINTS,
   WASH_TIME,
+  WIND_LIGHT_DRY_SPEEDUP,
+  WIND_STRONG_DROP_CHANCE,
+  WIRE_ROW,
   type ClothesType,
 } from '../config';
 import type { Rng } from '../core/rng';
@@ -35,9 +39,20 @@ export interface LineSlot {
 
 export type Dir = 'up' | 'down' | 'left' | 'right';
 
+/** Clothes lying on the lawn (blown or knocked off the line); pick them up with the action. */
+export interface GroundItem {
+  item: ClothesItem;
+  col: number;
+  row: number;
+  /** Slot it fell from (for the falling animation). */
+  fromSlot: number;
+}
+
+export type WindState = 'none' | 'light' | 'strong';
+
 /** Something the view may want to celebrate (points popup, sound later). */
 export interface YardEvent {
-  kind: 'take' | 'hang' | 'unhang' | 'deliver';
+  kind: 'take' | 'hang' | 'unhang' | 'deliver' | 'pickUp' | 'returnDirty';
   points: number;
   item: ClothesItem;
   col: number;
@@ -68,7 +83,10 @@ export class YardModel {
   readonly dirtyBasket: ClothesItem[] = [];
   readonly cleanBasket: ClothesItem[] = [];
   readonly slots: LineSlot[];
+  readonly ground: GroundItem[] = [];
   readonly player: CellPos;
+  raining = false;
+  wind: WindState = 'none';
   carrying: ClothesItem | null = null;
   score = 0;
 
@@ -86,8 +104,10 @@ export class YardModel {
   private helperT = 0;
   private helperDuration = 0;
 
+  /** `rng`: clothes sequence; `obstacleRng`: which clothes the obstacles hit. */
   constructor(
     private readonly rng: Rng,
+    private readonly obstacleRng: Rng,
     private readonly tempo: number,
     slotCells: { col: number; row: number }[],
   ) {
@@ -104,15 +124,21 @@ export class YardModel {
   update(dt: number): void {
     this.updateSpawn(dt);
     this.updateHelper(dt);
-    for (const s of this.slots) {
-      if (s.item?.state === 'wet') {
-        s.dryLeft -= dt;
+    const dryRate = this.raining ? 0 : this.wind === 'light' ? WIND_LIGHT_DRY_SPEEDUP : 1;
+    this.slots.forEach((s, i) => {
+      if (!s.item) return;
+      if (this.wind === 'strong' && this.obstacleRng.next() < 1 - Math.pow(1 - WIND_STRONG_DROP_CHANCE, dt)) {
+        this.dropFromSlot(i, 1); // blown to the right, with the wind
+        return;
+      }
+      if (s.item.state === 'wet') {
+        s.dryLeft -= dt * dryRate;
         if (s.dryLeft <= 0) {
           s.dryLeft = 0;
           s.item.state = 'dry';
         }
       }
-    }
+    });
   }
 
   move(dir: Dir): boolean {
@@ -135,6 +161,15 @@ export class YardModel {
       return { kind, item, points, col, row };
     };
 
+    if (!this.carrying) {
+      let g = this.ground.length - 1; // topmost item of the pile in this cell
+      while (g >= 0 && (this.ground[g].col !== col || this.ground[g].row !== row)) g--;
+      if (g >= 0) {
+        this.carrying = this.ground.splice(g, 1)[0].item;
+        return event('pickUp', this.carrying, 0);
+      }
+    }
+
     if (!this.carrying && at(CLEAN_BASKET_CELL) && this.cleanBasket.length > 0) {
       this.carrying = this.cleanBasket.shift()!;
       return event('take', this.carrying, POINTS.takeFromBasket);
@@ -150,12 +185,20 @@ export class YardModel {
         slot.dryLeft = slot.dryTotal;
         return event('hang', item, POINTS.hangOnLine);
       }
-      if (!this.carrying && slot.item?.state === 'dry') {
+      // dry clothes go to the crate, dirty ones (splashed) back to the dirty basket
+      if (!this.carrying && (slot.item?.state === 'dry' || slot.item?.state === 'dirty')) {
         const item = slot.item;
         slot.item = null;
         this.carrying = item;
         return event('unhang', item, POINTS.collectDry);
       }
+    }
+
+    if (this.carrying?.state === 'dirty' && at(DIRTY_BASKET_CELL)) {
+      const item = this.carrying;
+      this.carrying = null;
+      this.dirtyBasket.push(item); // may go over BASKET_MAX_ITEMS; only new spawns respect the limit
+      return event('returnDirty', item, 0);
     }
 
     if (this.carrying?.state === 'dry' && at(DRY_CRATE_CELL)) {
@@ -164,6 +207,65 @@ export class YardModel {
       return event('deliver', item, CLOTHES[item.type].points);
     }
     return null;
+  }
+
+  // ---- obstacles ----
+
+  private occupiedSlots(filter: (item: ClothesItem) => boolean = () => true): number[] {
+    return this.slots.flatMap((s, i) => (s.item && filter(s.item) ? [i] : []));
+  }
+
+  private pickSlot(filter?: (item: ClothesItem) => boolean): number | null {
+    const options = this.occupiedSlots(filter);
+    return options.length ? this.obstacleRng.pick(options) : null;
+  }
+
+  /** Car through the puddle: each hung item may get splashed. Returns the dirtied slots. */
+  splashByCar(): number[] {
+    const hit = this.occupiedSlots((item) => item.state !== 'dirty').filter(() => this.obstacleRng.next() < CAR_SPLASH_CHANCE);
+    for (const i of hit) this.slots[i].item!.state = 'dirty';
+    return hit;
+  }
+
+  /** Bird: one hung item gets dirty. */
+  birdDrop(): number | null {
+    const i = this.pickSlot((item) => item.state !== 'dirty');
+    if (i !== null) this.slots[i].item!.state = 'dirty';
+    return i;
+  }
+
+  /** Ball: knocks one hung item onto the lawn. */
+  ballHit(): number | null {
+    const i = this.pickSlot();
+    if (i !== null) this.dropFromSlot(i, 0);
+    return i;
+  }
+
+  /** Rain soaks everything again (drying restarts) and stops drying while it lasts. */
+  setRain(on: boolean): void {
+    this.raining = on;
+    if (!on) return;
+    for (const s of this.slots) {
+      if (s.item && s.item.state !== 'dirty') {
+        s.item.state = 'wet';
+        s.dryLeft = s.dryTotal;
+      }
+    }
+    for (const g of this.ground) if (g.item.state === 'dry') g.item.state = 'wet';
+  }
+
+  setWind(strength: WindState): void {
+    this.wind = strength;
+  }
+
+  /** Item falls onto the lawn in front of its slot (`dx`: extra columns to the side). Clean clothes are wet again. */
+  private dropFromSlot(i: number, dx: number): void {
+    const s = this.slots[i];
+    const item = s.item!;
+    s.item = null;
+    if (item.state === 'dry') item.state = 'wet';
+    const col = Math.max(0, Math.min(GARDEN_COLS - 1, s.col + dx));
+    this.ground.push({ item, col, row: Math.min(GARDEN_ROWS - 1, WIRE_ROW + 1), fromSlot: i });
   }
 
   private updateSpawn(dt: number): void {
