@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { FPS_OPTIONS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { saveSession, session } from '../core/session';
 import { t } from '../i18n';
+import { audio } from '../audio/AudioEngine';
 import { createButton } from '../ui/Button';
 import { UI, UI_FONT } from '../ui/theme';
 
@@ -30,7 +31,7 @@ export class SettingsScene extends Phaser.Scene {
 
   create(): void {
     const inGame = this.from !== 'Menu';
-    const panelH = inGame ? 560 : 440;
+    const panelH = inGame ? 760 : 640;
     const top = (GAME_HEIGHT - panelH) / 2;
     const cx = GAME_WIDTH / 2;
 
@@ -45,33 +46,56 @@ export class SettingsScene extends Phaser.Scene {
       .text(cx, top + 70, t('settings.title'), { fontFamily: FONT, fontSize: '60px', color: UI.titleCss, fontStyle: 'bold' })
       .setOrigin(0.5);
 
-    // frame rate
-    const fpsY = top + 190;
     const left = cx - PANEL_W / 2 + PAD;
     const right = cx + PANEL_W / 2 - PAD;
-    this.add.text(left, fpsY, t('menu.fps'), { fontFamily: FONT, fontSize: '44px', color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
-    FPS_OPTIONS.forEach((n, i) => {
-      createButton(this, {
-        // options are right-aligned so the last one keeps PAD from the panel edge
-        x: right - OPTION_W / 2 - (FPS_OPTIONS.length - 1 - i) * (OPTION_W + OPTION_GAP),
-        y: fpsY,
-        width: OPTION_W,
-        height: 76,
+    const row = (y: number, label: string, options: { label: string; selected: boolean; apply: () => void }[]) => {
+      this.add.text(left, y, label, { fontFamily: FONT, fontSize: '44px', color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
+      options.forEach((o, i) => {
+        createButton(this, {
+          // options are right-aligned so the last one keeps PAD from the panel edge
+          x: right - OPTION_W / 2 - (options.length - 1 - i) * (OPTION_W + OPTION_GAP),
+          y,
+          width: OPTION_W,
+          height: 76,
+          label: o.label,
+          selected: o.selected,
+          onClick: () => {
+            o.apply();
+            saveSession();
+            audio.play('click');
+            this.scene.restart({ from: this.from });
+          },
+        });
+      });
+    };
+    const onOff = (current: boolean, set: (on: boolean) => void) =>
+      [true, false].map((on) => ({ label: t(on ? 'settings.on' : 'settings.off'), selected: current === on, apply: () => set(on) }));
+
+    row(
+      top + 190,
+      t('menu.fps'),
+      FPS_OPTIONS.map((n) => ({
         label: `${n} FPS`,
         selected: session.fps === n,
-        onClick: () => {
+        apply: () => {
           session.fps = n;
           this.game.loop.targetFps = n; // applies immediately
-          saveSession();
-          this.scene.restart({ from: this.from });
         },
-      });
-    });
+      })),
+    );
+    row(top + 290, t('settings.music'), onOff(session.musicOn, (on) => {
+      session.musicOn = on;
+      audio.setMusic(on);
+    }));
+    row(top + 390, t('settings.sounds'), onOff(session.soundsOn, (on) => {
+      session.soundsOn = on;
+      audio.setSounds(on);
+    }));
 
     if (inGame) {
       createButton(this, {
         x: cx,
-        y: top + 320,
+        y: top + 520,
         width: 420,
         height: 90,
         label: t('settings.toMenu'),
