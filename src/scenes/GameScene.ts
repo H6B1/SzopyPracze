@@ -9,6 +9,8 @@ import { Wind } from '../effects/Wind';
 import { Hud } from '../game/Hud';
 import { KeyboardInput } from '../game/KeyboardInput';
 import { ObstacleScheduler, type ObstacleEvent } from '../game/ObstacleScheduler';
+import { Traffic } from '../game/Traffic';
+import { CAR_PAINTS } from '../game/textures';
 import type { PlayerInput } from '../game/PlayerInput';
 import { TouchInput } from '../game/TouchInput';
 import { YardModel } from '../game/YardModel';
@@ -27,7 +29,6 @@ import { addSettingsButton } from '../ui/settingsButton';
 
 /** Warning shown before each obstacle (light wind has its own). */
 const WARNING_KEYS: Record<ObstacleType, TranslationKey> = {
-  car: 'obstacle.car',
   ball: 'obstacle.ball',
   bird: 'obstacle.bird',
   rain: 'obstacle.rain',
@@ -52,6 +53,7 @@ export class GameScene extends Phaser.Scene {
   private ended = false;
   private obstacles!: ObstacleScheduler;
   private obstacleFx!: ObstacleFx;
+  private traffic!: Traffic;
   private targetRng!: Rng;
   /** Yards affected by the obstacle in progress. */
   private obstacleTargets: number[] = [];
@@ -92,7 +94,9 @@ export class GameScene extends Phaser.Scene {
     );
     this.obstacles = new ObstacleScheduler(new Rng(obstacleSeed + 1), session.tempo);
     this.targetRng = new Rng(obstacleSeed + 2);
+    this.traffic = new Traffic(new Rng(obstacleSeed + 3), CAR_PAINTS.length);
     this.obstacleFx = new ObstacleFx(this, this.yards, {
+      hasPuddle: (i) => this.players[i].model.hasPuddle,
       carSplash: (i) => this.players[i].model.splashByCar(),
       birdDrop: (i) => this.players[i].model.birdDrop(),
       ballHit: (i) => this.players[i].model.ballHit(),
@@ -126,6 +130,7 @@ export class GameScene extends Phaser.Scene {
 
     const dt = Math.min(delta, 100) / 1000;
     for (const e of this.obstacles.update(dt)) this.handleObstacle(e);
+    for (const car of this.traffic.update(dt)) this.obstacleFx.addCar(car);
     this.obstacleFx.update(dt);
     for (const { model, view, input } of this.players) {
       const cmd = input.poll(dt);

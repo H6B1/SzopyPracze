@@ -13,6 +13,7 @@ import {
 } from '../src/config';
 import { Rng } from '../src/core/rng';
 import { ObstacleScheduler } from '../src/game/ObstacleScheduler';
+import { Traffic } from '../src/game/Traffic';
 import { YardModel, type CellPos, type Dir } from '../src/game/YardModel';
 import { lineSlotCols } from '../src/scene/gardenGrid';
 
@@ -75,6 +76,7 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace): Result 
   const slots = lineSlotCols().map((col) => ({ col, row: WIRE_ROW }));
   const m = new YardModel(new Rng(seed), new Rng(seed ^ 0x5bd1e995), tempo, slots);
   const obstacles = new ObstacleScheduler(new Rng((seed ^ 0x5bd1e995) + 1), tempo);
+  const traffic = new Traffic(new Rng((seed ^ 0x5bd1e995) + 3), 1);
   let busy = 0;
   let delivered = 0;
   let lost = 0;
@@ -82,7 +84,6 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace): Result 
   for (let time = 0; time < minutes * 60; time += DT) {
     for (const { phase, obstacle } of obstacles.update(DT)) {
       if (phase === 'start') {
-        if (obstacle.type === 'car') lost += m.splashByCar().length;
         if (obstacle.type === 'bird') lost += m.birdDrop() !== null ? 1 : 0;
         if (obstacle.type === 'ball') lost += m.ballHit() !== null ? 1 : 0;
         if (obstacle.type === 'rain') m.setRain(true);
@@ -93,6 +94,8 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace): Result 
         if (obstacle.type === 'wind') m.setWind('none');
       }
     }
+    // cars in the lane next to the sidewalk splash through rain puddles (timing approximated: instantly)
+    for (const car of traffic.update(DT)) if (car.lane === 'far') lost += m.splashByCar().length;
     const groundBefore = m.ground.length;
     m.update(DT);
     lost += Math.max(0, m.ground.length - groundBefore);

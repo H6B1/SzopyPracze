@@ -20,13 +20,16 @@ export const TEX = {
   padArrow: 'pad-arrow',
   padAction: 'pad-action',
   padRing: 'pad-ring',
-  car: 'car',
+  car: (variant: number) => `car-${variant}`,
   ball: 'ball',
   birdUp: 'bird-up',
   birdDown: 'bird-down',
   puddle: 'puddle',
   drop: 'drop',
 } as const;
+
+/** Paint colors of the street traffic (one car texture each). */
+export const CAR_PAINTS = [PAL.mustard, PAL.teal, PAL.coral, 0x8f86b8, 0xf2efe6] as const;
 
 /** Tint applied to clean clothes while they are wet. */
 export const WET_TINT = 0x8db4d6;
@@ -153,10 +156,10 @@ function drawPadRing(g: G, size: number): void {
 
 // ---- obstacles ----
 
-function drawCar(g: G): void {
+function drawCar(g: G, paint: number): void {
   // cartoon car driving to the right: body, cabin, windows, wheels
-  fillOutlined(g, [[8, 70], [8, 46], [30, 40], [62, 14], [140, 14], [170, 40], [210, 46], [214, 70]], PAL.mustard);
-  g.fillStyle(shade(PAL.mustard, 0.8), 1).fillRect(10, 58, 202, 10);
+  fillOutlined(g, [[8, 70], [8, 46], [30, 40], [62, 14], [140, 14], [170, 40], [210, 46], [214, 70]], paint);
+  g.fillStyle(shade(paint, 0.8), 1).fillRect(10, 58, 202, 10);
   fillOutlined(g, [[70, 22], [102, 22], [102, 40], [52, 40]], PAL.glass, 2);
   fillOutlined(g, [[110, 22], [136, 22], [158, 40], [110, 40]], PAL.glass, 2);
   g.fillStyle(0xfff3b0, 1).fillCircle(206, 52, 6); // headlight
@@ -199,7 +202,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   bake(scene, TEX.padArrow, TOUCH_BUTTON_SIZE, TOUCH_BUTTON_SIZE, (g) => drawPadArrow(g, TOUCH_BUTTON_SIZE));
   bake(scene, TEX.padAction, TOUCH_ACTION_SIZE, TOUCH_ACTION_SIZE, (g) => drawPadAction(g, TOUCH_ACTION_SIZE));
   bake(scene, TEX.padRing, TOUCH_ACTION_SIZE + 20, TOUCH_ACTION_SIZE + 20, (g) => drawPadRing(g, TOUCH_ACTION_SIZE + 20));
-  bake(scene, TEX.car, 222, 92, drawCar);
+  CAR_PAINTS.forEach((paint, i) => bake(scene, TEX.car(i), 222, 92, (g) => drawCar(g, paint)));
   bake(scene, TEX.ball, 40, 40, drawBall);
   bake(scene, TEX.birdUp, 64, 46, (g) => drawBird(g, true));
   bake(scene, TEX.birdDown, 64, 46, (g) => drawBird(g, false));
