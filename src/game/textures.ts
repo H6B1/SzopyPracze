@@ -250,9 +250,11 @@ export function createGameTextures(scene: Phaser.Scene): void {
   KID_SPECS.forEach((spec, i) => bake(scene, TEX.kid(i), RACCOON_W * KID_SCALE, RACCOON_H * KID_SCALE, (g) => drawRaccoon(g, spec, KID_SCALE)));
   bake(scene, TEX.birdUp, 64, 46, (g) => drawBird(g, true));
   bake(scene, TEX.birdDown, 64, 46, (g) => drawBird(g, false));
-  bake(scene, TEX.puddle, 200, 40, (g) => {
-    g.fillStyle(0x6f9fc0, 0.85).fillEllipse(100, 20, 196, 34);
-    g.fillStyle(0xbfe0f0, 0.7).fillEllipse(80, 15, 90, 10);
+  bake(scene, TEX.puddle, 270, 44, (g) => {
+    // wide enough to show on both sides of a touch pad's action button
+    g.fillStyle(0x6f9fc0, 0.85).fillEllipse(135, 22, 266, 38);
+    g.fillStyle(0xbfe0f0, 0.7).fillEllipse(100, 16, 110, 10);
+    g.fillStyle(0xbfe0f0, 0.5).fillEllipse(190, 27, 50, 7);
   });
   bake(scene, TEX.dropping, 24, 28, (g) => {
     // a white blob with a grey outline, falling from the bird
