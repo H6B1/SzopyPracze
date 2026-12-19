@@ -32,9 +32,12 @@ export class SettingsScene extends Phaser.Scene {
 
   create(): void {
     const inGame = this.from !== 'Menu';
-    const panelH = inGame ? 760 : 640;
-    const top = (GAME_HEIGHT - panelH) / 2;
     const cx = GAME_WIDTH / 2;
+    const panelH = 630;
+    const top = (GAME_HEIGHT - panelH) / 2;
+    const buttonsY = top + panelH - 85;
+    // in game the two bottom buttons sit side by side, otherwise Close is centered
+    const closeX = inGame ? cx + 200 : cx;
 
     // dim the paused scene and swallow clicks outside the panel
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, UI.dim, 0.5).setOrigin(0).setInteractive();
@@ -89,9 +92,9 @@ export class SettingsScene extends Phaser.Scene {
 
     if (inGame) {
       createButton(this, {
-        x: cx,
-        y: top + 520,
-        width: 420,
+        x: cx - 200,
+        y: buttonsY,
+        width: 360,
         height: 90,
         label: t('settings.toMenu'),
         fontSize: 40,
@@ -103,9 +106,9 @@ export class SettingsScene extends Phaser.Scene {
     }
 
     createButton(this, {
-      x: cx,
-      y: top + panelH - 80,
-      width: 420,
+      x: closeX,
+      y: buttonsY,
+      width: 360,
       height: 90,
       label: t('settings.close'),
       fontSize: 40,
