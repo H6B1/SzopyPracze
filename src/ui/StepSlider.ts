@@ -11,6 +11,9 @@ export interface StepSliderOptions {
   labels: string[];
   index: number;
   onChange: (index: number) => void;
+  /** Call onChange only when the knob is released (for changes that rebuild the screen). */
+  commitOnRelease?: boolean;
+  labelSize?: number;
 }
 
 const TRACK_H = 22;
@@ -30,7 +33,7 @@ export function createStepSlider(scene: Phaser.Scene, o: StepSliderOptions): voi
 
   const g = scene.add.graphics();
   const label = scene.add
-    .text(o.x + o.width + KNOB_R + 30, o.y, '', { fontFamily: UI_FONT, fontSize: '40px', color: UI.inkCss, fontStyle: 'bold' })
+    .text(o.x + o.width + KNOB_R + 30, o.y, '', { fontFamily: UI_FONT, fontSize: `${o.labelSize ?? 40}px`, color: UI.inkCss, fontStyle: 'bold' })
     .setOrigin(0, 0.5);
 
   const draw = (pressed: boolean) => {
@@ -58,7 +61,7 @@ export function createStepSlider(scene: Phaser.Scene, o: StepSliderOptions): voi
     index = i;
     audio.play('click');
     draw(true);
-    o.onChange(i);
+    if (!o.commitOnRelease) o.onChange(i);
   };
 
   const zone = scene.add
@@ -72,10 +75,15 @@ export function createStepSlider(scene: Phaser.Scene, o: StepSliderOptions): voi
   const onMove = (p: Phaser.Input.Pointer) => {
     if (p.id === dragging) setFromX(p.x);
   };
+  let committed = index;
   const onUp = (p: Phaser.Input.Pointer) => {
     if (p.id !== dragging) return;
     dragging = null;
     draw(false);
+    if (o.commitOnRelease && index !== committed) {
+      committed = index;
+      o.onChange(index);
+    }
   };
   scene.input.on(Phaser.Input.Events.POINTER_MOVE, onMove);
   scene.input.on(Phaser.Input.Events.POINTER_UP, onUp);
