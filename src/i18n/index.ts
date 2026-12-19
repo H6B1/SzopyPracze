@@ -31,3 +31,8 @@ export function t(key: TranslationKey, params: Record<string, string | number> =
   const text = dictionaries[current][key] ?? en[key];
   return text.replace(/\{(\w+)\}/g, (_, k: string) => String(params[k] ?? `{${k}}`));
 }
+
+/** Name of raccoon number `index` (0..RACCOON_COUNT-1). */
+export function raccoonName(index: number): string {
+  return t(`raccoon.${index}` as TranslationKey);
+}
