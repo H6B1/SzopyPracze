@@ -28,7 +28,7 @@ export class ResultsScene extends Phaser.Scene {
   create(): void {
     const ranking = this.scores.map((points, i) => ({ points, i })).sort((a, b) => b.points - a.points);
     const multi = ranking.length > 1;
-    const panelH = 300 + ranking.length * ROW_H + (multi ? 70 : 0);
+    const panelH = 315 + ranking.length * ROW_H + (multi ? 70 : 0);
     const top = (GAME_HEIGHT - panelH) / 2;
     const cx = GAME_WIDTH / 2;
     const raccoon = (i: number) => session.players[i].raccoon;
@@ -59,7 +59,7 @@ export class ResultsScene extends Phaser.Scene {
       y += ROW_H;
     });
 
-    const buttonsY = top + panelH - 75;
+    const buttonsY = top + panelH - 90;
     createButton(this, {
       x: cx - 200,
       y: buttonsY,
