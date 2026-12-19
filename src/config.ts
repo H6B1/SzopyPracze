@@ -63,6 +63,12 @@ export const OBSTACLE_MAX_INTERVAL = 25;
 export const OBSTACLE_WARNING_TIME = 2; // s of warning before the effect (divided by tempo)
 export const SAME_OBSTACLES_FOR_ALL = true; // same obstacle sequence/timing for every player
 export const SAME_CLOTHES_FOR_ALL = true; // same clothes order for every player
+export const FIRST_OBSTACLE_DELAY = 15; // s before the first obstacle (divided by tempo)
+export const CAR_SPLASH_CHANCE = 0.5; // chance that each hung item gets splashed (dirty) by the car
+export const RAIN_DURATION = 6; // s (divided by tempo); clothes don't dry while it rains
+export const CAR_CROSS_TIME = 1.6; // s for the car to cross the screen (visual, not affected by tempo)
+export const BIRD_CROSS_TIME = 4; // s for the bird to fly across (visual)
+export const BALL_FLIGHT_TIME = 0.9; // s (visual)
 
 // ---- Controls ----
 export const KEY_BINDINGS = [
@@ -93,7 +99,7 @@ export const GARDEN_ROWS = 4; // row 0 is next to the house, the last row is nex
 export const WIRE_ROW = 1; // row the drying line runs along
 export const GATE_COL = 1; // column of the gate and of the path to the door (keep 0..2 so the house fits in the yard)
 
-// ---- Wind (weak wind dries faster, strong wind blows clothes off; effects arrive in stage 7) ----
+// ---- Wind (light wind dries faster, strong wind blows clothes off the line) ----
 export const WIND_DURATION_MIN = 6; // s
 export const WIND_DURATION_MAX = 10; // s
 export const WIND_LIGHT_DRY_SPEEDUP = 1.5; // drying speed multiplier during light wind
