@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME_WIDTH, RACCOON_COLORS } from '../config';
 import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
+import { TEX } from './textures';
 
 const DEPTH = 1500;
 const TIME_WARNING = 10; // s left when the clock turns coral
@@ -26,11 +27,13 @@ export class Hud {
       g.fillStyle(UI.ink, UI.shadowAlpha).fillRoundedRect(p.x - w / 2, y - 32 + 5, w, 64, 24);
       g.fillStyle(UI.panel, 0.95).fillRoundedRect(p.x - w / 2, y - 32, w, 64, 24);
       g.lineStyle(5, UI.ink, 1).strokeRoundedRect(p.x - w / 2, y - 32, w, 64, 24);
-      g.fillStyle(RACCOON_COLORS[p.raccoon], 1).fillCircle(p.x - w / 2 + 34, y, 18);
-      g.lineStyle(3, UI.ink, 1).strokeCircle(p.x - w / 2 + 34, y, 18);
+      // the player's raccoon peeking out of the chip, with the player number
+      g.fillStyle(RACCOON_COLORS[p.raccoon], 0.6).fillCircle(p.x - w / 2 + 40, y + 2, 26);
+      scene.add.image(p.x - w / 2 + 40, y + 25, TEX.raccoon(p.raccoon)).setOrigin(0.5, 1).setScale(0.45).setDepth(DEPTH);
       scene.add
-        .text(p.x - w / 2 + 34, y, String(i + 1), { fontFamily: UI_FONT, fontSize: '24px', color: UI.inkCss, fontStyle: 'bold' })
+        .text(p.x - w / 2 + 82, y, String(i + 1), { fontFamily: UI_FONT, fontSize: '26px', color: UI.inkCss, fontStyle: 'bold' })
         .setOrigin(0.5)
+        .setAlpha(0.6)
         .setDepth(DEPTH);
       return scene.add
         .text(p.x + 22, y, '', { fontFamily: UI_FONT, fontSize: '40px', color: UI.inkCss, fontStyle: 'bold' })
