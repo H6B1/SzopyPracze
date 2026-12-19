@@ -68,7 +68,12 @@ export const SAME_CLOTHES_FOR_ALL = true; // same clothes order for every player
 export const FIRST_OBSTACLE_DELAY = 15; // s before the first obstacle (divided by tempo)
 export const CAR_SPLASH_CHANCE = 0.5; // chance that each hung item gets splashed (dirty) by the car
 export const RAIN_DURATION = 6; // s (divided by tempo); clothes don't dry while it rains
+// Street traffic: cars drive by all the time and are harmless, except through rain puddles
 export const CAR_CROSS_TIME = 1.6; // s for the car to cross the screen (visual, not affected by tempo)
+export const TRAFFIC_CROSS_TIME = { far: 2.2, near: 2.6 }; // s to cross the screen per lane (far lane: next to the sidewalk)
+export const TRAFFIC_INTERVAL_MIN = 3; // s between cars in one lane (not affected by tempo)
+export const TRAFFIC_INTERVAL_MAX = 8;
+export const PUDDLE_TIME = 12; // s puddles stay on the road after the rain; far-lane cars splash the yards then
 export const BIRD_CROSS_TIME = 4; // s for the bird to fly across (visual)
 export const BALL_FLIGHT_TIME = 0.9; // s (visual)
 
