@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { RACCOON_PLACEHOLDER_COLORS, type ClothesType } from '../config';
+import { RACCOON_PLACEHOLDER_COLORS, TOUCH_ACTION_SIZE, TOUCH_BUTTON_SIZE, type ClothesType } from '../config';
 import { PAL, shade } from '../scene/palette';
 
 type G = Phaser.GameObjects.Graphics;
@@ -12,6 +12,9 @@ export const TEX = {
   basketClean: 'basket-clean',
   crate: 'crate',
   shadow: 'shadow',
+  padArrow: 'pad-arrow',
+  padAction: 'pad-action',
+  padRing: 'pad-ring',
 } as const;
 
 /** Tint applied to clean clothes while they are wet. */
@@ -141,6 +144,35 @@ function drawCrate(g: G): void {
   fillOutlined(g, star, PAL.mustard, 2);
 }
 
+// ---- touch pad (white base; the ring is tinted with the player's color) ----
+
+function drawPadButton(g: G, size: number): void {
+  const c = size / 2;
+  g.fillStyle(INK, 0.35).fillCircle(c, c + 4, c - 4);
+  g.fillStyle(0xfbf3dc, 1).fillCircle(c, c, c - 6);
+  g.lineStyle(5, INK, 1).strokeCircle(c, c, c - 6);
+}
+
+function drawPadArrow(g: G, size: number): void {
+  drawPadButton(g, size);
+  const c = size / 2;
+  // arrow pointing up (rotated in code for the other directions)
+  fillOutlined(g, [[c, c - 26], [c + 22, c - 2], [c + 9, c - 2], [c + 9, c + 22], [c - 9, c + 22], [c - 9, c - 2], [c - 22, c - 2]], INK, 2);
+}
+
+function drawPadAction(g: G, size: number): void {
+  drawPadButton(g, size);
+  const c = size / 2;
+  // a big clothespin: the action is "take / hang"
+  fillOutlined(g, [[c - 16, c - 40], [c - 2, c - 40], [c - 2, c + 40], [c - 16, c + 40]], PAL.coral);
+  fillOutlined(g, [[c + 2, c - 40], [c + 16, c - 40], [c + 16, c + 40], [c + 2, c + 40]], shade(PAL.coral, 0.72));
+  fillOutlined(g, [[c - 20, c - 6], [c + 20, c - 6], [c + 20, c + 6], [c - 20, c + 6]], PAL.wire); // spring
+}
+
+function drawPadRing(g: G, size: number): void {
+  g.lineStyle(10, 0xffffff, 1).strokeCircle(size / 2, size / 2, size / 2 - 7);
+}
+
 export function createGameTextures(scene: Phaser.Scene): void {
   for (const type of Object.keys(CLOTHES_DRAW) as ClothesType[]) {
     const { w, h, draw } = CLOTHES_DRAW[type];
@@ -152,5 +184,8 @@ export function createGameTextures(scene: Phaser.Scene): void {
   bake(scene, TEX.basketDirty, 110, 80, (g) => drawBasket(g, 0xa07850));
   bake(scene, TEX.basketClean, 110, 80, (g) => drawBasket(g, 0xe8cf8a));
   bake(scene, TEX.crate, 116, 80, drawCrate);
+  bake(scene, TEX.padArrow, TOUCH_BUTTON_SIZE, TOUCH_BUTTON_SIZE, (g) => drawPadArrow(g, TOUCH_BUTTON_SIZE));
+  bake(scene, TEX.padAction, TOUCH_ACTION_SIZE, TOUCH_ACTION_SIZE, (g) => drawPadAction(g, TOUCH_ACTION_SIZE));
+  bake(scene, TEX.padRing, TOUCH_ACTION_SIZE + 20, TOUCH_ACTION_SIZE + 20, (g) => drawPadRing(g, TOUCH_ACTION_SIZE + 20));
   bake(scene, TEX.shadow, 60, 18, (g) => g.fillStyle(INK, 0.28).fillEllipse(30, 9, 58, 16));
 }
