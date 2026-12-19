@@ -4,6 +4,7 @@ import { saveSession, session } from '../core/session';
 import { t } from '../i18n';
 import { audio } from '../audio/AudioEngine';
 import { createButton } from '../ui/Button';
+import { createStepSlider } from '../ui/StepSlider';
 import { UI, UI_FONT } from '../ui/theme';
 
 interface SettingsData {
@@ -14,8 +15,8 @@ const FONT = UI_FONT;
 const DARK = UI.inkCss;
 const PANEL_W = 1000;
 const PAD = 70; // inner horizontal padding of the panel
-const OPTION_W = 200;
-const OPTION_GAP = 30;
+const SLIDER_X = GAME_WIDTH / 2 - 10; // sliders start right of the labels
+const SLIDER_W = 180;
 
 /** Settings overlay launched over any scene (which stays paused underneath). */
 export class SettingsScene extends Phaser.Scene {
@@ -47,28 +48,23 @@ export class SettingsScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const left = cx - PANEL_W / 2 + PAD;
-    const right = cx + PANEL_W / 2 - PAD;
     const row = (y: number, label: string, options: { label: string; selected: boolean; apply: () => void }[]) => {
       this.add.text(left, y, label, { fontFamily: FONT, fontSize: '44px', color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
-      options.forEach((o, i) => {
-        createButton(this, {
-          // options are right-aligned so the last one keeps PAD from the panel edge
-          x: right - OPTION_W / 2 - (options.length - 1 - i) * (OPTION_W + OPTION_GAP),
-          y,
-          width: OPTION_W,
-          height: 76,
-          label: o.label,
-          selected: o.selected,
-          onClick: () => {
-            o.apply();
-            saveSession();
-            this.scene.restart({ from: this.from });
-          },
-        });
+      createStepSlider(this, {
+        x: SLIDER_X,
+        y,
+        width: SLIDER_W,
+        labels: options.map((o) => o.label),
+        index: Math.max(0, options.findIndex((o) => o.selected)),
+        labelSize: 36,
+        onChange: (i) => {
+          options[i].apply();
+          saveSession();
+        },
       });
     };
     const onOff = (current: boolean, set: (on: boolean) => void) =>
-      [true, false].map((on) => ({ label: t(on ? 'settings.on' : 'settings.off'), selected: current === on, apply: () => set(on) }));
+      [false, true].map((on) => ({ label: t(on ? 'settings.on' : 'settings.off'), selected: current === on, apply: () => set(on) }));
 
     row(
       top + 190,
