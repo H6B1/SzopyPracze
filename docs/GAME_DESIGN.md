@@ -18,7 +18,12 @@ Krótkie rozgrywki (2/3/5 min), rywalizacja na punkty.
 2. Pomocnik (widoczna postać) automatycznie zabiera brudne z kosza, pierze w pralce
    (stały czas) i odstawia do kosza z czystym, mokrym praniem.
 3. Gracz bierze mokre pranie z kosza i wiesza na drutach w swoim ogródku (**2 miejsca na start**).
-4. Pranie schnie określony czas; po wyschnięciu gracz je zdejmuje i oddaje (np. do kosza/skrzyni) za punkty.
+4. Pranie schnie określony czas; po wyschnięciu gracz je zdejmuje i oddaje do skrzynki za punkty.
+
+Rozmieszczenie (komórki w `src/config.ts`): kosz z brudnym praniem na lewo od drzwi (rząd 0),
+kosz z czystym, mokrym praniem na prawo od drzwi (rząd 0), drut z kołeczkami w rzędzie `WIRE_ROW`,
+skrzynka na suche pranie w przednim prawym rogu ogrodu (`DRY_CRATE_CELL`). Akcja działa na polu, na którym stoi gracz.
+Pola, na których akcja ma teraz sens, pulsują na żółto (podpowiedź dla dzieci).
 
 ## Sterowanie (styl Overcooked)
 - **Jeden przycisk akcji** kontekstowy: wziąć / powiesić / zdjąć / podnieść z ziemi.

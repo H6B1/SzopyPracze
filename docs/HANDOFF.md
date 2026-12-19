@@ -10,8 +10,9 @@ Rywalizacja na punkty, mecze 2/3/5 min, tempo ×0.5/1/2.5/5 (dzieli czasy akcji)
 
 ## Stan prac (roadmapa w `docs/ROADMAP.md`)
 Zrobione: etap 1 (szkielet Vite+TS+Phaser 4, deploy workflow na GitHub Pages), 2 (config, i18n en/pl, seedowany RNG),
-3 (menu startowe), 4 (scena: domki, ogrody, płoty, ulica, chmury, wiatr; wiele poprawek wyglądu).
-NIE zrobione: etap 5 (gracz, ruch po siatce, kosze, pomocnik, pralka, wieszanie, schnięcie, punkty) i dalsze:
+3 (menu startowe), 4 (scena: domki, ogrody, płoty, ulica, chmury, wiatr; wiele poprawek wyglądu),
+5 (rozgrywka: ruch po siatce z klawiatury dla 1–3 graczy, kosze, pomocnik + pranie, wieszanie, schnięcie, skrzynka za punkty, HUD, ekran wyników).
+NIE zrobione:
 6 (3 graczy: klawiatura+multitouch), 7 (przeszkody + zwiastuny + wpływ wiatru), 8 (dźwięk), 9 (10 szopów, ekran końca, pauza), 10 (balans).
 Repo lokalne, brak zdalnego (użytkownik sam podepnie GitHub i włączy Pages ze źródłem „GitHub Actions").
 
@@ -29,7 +30,10 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
 - `core/rng.ts` (Rng mulberry32), `core/session.ts` (ustawienia + localStorage: liczba graczy, sterowanie, szop, długość, tempo, fps).
 - `i18n/` (`en.ts` domyślny, `pl.ts`, `index.ts` z `t()`).
 - `scenes/` BootScene (tworzy tekstury liścia i chmur) → MenuScene → GameScene (na razie tylko scenografia + wiatr + chmury); SettingsScene (nakładka z zębatki).
-- `ui/Button.ts` – duży przycisk dotykowy.
+- `ui/Button.ts` – duży przycisk dotykowy; `ui/theme.ts` – kolory UI z palety sceny (menu wygląda jak gra); `ui/settingsButton.ts` – zębatka.
+- `game/` – rozgrywka: `YardModel.ts` (czysta logika jednego podwórka: kosze, pomocnik, drut, gracz, punkty; `update(dt)`, `move`, `action`),
+  `YardView.ts` (rysuje stan modelu co klatkę, podświetla pola docelowe, paski schnięcia, bańka prania), `KeyboardInput.ts`, `Hud.ts`, `textures.ts` (ubrania, szopy-placeholdery, pomocnik, kosze, skrzynka).
+- `scenes/ResultsScene.ts` – nakładka końca meczu (ranking, remis, zagraj ponownie / menu).
 - `effects/Wind.ts` (liście + smugi, `start('light'|'strong', sek)`, `cloudPush`), `effects/Clouds.ts` (losowe kreskowane chmury z głębią, dryf + pchanie wiatrem).
 - `scene/` – rysowanie sceny kodem: `layout.ts` (stałe układu), `gardenGrid.ts` (geometria siatki w rzucie ukośnym: `gardenGrid(leftX)`, `corner`, `cellCenter`, `cellCorners`, `lineSlotCols`),
   `drawHouse.ts`, `drawProps.ts` (płot słupkowo-deskowy, dekoracyjna bramka, drzewa, krzewy, kwiaty, słupki, klamerki), `drawYard.ts` (`drawYards` składa całość i zwraca `YardAnchors`: grid, drzwi, miejsca kołeczków),
@@ -48,10 +52,12 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
 
 ## Lekcje / pułapki
 - Obiekty Graphics odtwarzają polecenia co klatkę → statyczną scenerię rysować raz do tekstury (`bakeStatic`, warstwy: niebo −3, chmury −2, pierwszy plan −1). Dało 3→21 fps w renderowaniu programowym.
+- Głębia obiektów ruchomych = ich y na ziemi. Podwórka pieczone w 3 warstwach (`bakeLayers`): ziemia (−1), suszarka (y ziemi drutu), przedni płot (`FRONT_LAYER_Y`), więc szopy chowają się za drutem/płotem poprawnie.
+- W headless (render programowy) gra ma bardzo mało fps, a `dt` jest obcinane do 0.1 s → czas gry płynie wolniej. Testy: tempo ×5 przez localStorage `szopy.session`.
 - Phaser 4.3: `renderTexture.draw(graphics)` działa; tekstury z canvasu przez `textures.addCanvas`.
 - Rysowanie scen w kodzie: pomocnicze `poly/box/line/dashedLine` w `scene/shapes.ts`, `shade(kolor, k)` w palette do tonów.
 - Menu ma na razie placeholderowe sylwetki szopów (kolorowe kółka) do etapu 9.
 
 ## Następny krok
-Etap 5: plan z użytkownikiem — ruch gracza po siatce (klawiatura na start), przycisk akcji, kosz brudny/czysty (rząd 0), pomocnik wychodzący drzwiami + pralka (stały `WASH_TIME`),
-wieszanie na kołeczkach (2 miejsca), schnięcie wg `CLOTHES`, zbieranie suchych za punkty, HUD (punkty/czas), koniec meczu. Najpierw zapytać o potwierdzenie rozmieszczenia koszy.
+Etap 6: sterowanie dotykowe (strefa z przyciskami kierunków i akcji per gracz, półprzezroczyście nad ogrodem/ulicą), test 3 graczy.
+Do przedyskutowania z użytkownikiem po testach etapu 5: miejsce skrzynki na suche pranie, tempo pomocnika, balans punktów.

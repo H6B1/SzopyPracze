@@ -6,7 +6,7 @@ Każdy etap = wiele małych commitów.
 2. ✅ **Config i i18n**: `src/config.ts`, `src/i18n/en.ts`, `pl.ts`, seeded RNG.
 3. ✅ **Ekran startowy**: liczba graczy, sterowanie, wybór szopa, czas gry, tempo.
 4. ✅ **Scena**: domki, ogródki, druty, płotek, ulica (grafika proceduralna, pastele).
-5. **Jeden gracz**: ruch, przycisk akcji, kosz, pomocnik + pralka, wieszanie, schnięcie, punkty.
+5. ✅ **Jeden gracz**: ruch, przycisk akcji, kosz, pomocnik + pralka, wieszanie, schnięcie, punkty.
 6. **Wielu graczy**: 2–3 graczy, klawiatura + multi-touch, wspólny seed ubrań.
 7. **Utrudnienia**: samochód, dzieci z piłką, ptak, deszcz + zapowiedzi + harmonogram.
 8. **Dźwięk**: muzyka w tle, efekty cartoon.
