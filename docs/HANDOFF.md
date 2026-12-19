@@ -34,7 +34,7 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
 - `core/rng.ts` (Rng mulberry32), `core/session.ts` (ustawienia + localStorage: liczba graczy, sterowanie, szop, długość, tempo, fps).
 - `i18n/` (`en.ts` domyślny, `pl.ts`, `index.ts` z `t()`).
 - `scenes/` BootScene (tworzy tekstury liścia i chmur) → MenuScene → GameScene (na razie tylko scenografia + wiatr + chmury); SettingsScene (nakładka z zębatki).
-- `ui/Button.ts` – duży przycisk dotykowy; `ui/theme.ts` – kolory UI z palety sceny (menu wygląda jak gra); `ui/settingsButton.ts` – zębatka.
+- `ui/Button.ts` – duży przycisk dotykowy (opcjonalnie z ikoną SVG); `ui/StepSlider.ts` – suwak z krokami, używany dla wszystkich opcji w menu i ustawieniach; `ui/icons.ts` – ikony SVG; `ui/keyHint.ts` – podpowiedź klawiszy z keycapów; `ui/theme.ts` – kolory UI z palety sceny (menu wygląda jak gra); `ui/settingsButton.ts` – zębatka.
 - `game/` – rozgrywka: `YardModel.ts` (czysta logika jednego podwórka: kosze, pomocnik, drut, gracz, punkty; `update(dt)`, `move`, `action`),
   `YardView.ts` (rysuje stan modelu co klatkę, podświetla pola docelowe, paski schnięcia, bańka prania), `KeyboardInput.ts`, `Hud.ts`, `textures.ts` (ubrania, szopy-placeholdery, pomocnik, kosze, skrzynka).
 - `scenes/ResultsScene.ts` – nakładka końca meczu (ranking, remis, zagraj ponownie / menu).
