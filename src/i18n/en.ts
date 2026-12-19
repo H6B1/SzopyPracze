@@ -7,6 +7,7 @@ export const en = {
   'menu.touch': 'Touch',
   'menu.duration': 'Match length',
   'menu.tempo': 'Tempo',
+  'menu.fps': 'Frame rate',
   'menu.language': 'Language',
   'menu.chooseRaccoon': 'Choose your raccoon',
   'menu.player': 'Player {n}',

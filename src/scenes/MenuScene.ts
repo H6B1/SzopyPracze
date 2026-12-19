@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import {
   AVAILABLE_LANGUAGES,
+  FPS_OPTIONS,
   GAME_HEIGHT,
   GAME_WIDTH,
   MATCH_DURATIONS_MIN,
@@ -31,12 +32,12 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.drawLanguageButtons();
-    this.drawOptionRow(t('menu.players'), 230, [1, 2, 3], (n) => String(n), () => session.playerCount, (n) => {
+    this.drawOptionRow(t('menu.players'), 205, [1, 2, 3], (n) => String(n), () => session.playerCount, (n) => {
       session.playerCount = n;
     });
     this.drawOptionRow(
       t('menu.duration'),
-      330,
+      295,
       [...MATCH_DURATIONS_MIN],
       (n) => t('menu.minutes', { n }),
       () => session.durationMin,
@@ -46,12 +47,24 @@ export class MenuScene extends Phaser.Scene {
     );
     this.drawOptionRow(
       t('menu.tempo'),
-      430,
+      385,
       [...TEMPO_OPTIONS],
       (n) => `×${n}`,
       () => session.tempo,
       (n) => {
         session.tempo = n;
+      },
+    );
+
+    this.drawOptionRow(
+      t('menu.fps'),
+      475,
+      [...FPS_OPTIONS],
+      (n) => `${n} FPS`,
+      () => session.fps,
+      (n) => {
+        session.fps = n;
+        this.game.loop.targetFps = n; // applies immediately
       },
     );
 
@@ -116,7 +129,7 @@ export class MenuScene extends Phaser.Scene {
         x: 760 + i * 250,
         y,
         width: 220,
-        height: 84,
+        height: 76,
         label: format(v),
         selected: getCurrent() === v,
         onClick: () => this.change(() => set(v)),

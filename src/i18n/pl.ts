@@ -9,6 +9,7 @@ export const pl: Record<TranslationKey, string> = {
   'menu.touch': 'Dotyk',
   'menu.duration': 'Długość gry',
   'menu.tempo': 'Tempo',
+  'menu.fps': 'Płynność (FPS)',
   'menu.language': 'Język',
   'menu.chooseRaccoon': 'Wybierz szopa',
   'menu.player': 'Gracz {n}',
