@@ -14,7 +14,8 @@ Krótkie rozgrywki (2/3/5 min), rywalizacja na punkty.
 - Wszystkie assety tworzymy od zera (grafika i dźwięk generowane w kodzie, bez zewnętrznych plików na start).
 
 ## Pętla rozgrywki
-1. W koszu z brudnym praniem pojawiają się ubrania (losowe, ale ta sama sekwencja dla wszystkich graczy).
+1. Ktoś w domu wyrzuca przez okno brudne ubrania do kosza z brudnym praniem (losowe, ale ta sama sekwencja dla wszystkich graczy;
+   lot trwa `TOSS_TIME`). Kosze mają plakietki: plamy błota = brudne, krople = czyste mokre; liczba rzeczy w kółku obok kosza.
 2. Pomocnik (widoczna postać) automatycznie zabiera brudne z kosza, pierze w pralce
    (stały czas) i odstawia do kosza z czystym, mokrym praniem.
 3. Gracz bierze mokre pranie z kosza i wiesza na drutach w swoim ogródku (**2 miejsca na start**).
@@ -23,7 +24,7 @@ Krótkie rozgrywki (2/3/5 min), rywalizacja na punkty.
    (mokre wisi, tamto gracz bierze) – dzięki temu nie da się utknąć z pełnym drutem.
 
 Rozmieszczenie (komórki w `src/config.ts`): kosz z brudnym praniem na lewo od drzwi (rząd 0),
-kosz z czystym, mokrym praniem na prawo od drzwi (rząd 0), drut z kołeczkami w rzędzie `WIRE_ROW`,
+kosz z czystym, mokrym praniem na prawo od drzwi (rząd 0), metalowy drut na metalowych słupkach (oba wewnątrz ogrodu) w rzędzie `WIRE_ROW`,
 skrzynka na suche pranie w przednim prawym rogu ogrodu (`DRY_CRATE_CELL`). Akcja działa na polu, na którym stoi gracz.
 Pola, na których akcja ma teraz sens, pulsują na żółto (podpowiedź dla dzieci).
 
@@ -61,7 +62,7 @@ Każde ma **zapowiedź** (żeby można było się przygotować; baza pod późni
    auto jadące pasem przy chodniku ochlapuje wtedy pranie → brudne, trzeba prać od nowa. Zapowiedź: widoczne kałuże, klakson.
 2. **Dzieci z piłką** – podjeżdża szkolny autobus, wyskakują z niego małe szopy, bawią się na chodniku i kopią piłkę przez płot;
    piłka zrzuca pranie na ziemię → podnieść i powiesić ponownie (pranie czyste, schnięcie od nowa). Zapowiedź: autobus, komunikat.
-3. **Ptak** – leci nad drutami i robi kupę → pranie brudne. Zapowiedź: cień/ćwierkanie.
+3. **Ptak** – leci nad drutami i zrzuca kupę, która widocznie spada na pranie → brudne. Zapowiedź: ćwierkanie.
 4. **Deszcz** – chmury, pranie znów mokre, schnięcie od nowa. Zapowiedź: ciemniejące chmury, grzmot.
 5. **Wiatr** (losowo utrudnienie albo ułatwienie): animowane liście i smugi wiatru lecące z lewej do prawej.
    Słaby wiatr przyspiesza schnięcie (`WIND_LIGHT_DRY_SPEEDUP`), silny zrzuca pranie z drutu
@@ -73,7 +74,7 @@ Jak działają w grze (etap 7):
   z szansą `CAR_SPLASH_CHANCE`. Gdy stoi szkolny autobus, nowe auta nie wjeżdżają.
 - Szkolny autobus (`effects/SchoolBus.ts`): staje między padami, trójka małych szopów skacze na chodnik, przed każdym trafianym
   ogrodem jedno kopie piłkę (`BUS_ARRIVE_TIME`, `KIDS_PLAY_TIME`), potem wracają i autobus odjeżdża.
-- Ptak: jedno wiszące ubranie robi się brudne. Brudne zdejmuje się z drutu i odnosi do kosza z brudnym praniem (pomocnik pierze je ponownie).
+- Ptak: celuje w jedno wiszące ubranie; brudzi je dopiero, gdy kupa doleci (zdjęte w porę jest bezpieczne). Brudne zdejmuje się z drutu i odnosi do kosza z brudnym praniem (pomocnik pierze je ponownie).
 - Piłka: strąca jedno ubranie na trawę przed drutem; trzeba je podnieść i powiesić (schnie od nowa). Silny wiatr zdmuchuje ubrania w prawo.
 - Deszcz: niebo ciemnieje, wszystko na drucie znów mokre, a w czasie deszczu (`RAIN_DURATION`) nic nie schnie (szary pasek).
 - Jedna przeszkoda naraz; pierwsza po `FIRST_OBSTACLE_DELAY`. Gdy `SAME_OBSTACLES_FOR_ALL=false`, każda przeszkoda trafia w jedno losowe podwórko.
@@ -118,7 +119,9 @@ Potwierdzone:
 - Dotyk: każdy gracz ma strefę na ekranie z własnymi przyciskami (duże, multi-touch).
 - Klawiatura: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H (retro-styl, konfigurowalne).
 - Dotyk: pad gracza leży na ulicy pod jego podwórkiem: krzyżak po lewej (strzałki góra/dół przechylone jak oś głębi ogrodu),
-  duży przycisk akcji z klamerką po prawej, obwódka w kolorze szopa. Przytrzymanie = kolejne kroki, przesunięcie palca na inną strzałkę zmienia kierunek.
+  duży przycisk akcji z klamerką po prawej, obwódka w kolorze szopa. Cały krzyżak to jedna strefa dotyku: liczy się najbliższa strzałka
+  (z małą martwą strefą w środku), przycisk akcji ma dodatkowy margines dotyku (`TOUCH_ACTION_SLOP`). Przytrzymanie = kolejne kroki,
+  przesunięcie palca zmienia kierunek.
   Gracze z klawiaturą mają w tym miejscu podpowiedź klawiszy.
 
 ## Przyszłość (patrz `docs/TODO.md`)
