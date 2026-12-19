@@ -11,24 +11,31 @@ import {
 import { getLanguage, setLanguage, t } from '../i18n';
 import { saveSession, session } from '../core/session';
 import { createButton } from '../ui/Button';
+import { UI, UI_FONT } from '../ui/theme';
+import { Clouds, type CloudState } from '../effects/Clouds';
+import { bakeStatic } from '../scene/bake';
+import { drawHills, drawSky } from '../scene/drawBackdrop';
 import { addSettingsButton } from '../ui/settingsButton';
 
-const FONT = 'sans-serif';
-const DARK = '#4a3d73';
+const FONT = UI_FONT;
+const DARK = UI.inkCss;
 
 const KEY_HINTS = ['W A S D + Space', '← ↑ ↓ → + Enter', 'I J K L + H'];
 
 export class MenuScene extends Phaser.Scene {
+  private clouds!: Clouds;
+  /** Cloud layout kept across scene restarts (the menu restarts on every option change). */
+  private static cloudState?: CloudState[];
+
   constructor() {
     super('Menu');
   }
 
   create(): void {
-    this.cameras.main.setBackgroundColor('#bfe3f5');
     this.drawBackground();
 
     this.add
-      .text(GAME_WIDTH / 2, 90, t('game.title'), { fontFamily: FONT, fontSize: '96px', color: '#5b4b8a', fontStyle: 'bold' })
+      .text(GAME_WIDTH / 2, 90, t('game.title'), { fontFamily: FONT, fontSize: '96px', color: UI.titleCss, fontStyle: 'bold', stroke: UI.inkCss, strokeThickness: 10 })
       .setOrigin(0.5);
 
     this.drawLanguageButtons();
@@ -66,7 +73,7 @@ export class MenuScene extends Phaser.Scene {
       height: 110,
       label: t('menu.start'),
       fontSize: 64,
-      fill: 0xffd98a,
+      fill: UI.accent,
       onClick: () => {
         saveSession();
         this.scene.start('Game');
@@ -74,13 +81,18 @@ export class MenuScene extends Phaser.Scene {
     });
   }
 
+  /** Same backdrop as the game: baked sky and hills with drifting clouds between them. */
   private drawBackground(): void {
-    const g = this.add.graphics();
-    g.fillStyle(0xcdeccb, 1).fillRect(0, GAME_HEIGHT - 200, GAME_WIDTH, 200);
-    g.fillStyle(0xffffff, 0.8);
-    [[300, 150], [1500, 120], [1100, 180]].forEach(([x, y]) => {
-      g.fillCircle(x, y, 50).fillCircle(x + 50, y + 10, 40).fillCircle(x - 50, y + 10, 40);
+    bakeStatic(this, (g) => drawSky(g), -3);
+    this.clouds = new Clouds(this, -2, MenuScene.cloudState);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      MenuScene.cloudState = this.clouds.snapshot();
     });
+    bakeStatic(this, (g) => drawHills(g), -1);
+  }
+
+  update(_time: number, delta: number): void {
+    this.clouds.update(delta, 0);
   }
 
   private change(apply: () => void): void {
@@ -138,8 +150,8 @@ export class MenuScene extends Phaser.Scene {
       const p = session.players[i];
 
       const g = this.add.graphics();
-      g.fillStyle(0xffffff, 0.85).fillRoundedRect(cx - panelW / 2, cy - 190, panelW, 380, 30);
-      g.lineStyle(5, 0x5b4b8a, 1).strokeRoundedRect(cx - panelW / 2, cy - 190, panelW, 380, 30);
+      g.fillStyle(UI.panel, 0.92).fillRoundedRect(cx - panelW / 2, cy - 190, panelW, 380, 30);
+      g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - panelW / 2, cy - 190, panelW, 380, 30);
 
       this.add.text(cx, cy - 150, t('menu.player', { n: i + 1 }), { fontFamily: FONT, fontSize: '44px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
 
@@ -147,7 +159,7 @@ export class MenuScene extends Phaser.Scene {
       const color = RACCOON_PLACEHOLDER_COLORS[p.raccoon];
       const r = this.add.graphics();
       r.fillStyle(color, 1).fillCircle(cx, cy - 40, 62).fillCircle(cx - 42, cy - 90, 24).fillCircle(cx + 42, cy - 90, 24);
-      r.fillStyle(0x4a3d73, 1).fillRect(cx - 52, cy - 60, 104, 26).fillCircle(cx - 22, cy - 47, 6).fillCircle(cx + 22, cy - 47, 6);
+      r.fillStyle(UI.ink, 1).fillRect(cx - 52, cy - 60, 104, 26).fillCircle(cx - 22, cy - 47, 6).fillCircle(cx + 22, cy - 47, 6);
       this.add.text(cx, cy + 42, `${p.raccoon + 1} / ${RACCOON_COUNT}`, { fontFamily: FONT, fontSize: '30px', color: DARK }).setOrigin(0.5);
       const step = (d: number) => this.change(() => {
         p.raccoon = (p.raccoon + d + RACCOON_COUNT) % RACCOON_COUNT;
