@@ -1,0 +1,230 @@
+import {
+  BASKET_MAX_ITEMS,
+  BASKET_SPAWN_INTERVAL,
+  CLEAN_BASKET_CELL,
+  CLOTHES,
+  DIRTY_BASKET_CELL,
+  DRY_CRATE_CELL,
+  FIRST_SPAWN_DELAY,
+  GARDEN_COLS,
+  GARDEN_ROWS,
+  GATE_COL,
+  HELPER_SPEED,
+  POINTS,
+  WASH_TIME,
+  type ClothesType,
+} from '../config';
+import type { Rng } from '../core/rng';
+
+export type ClothesState = 'dirty' | 'wet' | 'dry';
+
+export interface ClothesItem {
+  id: number;
+  type: ClothesType;
+  state: ClothesState;
+}
+
+export interface LineSlot {
+  col: number;
+  row: number;
+  item: ClothesItem | null;
+  /** Seconds of drying left (already divided by tempo). */
+  dryLeft: number;
+  dryTotal: number;
+}
+
+export type Dir = 'up' | 'down' | 'left' | 'right';
+
+/** Something the view may want to celebrate (points popup, sound later). */
+export interface YardEvent {
+  kind: 'take' | 'hang' | 'unhang' | 'deliver';
+  points: number;
+  item: ClothesItem;
+  col: number;
+  row: number;
+}
+
+/** Position in garden cell coordinates (fractions allowed, row < 0 is at the house wall). */
+export interface CellPos {
+  col: number;
+  row: number;
+}
+
+type HelperPhase = 'idle' | 'toDirty' | 'toDoorLoaded' | 'washing' | 'toClean' | 'toDoorEmpty';
+
+const CLOTHES_TYPES = Object.keys(CLOTHES) as ClothesType[];
+const DOOR: CellPos = { col: GATE_COL, row: -0.35 };
+
+/** Spot next to a basket where the helper stands (on the door side of the basket). */
+function besideBasket([col, row]: readonly [number, number]): CellPos {
+  return { col: col + (col < GATE_COL ? 0.45 : -0.45), row };
+}
+
+/**
+ * Game state of one player's yard: baskets, helper, drying line, the player and their score.
+ * Pure logic driven by `update(dt)`, so pausing the scene pauses everything.
+ */
+export class YardModel {
+  readonly dirtyBasket: ClothesItem[] = [];
+  readonly cleanBasket: ClothesItem[] = [];
+  readonly slots: LineSlot[];
+  readonly player: CellPos;
+  carrying: ClothesItem | null = null;
+  score = 0;
+
+  // helper
+  helperPos: CellPos = { ...DOOR };
+  helperPhase: HelperPhase = 'idle';
+  helperItem: ClothesItem | null = null;
+  washLeft = 0;
+  readonly washTotal: number;
+
+  private spawnLeft: number;
+  private nextId = 1;
+  private helperFrom: CellPos = { ...DOOR };
+  private helperTo: CellPos = { ...DOOR };
+  private helperT = 0;
+  private helperDuration = 0;
+
+  constructor(
+    private readonly rng: Rng,
+    private readonly tempo: number,
+    slotCells: { col: number; row: number }[],
+  ) {
+    this.slots = slotCells.map(({ col, row }) => ({ col, row, item: null, dryLeft: 0, dryTotal: 1 }));
+    this.player = { col: GATE_COL, row: GARDEN_ROWS - 1 }; // starts at the gate
+    this.spawnLeft = FIRST_SPAWN_DELAY / tempo;
+    this.washTotal = WASH_TIME / tempo;
+  }
+
+  get helperVisible(): boolean {
+    return this.helperPhase !== 'washing' && this.helperPhase !== 'idle';
+  }
+
+  update(dt: number): void {
+    this.updateSpawn(dt);
+    this.updateHelper(dt);
+    for (const s of this.slots) {
+      if (s.item?.state === 'wet') {
+        s.dryLeft -= dt;
+        if (s.dryLeft <= 0) {
+          s.dryLeft = 0;
+          s.item.state = 'dry';
+        }
+      }
+    }
+  }
+
+  move(dir: Dir): boolean {
+    const dc = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
+    const dr = dir === 'up' ? -1 : dir === 'down' ? 1 : 0;
+    const col = this.player.col + dc;
+    const row = this.player.row + dr;
+    if (col < 0 || col >= GARDEN_COLS || row < 0 || row >= GARDEN_ROWS) return false;
+    this.player.col = col;
+    this.player.row = row;
+    return true;
+  }
+
+  /** The single context action: take / hang / take down / hand in. */
+  action(): YardEvent | null {
+    const { col, row } = this.player;
+    const at = (cell: readonly [number, number]) => cell[0] === col && cell[1] === row;
+    const event = (kind: YardEvent['kind'], item: ClothesItem, points: number): YardEvent => {
+      this.score += points;
+      return { kind, item, points, col, row };
+    };
+
+    if (!this.carrying && at(CLEAN_BASKET_CELL) && this.cleanBasket.length > 0) {
+      this.carrying = this.cleanBasket.shift()!;
+      return event('take', this.carrying, POINTS.takeFromBasket);
+    }
+
+    const slot = this.slots.find((s) => s.col === col && s.row === row);
+    if (slot) {
+      if (this.carrying?.state === 'wet' && !slot.item) {
+        const item = this.carrying;
+        this.carrying = null;
+        slot.item = item;
+        slot.dryTotal = CLOTHES[item.type].dryTime / this.tempo;
+        slot.dryLeft = slot.dryTotal;
+        return event('hang', item, POINTS.hangOnLine);
+      }
+      if (!this.carrying && slot.item?.state === 'dry') {
+        const item = slot.item;
+        slot.item = null;
+        this.carrying = item;
+        return event('unhang', item, POINTS.collectDry);
+      }
+    }
+
+    if (this.carrying?.state === 'dry' && at(DRY_CRATE_CELL)) {
+      const item = this.carrying;
+      this.carrying = null;
+      return event('deliver', item, CLOTHES[item.type].points);
+    }
+    return null;
+  }
+
+  private updateSpawn(dt: number): void {
+    this.spawnLeft -= dt;
+    if (this.spawnLeft > 0) return;
+    if (this.dirtyBasket.length >= BASKET_MAX_ITEMS) {
+      this.spawnLeft = 0; // wait for room, keeping the shared sequence order
+      return;
+    }
+    this.dirtyBasket.push({ id: this.nextId++, type: this.rng.pick(CLOTHES_TYPES), state: 'dirty' });
+    this.spawnLeft += BASKET_SPAWN_INTERVAL / this.tempo;
+  }
+
+  private walk(to: CellPos, phase: HelperPhase): void {
+    this.helperFrom = { ...this.helperPos };
+    this.helperTo = to;
+    this.helperT = 0;
+    const dist = Math.hypot(to.col - this.helperFrom.col, to.row - this.helperFrom.row);
+    this.helperDuration = Math.max(0.05, dist / (HELPER_SPEED * this.tempo));
+    this.helperPhase = phase;
+  }
+
+  private updateHelper(dt: number): void {
+    switch (this.helperPhase) {
+      case 'idle':
+        if (this.dirtyBasket.length > 0) this.walk(besideBasket(DIRTY_BASKET_CELL), 'toDirty');
+        return;
+      case 'washing':
+        this.washLeft -= dt;
+        if (this.washLeft <= 0) {
+          this.helperItem!.state = 'wet';
+          this.walk(besideBasket(CLEAN_BASKET_CELL), 'toClean');
+        }
+        return;
+      default:
+        break;
+    }
+    // walking phases
+    this.helperT = Math.min(1, this.helperT + dt / this.helperDuration);
+    this.helperPos = {
+      col: this.helperFrom.col + (this.helperTo.col - this.helperFrom.col) * this.helperT,
+      row: this.helperFrom.row + (this.helperTo.row - this.helperFrom.row) * this.helperT,
+    };
+    if (this.helperT < 1) return;
+    switch (this.helperPhase) {
+      case 'toDirty':
+        this.helperItem = this.dirtyBasket.shift() ?? null;
+        this.walk({ ...DOOR }, this.helperItem ? 'toDoorLoaded' : 'toDoorEmpty');
+        break;
+      case 'toDoorLoaded':
+        this.helperPhase = 'washing';
+        this.washLeft = this.washTotal;
+        break;
+      case 'toClean':
+        this.cleanBasket.push(this.helperItem!);
+        this.helperItem = null;
+        this.walk({ ...DOOR }, 'toDoorEmpty');
+        break;
+      case 'toDoorEmpty':
+        this.helperPhase = 'idle';
+        break;
+    }
+  }
+}
