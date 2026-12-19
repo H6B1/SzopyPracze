@@ -11,6 +11,7 @@ Rywalizacja na punkty, mecze 2/3/5 min, tempo ×0.5/1/2.5/5 (dzieli czasy akcji)
 ## Stan prac (roadmapa w `docs/ROADMAP.md`)
 Zrobione: etap 1 (szkielet Vite+TS+Phaser 4, deploy workflow na GitHub Pages), 2 (config, i18n en/pl, seedowany RNG),
 3 (menu startowe), 4 (scena: domki, ogrody, płoty, ulica, chmury, wiatr; wiele poprawek wyglądu),
+9 (10 szopów z części `game/raccoons.ts`, imiona `raccoonName()` w i18n, szopy w menu/HUD/wynikach),
 8 (dźwięk: `audio/AudioEngine.ts` singleton `audio` z efektami i pętlami szumu, `audio/Music.ts` muzyka generatywna; kontekst startuje przy pierwszym dotyku/klawiszu; Phaser ma `audio.noAudio`),
 7 (przeszkody: `game/ObstacleScheduler.ts` harmonogram z ziarna, reakcje w `YardModel`, efekty w `effects/ObstacleFx.ts`),
 6 (sterowanie dotykowe per gracz: `game/TouchInput.ts`, wspólna logika powtarzania kroku w `game/PlayerInput.ts`),
@@ -62,8 +63,7 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
 - W headless (render programowy) gra ma bardzo mało fps, a `dt` jest obcinane do 0.1 s → czas gry płynie wolniej. Testy: tempo ×5 przez localStorage `szopy.session`.
 - Phaser 4.3: `renderTexture.draw(graphics)` działa; tekstury z canvasu przez `textures.addCanvas`.
 - Rysowanie scen w kodzie: pomocnicze `poly/box/line/dashedLine` w `scene/shapes.ts`, `shade(kolor, k)` w palette do tonów.
-- Menu ma na razie placeholderowe sylwetki szopów (kolorowe kółka) do etapu 9.
 
 ## Następny krok
-Etap 9: 10 szopów rysowanych proceduralnie (ubranka, czapki, wzorki), wybór w menu zamiast kolorowych kółek, ekran końcowy z szopami, pauza (jest w ustawieniach), wyciszenie (jest).
-Do przedyskutowania z użytkownikiem po testach: miejsce skrzynki, tempo pomocnika, balans punktów i przeszkód, wygląd padów, głośność i charakter muzyki.
+Etap 10: szlify i balans na podstawie testów użytkownika (jeszcze nie grał na prawdziwym ekranie). Potem wersja 1.0.0, a od niej praca na gałęziach + PR.
+Do przedyskutowania: miejsce skrzynki, tempo pomocnika, balans punktów i przeszkód, wygląd padów, muzyka, czy dwóch graczy może mieć tego samego szopa.

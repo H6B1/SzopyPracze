@@ -89,8 +89,11 @@ Wygląd posesji (kolor dachu i ścian, drzewo, kwiaty, krzaki, skrzynka na listy
 szopa (`src/scene/yardStyle.ts`), ale nie jest obowiązkowo z nim powiązany.
 
 ## Postacie
-10 różnych szopów do wyboru na początku (różne ubranka, płeć, dodatki, czapki, wzorki),
-rysowanych proceduralnie z kombinowanych części.
+10 różnych szopów do wyboru na początku, rysowanych w kodzie z części (`src/game/raccoons.ts`):
+kolor futra, strój (koszulka, paski, bluza z kapturem, sukienka w groszki, ogrodniczki), nakrycie głowy
+(czapka z daszkiem, czapka z pomponem, kokarda, kwiatek, słomkowy kapelusz, korona, opaska) i dodatek
+(okulary, szalik, muszka, piegi). Każdy ma imię (słowniki i18n) i kolor (`RACCOON_COLORS`) używany w HUD, podświetleniach i padzie.
+Pomocnik to szary szop w białym fartuchu.
 
 ## Konfiguracja
 Dedykowany plik ze zmiennymi (np. `src/config.ts`): liczba miejsc na drutach, czas pralki, punkty
