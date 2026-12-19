@@ -13,6 +13,7 @@ import { getLanguage, raccoonName, setLanguage, t } from '../i18n';
 import { TEX } from '../game/textures';
 import { saveSession, session } from '../core/session';
 import { createButton } from '../ui/Button';
+import { ICON } from '../ui/icons';
 import { UI, UI_FONT } from '../ui/theme';
 import { Clouds, type CloudState } from '../effects/Clouds';
 import { bakeStatic } from '../scene/bake';
@@ -172,8 +173,8 @@ export class MenuScene extends Phaser.Scene {
       const step = (d: number) => this.change(() => {
         p.raccoon = (p.raccoon + d + RACCOON_COUNT) % RACCOON_COUNT;
       });
-      createButton(this, { x: cx - 190, y: cy - 40, width: 90, height: 90, label: '◀', onClick: () => step(-1) });
-      createButton(this, { x: cx + 190, y: cy - 40, width: 90, height: 90, label: '▶', onClick: () => step(1) });
+      createButton(this, { x: cx - 190, y: cy - 40, width: 90, height: 90, label: '', icon: ICON.chevronLeft, onClick: () => step(-1) });
+      createButton(this, { x: cx + 190, y: cy - 40, width: 90, height: 90, label: '', icon: ICON.chevronRight, onClick: () => step(1) });
 
       // Controls toggle
       (['keyboard', 'touch'] as const).forEach((scheme, k) => {

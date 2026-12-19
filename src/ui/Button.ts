@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { audio } from '../audio/AudioEngine';
+import { addIcon } from './icons';
 import { UI, UI_FONT } from './theme';
 
 export interface ButtonOptions {
@@ -8,6 +9,8 @@ export interface ButtonOptions {
   width: number;
   height: number;
   label: string;
+  /** Icon texture (see ui/icons) shown instead of the label. */
+  icon?: string;
   onClick: () => void;
   selected?: boolean;
   fontSize?: number;
@@ -42,9 +45,10 @@ export function createButton(scene: Phaser.Scene, o: ButtonOptions): void {
     );
   };
   draw(false);
-  const text = scene.add
-    .text(o.x, o.y, o.label, { fontFamily: UI_FONT, fontSize: `${o.fontSize ?? 40}px`, color: TEXT, fontStyle: 'bold' })
-    .setOrigin(0.5);
+  // content moves down with the button when pressed
+  const text: Phaser.GameObjects.Image | Phaser.GameObjects.Text = o.icon
+    ? addIcon(scene, o.x, o.y, o.icon)
+    : scene.add.text(o.x, o.y, o.label, { fontFamily: UI_FONT, fontSize: `${o.fontSize ?? 40}px`, color: TEXT, fontStyle: 'bold' }).setOrigin(0.5);
   const zone = scene.add.zone(o.x, o.y, o.width, o.height).setInteractive({ useHandCursor: true });
   zone.on('pointerdown', () => {
     draw(true);
