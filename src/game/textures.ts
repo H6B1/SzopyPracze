@@ -15,6 +15,12 @@ export const TEX = {
   padArrow: 'pad-arrow',
   padAction: 'pad-action',
   padRing: 'pad-ring',
+  car: 'car',
+  ball: 'ball',
+  birdUp: 'bird-up',
+  birdDown: 'bird-down',
+  puddle: 'puddle',
+  drop: 'drop',
 } as const;
 
 /** Tint applied to clean clothes while they are wet. */
@@ -173,6 +179,37 @@ function drawPadRing(g: G, size: number): void {
   g.lineStyle(10, 0xffffff, 1).strokeCircle(size / 2, size / 2, size / 2 - 7);
 }
 
+// ---- obstacles ----
+
+function drawCar(g: G): void {
+  // cartoon car driving to the right: body, cabin, windows, wheels
+  fillOutlined(g, [[8, 70], [8, 46], [30, 40], [62, 14], [140, 14], [170, 40], [210, 46], [214, 70]], PAL.mustard);
+  g.fillStyle(shade(PAL.mustard, 0.8), 1).fillRect(10, 58, 202, 10);
+  fillOutlined(g, [[70, 22], [102, 22], [102, 40], [52, 40]], PAL.glass, 2);
+  fillOutlined(g, [[110, 22], [136, 22], [158, 40], [110, 40]], PAL.glass, 2);
+  g.fillStyle(0xfff3b0, 1).fillCircle(206, 52, 6); // headlight
+  for (const x of [52, 170]) {
+    g.fillStyle(INK, 1).fillCircle(x, 72, 18);
+    g.fillStyle(0xd9d9d9, 1).fillCircle(x, 72, 8);
+  }
+}
+
+function drawBall(g: G): void {
+  g.fillStyle(0xffffff, 1).fillCircle(20, 20, 17);
+  g.fillStyle(PAL.coral, 1).slice(20, 20, 17, -0.6, 0.9, false).fillPath();
+  g.fillStyle(PAL.teal, 1).slice(20, 20, 17, 2.4, 3.9, false).fillPath();
+  g.lineStyle(3, INK, 1).strokeCircle(20, 20, 17);
+}
+
+function drawBird(g: G, wingsUp: boolean): void {
+  // small dark bird flying to the right
+  const wing = wingsUp ? [[22, 22], [8, 2], [34, 18]] : [[22, 24], [10, 42], [34, 26]];
+  fillOutlined(g, [[6, 26], [22, 18], [44, 18], [56, 24], [44, 32], [20, 32]], 0x4a4f5c, 2);
+  fillOutlined(g, wing, 0x353946, 2);
+  fillOutlined(g, [[54, 22], [62, 25], [54, 27]], PAL.mustard, 1); // beak
+  g.fillStyle(0xffffff, 1).fillCircle(48, 22, 2.5);
+}
+
 export function createGameTextures(scene: Phaser.Scene): void {
   for (const type of Object.keys(CLOTHES_DRAW) as ClothesType[]) {
     const { w, h, draw } = CLOTHES_DRAW[type];
@@ -187,5 +224,14 @@ export function createGameTextures(scene: Phaser.Scene): void {
   bake(scene, TEX.padArrow, TOUCH_BUTTON_SIZE, TOUCH_BUTTON_SIZE, (g) => drawPadArrow(g, TOUCH_BUTTON_SIZE));
   bake(scene, TEX.padAction, TOUCH_ACTION_SIZE, TOUCH_ACTION_SIZE, (g) => drawPadAction(g, TOUCH_ACTION_SIZE));
   bake(scene, TEX.padRing, TOUCH_ACTION_SIZE + 20, TOUCH_ACTION_SIZE + 20, (g) => drawPadRing(g, TOUCH_ACTION_SIZE + 20));
+  bake(scene, TEX.car, 222, 92, drawCar);
+  bake(scene, TEX.ball, 40, 40, drawBall);
+  bake(scene, TEX.birdUp, 64, 46, (g) => drawBird(g, true));
+  bake(scene, TEX.birdDown, 64, 46, (g) => drawBird(g, false));
+  bake(scene, TEX.puddle, 200, 40, (g) => {
+    g.fillStyle(0x6f9fc0, 0.85).fillEllipse(100, 20, 196, 34);
+    g.fillStyle(0xbfe0f0, 0.7).fillEllipse(80, 15, 90, 10);
+  });
+  bake(scene, TEX.drop, 16, 16, (g) => g.fillStyle(0xffffff, 1).fillCircle(8, 8, 7));
   bake(scene, TEX.shadow, 60, 18, (g) => g.fillStyle(INK, 0.28).fillEllipse(30, 9, 58, 16));
 }
