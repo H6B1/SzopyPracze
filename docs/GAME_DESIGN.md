@@ -43,7 +43,8 @@ Kolejność ubrań generowana z jednego ziarna (seed) – każdy gracz dostaje t
 
 ## Czas i tempo (wybór przy starcie)
 - **Długość rozgrywki:** 2 / 3 / 5 minut.
-- **Tempo:** mnożnik, przez który **dzielimy czasy akcji** (pranie, schnięcie, odstępy zdarzeń): 0.5, 1, 2.5, 5.
+- **Trudność:** Łatwy / Normalny / Trudny / Ekspert. Pod spodem to tempo, mnożnik, przez który **dzielimy czasy akcji**
+  (pranie, schnięcie, odstępy zdarzeń): 0.5, 1, 2.5, 5 (`TEMPO_OPTIONS`).
   (Wartości są konfigurowalne; niższe tempo = wolniejsza gra dla młodszych graczy.)
 
 ## Dźwięk
