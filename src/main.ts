@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from './config';
+import { audio } from './audio/AudioEngine';
+import { Music } from './audio/Music';
 import { session } from './core/session';
 import { BootScene } from './scenes/BootScene';
 import { MenuScene } from './scenes/MenuScene';
@@ -19,5 +21,8 @@ new Phaser.Game({
   },
   fps: { target: session.fps }, // 30 by default, changeable in the settings overlay
   input: { activePointers: 6 }, // multi-touch for up to 3 players
+  audio: { noAudio: true }, // all sound goes through our own Web Audio engine (src/audio)
   scene: [BootScene, MenuScene, GameScene, ResultsScene, SettingsScene],
 });
+
+audio.init(session.musicOn, session.soundsOn, new Music());
