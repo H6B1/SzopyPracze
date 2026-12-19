@@ -15,6 +15,7 @@ import { saveSession, session } from '../core/session';
 import { createButton } from '../ui/Button';
 import { ICON } from '../ui/icons';
 import { createKeyHint } from '../ui/keyHint';
+import { createStepSlider } from '../ui/StepSlider';
 import { UI, UI_FONT } from '../ui/theme';
 import { Clouds, type CloudState } from '../effects/Clouds';
 import { bakeStatic } from '../scene/bake';
@@ -55,16 +56,19 @@ export class MenuScene extends Phaser.Scene {
         session.durationMin = n;
       },
     );
-    this.drawOptionRow(
-      t('menu.difficulty'),
-      385,
-      [...TEMPO_OPTIONS],
-      (n) => t(`difficulty.${(TEMPO_OPTIONS as readonly number[]).indexOf(n)}` as TranslationKey),
-      () => session.tempo,
-      (n) => {
-        session.tempo = n;
+    // difficulty: a slider over the tempo options (no scene restart, the slider redraws itself)
+    this.add.text(260, 385, t('menu.difficulty'), { fontFamily: FONT, fontSize: '48px', color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
+    createStepSlider(this, {
+      x: 690,
+      y: 385,
+      width: 480,
+      labels: TEMPO_OPTIONS.map((_, i) => t(`difficulty.${i}` as TranslationKey)),
+      index: Math.max(0, (TEMPO_OPTIONS as readonly number[]).indexOf(session.tempo)),
+      onChange: (i) => {
+        session.tempo = TEMPO_OPTIONS[i];
+        saveSession();
       },
-    );
+    });
 
     this.drawPlayerPanels();
     addSettingsButton(this);
