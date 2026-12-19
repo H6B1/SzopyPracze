@@ -7,7 +7,7 @@ import { TEX, WET_TINT } from './textures';
 import type { CellPos, ClothesItem, YardEvent, YardModel } from './YardModel';
 
 const BASKET_SHOWN_ITEMS = 3;
-const CARRY_OFFSET_Y = -104; // carried item above the raccoon's head
+const CARRY_OFFSET_Y = -122; // carried item above the raccoon's head (and hat)
 
 /** Depth for things standing on the ground: lower on screen = closer = drawn on top. */
 const groundDepth = (y: number) => y;
@@ -64,7 +64,7 @@ export class YardView {
     this.washIcon = scene.add.image(0, 0, TEX.clothes('shirt')).setScale(0.55).setVisible(false).setDepth(901);
 
     // helper
-    this.helperItem = scene.add.image(0, -40, TEX.clothes('shirt')).setScale(0.6).setVisible(false);
+    this.helperItem = scene.add.image(0, -44, TEX.clothes('shirt')).setScale(0.6).setVisible(false);
     this.helper = scene.add.container(0, 0, [
       scene.add.image(0, 0, TEX.shadow).setScale(0.7),
       scene.add.image(0, 2, TEX.helper).setOrigin(0.5, 0.95),

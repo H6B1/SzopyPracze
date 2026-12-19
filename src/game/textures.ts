@@ -1,12 +1,17 @@
 import Phaser from 'phaser';
-import { RACCOON_COLORS, TOUCH_ACTION_SIZE, TOUCH_BUTTON_SIZE, type ClothesType } from '../config';
+import { TOUCH_ACTION_SIZE, TOUCH_BUTTON_SIZE, type ClothesType } from '../config';
 import { PAL, shade } from '../scene/palette';
+import { drawRaccoon, HELPER_SPEC, RACCOON_H, RACCOON_W, RACCOONS } from './raccoons';
+
+const BIG_SCALE = 1.35;
+const HELPER_SCALE = 0.72;
 
 type G = Phaser.GameObjects.Graphics;
 
 export const TEX = {
   clothes: (type: ClothesType, dirty = false) => `clothes-${type}${dirty ? '-dirty' : ''}`,
   raccoon: (index: number) => `raccoon-${index}`,
+  raccoonBig: (index: number) => `raccoon-big-${index}`, // menu
   helper: 'helper',
   basketDirty: 'basket-dirty',
   basketClean: 'basket-clean',
@@ -87,39 +92,6 @@ const CLOTHES_DRAW: Record<ClothesType, { w: number; h: number; draw: (g: G, c: 
   shirt: { w: 64, h: 62, draw: drawShirt },
   pants: { w: 54, h: 72, draw: drawPants },
 };
-
-// ---- characters (feet at the bottom center) ----
-
-function drawRaccoon(g: G, body: number, scale: number, apron: boolean): void {
-  const s = (v: number) => v * scale;
-  const cx = s(40);
-  // striped tail behind the body
-  g.fillStyle(shade(body, 0.75), 1).fillEllipse(s(66), s(72), s(22), s(40));
-  g.lineStyle(3, INK, 1).strokeEllipse(s(66), s(72), s(22), s(40));
-  g.fillStyle(INK, 1).fillRect(s(56), s(62), s(20), s(5)).fillRect(s(56), s(76), s(20), s(5));
-  // body
-  g.fillStyle(body, 1).fillEllipse(cx, s(78), s(46), s(44));
-  g.lineStyle(3, INK, 1).strokeEllipse(cx, s(78), s(46), s(44));
-  g.fillStyle(shade(body, 1.2), 1).fillEllipse(cx, s(82), s(26), s(26)); // belly
-  if (apron) {
-    g.fillStyle(0xffffff, 1).fillRect(cx - s(13), s(70), s(26), s(26));
-    g.lineStyle(2, INK, 1).strokeRect(cx - s(13), s(70), s(26), s(26));
-  }
-  // ears
-  for (const ex of [-17, 17]) {
-    g.fillStyle(body, 1).fillCircle(cx + s(ex), s(20), s(10));
-    g.lineStyle(3, INK, 1).strokeCircle(cx + s(ex), s(20), s(10));
-    g.fillStyle(INK, 1).fillCircle(cx + s(ex), s(20), s(4));
-  }
-  // head with the mask
-  g.fillStyle(body, 1).fillCircle(cx, s(40), s(24));
-  g.lineStyle(3, INK, 1).strokeCircle(cx, s(40), s(24));
-  g.fillStyle(INK, 1).fillEllipse(cx, s(38), s(42), s(14));
-  g.fillStyle(0xffffff, 1).fillCircle(cx - s(9), s(37), s(4)).fillCircle(cx + s(9), s(37), s(4));
-  g.fillStyle(INK, 1).fillCircle(cx, s(50), s(4)); // nose
-  // feet
-  g.fillStyle(shade(body, 0.6), 1).fillEllipse(cx - s(12), s(99), s(16), s(8)).fillEllipse(cx + s(12), s(99), s(16), s(8));
-}
 
 // ---- stations ----
 
@@ -216,8 +188,11 @@ export function createGameTextures(scene: Phaser.Scene): void {
     bake(scene, TEX.clothes(type), w, h, (g) => draw(g, CLOTHES_COLORS[type], false));
     bake(scene, TEX.clothes(type, true), w, h, (g) => draw(g, shade(CLOTHES_COLORS[type], 0.8), true));
   }
-  RACCOON_COLORS.forEach((color, i) => bake(scene, TEX.raccoon(i), 90, 106, (g) => drawRaccoon(g, color, 1, false)));
-  bake(scene, TEX.helper, 66, 78, (g) => drawRaccoon(g, 0xa8a8a8, 0.72, true));
+  RACCOONS.forEach((spec, i) => {
+    bake(scene, TEX.raccoon(i), RACCOON_W, RACCOON_H, (g) => drawRaccoon(g, spec, 1));
+    bake(scene, TEX.raccoonBig(i), RACCOON_W * BIG_SCALE, RACCOON_H * BIG_SCALE, (g) => drawRaccoon(g, spec, BIG_SCALE));
+  });
+  bake(scene, TEX.helper, RACCOON_W * HELPER_SCALE, RACCOON_H * HELPER_SCALE, (g) => drawRaccoon(g, HELPER_SPEC, HELPER_SCALE));
   bake(scene, TEX.basketDirty, 110, 80, (g) => drawBasket(g, 0xa07850));
   bake(scene, TEX.basketClean, 110, 80, (g) => drawBasket(g, 0xe8cf8a));
   bake(scene, TEX.crate, 116, 80, drawCrate);
