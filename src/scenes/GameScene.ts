@@ -130,6 +130,7 @@ export class GameScene extends Phaser.Scene {
 
     const dt = Math.min(delta, 100) / 1000;
     for (const e of this.obstacles.update(dt)) this.handleObstacle(e);
+    this.traffic.paused = this.obstacleFx.roadBlocked;
     for (const car of this.traffic.update(dt)) this.obstacleFx.addCar(car);
     this.obstacleFx.update(dt);
     for (const { model, view, input } of this.players) {
@@ -168,7 +169,7 @@ export class GameScene extends Phaser.Scene {
       const key = obstacle.type === 'wind' && obstacle.strength === 'light' ? 'obstacle.windLight' : WARNING_KEYS[obstacle.type];
       this.showToast(t(key));
       audio.play(obstacle.type === 'rain' ? 'thunder' : 'warning');
-      this.obstacleFx.warn(obstacle);
+      this.obstacleFx.warn(obstacle, this.obstacleTargets);
       return;
     }
     const targets = this.obstacleTargets.map((i) => this.players[i].model);

@@ -54,7 +54,7 @@ export const en = {
   'clothes.socks': 'Socks',
   'clothes.shirt': 'Shirt',
   'clothes.pants': 'Pants',
-  'obstacle.ball': 'Watch out for the ball!',
+  'obstacle.ball': 'School bus! Watch out for the ball!',
   'obstacle.bird': 'Bird above!',
   'obstacle.windLight': 'A light breeze is coming!',
   'obstacle.windStrong': 'Strong wind!',

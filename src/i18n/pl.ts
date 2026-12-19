@@ -56,7 +56,7 @@ export const pl: Record<TranslationKey, string> = {
   'clothes.socks': 'Skarpetki',
   'clothes.shirt': 'Koszulka',
   'clothes.pants': 'Spodnie',
-  'obstacle.ball': 'Uwaga na piłkę!',
+  'obstacle.ball': 'Szkolny autobus! Uwaga na piłkę!',
   'obstacle.bird': 'Ptak nad głową!',
   'obstacle.windLight': 'Nadciąga lekki wiaterek!',
   'obstacle.windStrong': 'Silny wiatr!',
