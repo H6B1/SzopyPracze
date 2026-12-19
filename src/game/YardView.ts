@@ -1,0 +1,227 @@
+import Phaser from 'phaser';
+import { CLEAN_BASKET_CELL, DIRTY_BASKET_CELL, DRY_CRATE_CELL, MOVE_TIME, RACCOON_PLACEHOLDER_COLORS } from '../config';
+import type { YardAnchors } from '../scene/drawYard';
+import { PAL } from '../scene/palette';
+import { UI, UI_FONT } from '../ui/theme';
+import { TEX, WET_TINT } from './textures';
+import type { CellPos, ClothesItem, YardEvent, YardModel } from './YardModel';
+
+const BASKET_SHOWN_ITEMS = 3;
+const CARRY_OFFSET_Y = -104; // carried item above the raccoon's head
+
+/** Depth for things standing on the ground: lower on screen = closer = drawn on top. */
+const groundDepth = (y: number) => y;
+
+function setClothes(img: Phaser.GameObjects.Image, item: ClothesItem | null): void {
+  img.setVisible(!!item);
+  if (!item) return;
+  img.setTexture(TEX.clothes(item.type, item.state === 'dirty'));
+  if (item.state === 'wet') img.setTint(WET_TINT);
+  else img.clearTint();
+}
+
+/** Draws one yard's dynamic objects from its YardModel every frame. */
+export class YardView {
+  private readonly player: Phaser.GameObjects.Container;
+  private readonly carried: Phaser.GameObjects.Image;
+  private readonly helper: Phaser.GameObjects.Container;
+  private readonly helperItem: Phaser.GameObjects.Image;
+  private readonly dirtyItems: Phaser.GameObjects.Image[];
+  private readonly cleanItems: Phaser.GameObjects.Image[];
+  private readonly dirtyCount: Phaser.GameObjects.Text;
+  private readonly cleanCount: Phaser.GameObjects.Text;
+  private readonly slotItems: Phaser.GameObjects.Image[];
+  private readonly ground: Phaser.GameObjects.Graphics; // cell highlights on the lawn
+  private readonly top: Phaser.GameObjects.Graphics; // drying bars and the washing bubble, above everything
+  private readonly washIcon: Phaser.GameObjects.Image;
+  private readonly color: number;
+  private lastCell = { col: -1, row: -1 };
+  private time = 0;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly model: YardModel,
+    private readonly yard: YardAnchors,
+    raccoon: number,
+  ) {
+    this.color = RACCOON_PLACEHOLDER_COLORS[raccoon];
+    this.ground = scene.add.graphics().setDepth(0);
+    this.top = scene.add.graphics().setDepth(900);
+
+    // stations
+    [this.dirtyItems, this.dirtyCount] = this.addBasket(DIRTY_BASKET_CELL, TEX.basketDirty);
+    [this.cleanItems, this.cleanCount] = this.addBasket(CLEAN_BASKET_CELL, TEX.basketClean);
+    const crateAt = this.cell(DRY_CRATE_CELL[0], DRY_CRATE_CELL[1]);
+    scene.add.image(crateAt.x, crateAt.y + 14, TEX.crate).setOrigin(0.45, 0.92).setDepth(groundDepth(crateAt.y));
+
+    // clothes on the line hang from the pegs (above the ground objects of that row)
+    this.slotItems = yard.lineSlots.map((s) =>
+      scene.add.image(s.pegX, s.pegY + 6, TEX.clothes('shirt')).setOrigin(0.5, 0).setVisible(false).setDepth(groundDepth(s.pegY + 140)),
+    );
+
+    // washing bubble icon next to the door
+    this.washIcon = scene.add.image(0, 0, TEX.clothes('shirt')).setScale(0.55).setVisible(false).setDepth(901);
+
+    // helper
+    this.helperItem = scene.add.image(0, -40, TEX.clothes('shirt')).setScale(0.6).setVisible(false);
+    this.helper = scene.add.container(0, 0, [
+      scene.add.image(0, 0, TEX.shadow).setScale(0.7),
+      scene.add.image(0, 2, TEX.helper).setOrigin(0.5, 0.95),
+      this.helperItem,
+    ]);
+
+    // player
+    this.carried = scene.add.image(0, CARRY_OFFSET_Y, TEX.clothes('shirt')).setOrigin(0.5, 1).setVisible(false);
+    this.player = scene.add.container(0, 0, [
+      scene.add.image(0, 0, TEX.shadow),
+      scene.add.image(0, 4, TEX.raccoon(raccoon)).setOrigin(0.5, 0.95),
+      this.carried,
+    ]);
+    const start = this.cell(model.player.col, model.player.row);
+    this.player.setPosition(start.x, start.y);
+    this.lastCell = { ...model.player };
+  }
+
+  /** Screen point of a (possibly fractional) cell position. */
+  private cell(col: number, row: number): { x: number; y: number } {
+    return this.yard.grid.cellCenter(col, row);
+  }
+
+  private addBasket(
+    [col, row]: readonly [number, number],
+    texture: string,
+  ): [Phaser.GameObjects.Image[], Phaser.GameObjects.Text] {
+    const at = this.cell(col, row);
+    const baseY = at.y + 10;
+    this.scene.add.image(at.x, baseY, texture).setOrigin(0.5, 0.92).setDepth(groundDepth(baseY));
+    const rimY = baseY - 48;
+    const items = [-26, 0, 24].slice(0, BASKET_SHOWN_ITEMS).map((dx, i) =>
+      this.scene.add
+        .image(at.x + dx, rimY + 22 - i * 3, TEX.clothes('shirt'))
+        .setOrigin(0.5, 1)
+        .setScale(0.8)
+        .setAngle(dx * 0.4)
+        .setVisible(false)
+        .setDepth(groundDepth(baseY) - 0.5),
+    );
+    const count = this.scene.add
+      .text(at.x + 48, rimY - 20, '', { fontFamily: UI_FONT, fontSize: '28px', color: '#ffffff', fontStyle: 'bold', stroke: UI.inkCss, strokeThickness: 6 })
+      .setOrigin(0.5)
+      .setDepth(groundDepth(baseY) + 0.5);
+    return [items, count];
+  }
+
+  update(dt: number): void {
+    this.time += dt;
+    const m = this.model;
+
+    // player: animate a step whenever the model cell changes
+    if (m.player.col !== this.lastCell.col || m.player.row !== this.lastCell.row) {
+      this.lastCell = { ...m.player };
+      const to = this.cell(m.player.col, m.player.row);
+      this.scene.tweens.killTweensOf(this.player);
+      this.scene.tweens.add({ targets: this.player, x: to.x, y: to.y, duration: MOVE_TIME * 1000, ease: 'Sine.easeOut' });
+    }
+    this.player.setDepth(groundDepth(this.player.y) + 0.2);
+    setClothes(this.carried, m.carrying);
+
+    // helper
+    this.helper.setVisible(m.helperVisible);
+    const hp = this.cell(m.helperPos.col, m.helperPos.row);
+    this.helper.setPosition(hp.x, hp.y).setDepth(groundDepth(hp.y) + 0.1);
+    setClothes(this.helperItem, m.helperItem);
+
+    // baskets
+    this.syncBasket(this.dirtyItems, this.dirtyCount, m.dirtyBasket);
+    this.syncBasket(this.cleanItems, this.cleanCount, m.cleanBasket);
+
+    // line
+    m.slots.forEach((s, i) => {
+      const img = this.slotItems[i];
+      setClothes(img, s.item);
+      // dry clothes sway a little to say "take me"
+      img.setAngle(s.item?.state === 'dry' ? Math.sin(this.time * 6) * 6 : 0);
+    });
+
+    this.drawOverlay();
+  }
+
+  private syncBasket(images: Phaser.GameObjects.Image[], count: Phaser.GameObjects.Text, items: ClothesItem[]): void {
+    images.forEach((img, i) => setClothes(img, items[i] ?? null));
+    count.setText(items.length > 1 ? `×${items.length}` : '');
+  }
+
+  /** Cell highlights (where the player stands and where to go next), drying bars and the washing bubble. */
+  private drawOverlay(): void {
+    const g = this.ground.clear();
+    const top = this.top.clear();
+    const m = this.model;
+    const grid = this.yard.grid;
+    const outlineCell = (c: CellPos, color: number, alpha: number, width: number) => {
+      const pts = grid.cellCorners(c.col, c.row).map((p) => new Phaser.Math.Vector2(p.x, p.y));
+      g.lineStyle(width, color, alpha).strokePoints(pts, true);
+    };
+
+    // targets: the next useful station pulses
+    const pulse = 0.45 + 0.35 * Math.sin(this.time * 5);
+    for (const target of this.targets()) outlineCell(target, PAL.mustard, pulse, 5);
+    outlineCell(m.player, this.color, 0.9, 4);
+
+    // drying progress under each wet item
+    m.slots.forEach((s, i) => {
+      if (s.item?.state !== 'wet') return;
+      const peg = this.yard.lineSlots[i];
+      const w = 56;
+      const x = peg.pegX - w / 2;
+      const y = peg.pegY - 26;
+      const k = 1 - s.dryLeft / s.dryTotal;
+      top.fillStyle(UI.ink, 0.6).fillRoundedRect(x - 3, y - 3, w + 6, 14, 6);
+      top.fillStyle(0xffffff, 1).fillRoundedRect(x, y, w, 8, 4);
+      top.fillStyle(PAL.teal, 1).fillRoundedRect(x, y, Math.max(8, w * k), 8, 4);
+    });
+
+    // washing: bubble with a progress ring next to the door
+    const washing = m.helperPhase === 'washing' && m.helperItem;
+    this.washIcon.setVisible(!!washing);
+    if (washing) {
+      const door = this.yard.door;
+      const cx = door.x + door.w + 34;
+      const cy = door.y + 4;
+      top.fillStyle(0xffffff, 0.95).fillCircle(cx, cy, 34);
+      top.lineStyle(4, UI.ink, 1).strokeCircle(cx, cy, 34);
+      const k = 1 - m.washLeft / m.washTotal;
+      top.lineStyle(7, PAL.teal, 1).beginPath().arc(cx, cy, 27, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2).strokePath();
+      this.washIcon.setPosition(cx, cy).setTexture(TEX.clothes(m.helperItem!.type, true));
+    }
+  }
+
+  /** Cells where the player's action would do something useful right now. */
+  private targets(): CellPos[] {
+    const m = this.model;
+    const cellOf = ([col, row]: readonly [number, number]) => ({ col, row });
+    if (m.carrying?.state === 'wet') return m.slots.filter((s) => !s.item);
+    if (m.carrying?.state === 'dry') return [cellOf(DRY_CRATE_CELL)];
+    const out: CellPos[] = m.slots.filter((s) => s.item?.state === 'dry');
+    if (m.cleanBasket.length > 0) out.push(cellOf(CLEAN_BASKET_CELL));
+    return out;
+  }
+
+  /** Floating "+N" where something happened. */
+  showEvent(e: YardEvent): void {
+    if (e.points <= 0) return;
+    const at = this.cell(e.col, e.row);
+    const big = e.kind === 'deliver';
+    const text = this.scene.add
+      .text(at.x, at.y - 120, `+${e.points}`, {
+        fontFamily: UI_FONT,
+        fontSize: big ? '56px' : '36px',
+        color: big ? '#ffe08a' : '#ffffff',
+        fontStyle: 'bold',
+        stroke: UI.inkCss,
+        strokeThickness: 8,
+      })
+      .setOrigin(0.5)
+      .setDepth(1200);
+    this.scene.tweens.add({ targets: text, y: text.y - 70, alpha: 0, duration: 1100, ease: 'Cubic.easeOut', onComplete: () => text.destroy() });
+  }
+}
