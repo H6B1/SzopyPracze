@@ -68,9 +68,9 @@ export class MenuScene extends Phaser.Scene {
 
     createButton(this, {
       x: GAME_WIDTH / 2,
-      y: GAME_HEIGHT - 80,
+      y: GAME_HEIGHT - 85,
       width: 520,
-      height: 110,
+      height: 100,
       label: t('menu.start'),
       fontSize: 64,
       fill: UI.accent,
@@ -147,34 +147,35 @@ export class MenuScene extends Phaser.Scene {
     const gap = 40;
     const total = session.playerCount * panelW + (session.playerCount - 1) * gap;
     const startX = (GAME_WIDTH - total) / 2 + panelW / 2;
-    const cy = 740;
+    const top = 465;
+    const panelH = 440;
 
     for (let i = 0; i < session.playerCount; i++) {
       const cx = startX + i * (panelW + gap);
       const p = session.players[i];
 
       const g = this.add.graphics();
-      g.fillStyle(UI.panel, 0.92).fillRoundedRect(cx - panelW / 2, cy - 190, panelW, 380, 30);
-      g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - panelW / 2, cy - 190, panelW, 380, 30);
+      g.fillStyle(UI.panel, 0.92).fillRoundedRect(cx - panelW / 2, top, panelW, panelH, 30);
+      g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - panelW / 2, top, panelW, panelH, 30);
 
-      this.add.text(cx, cy - 150, t('menu.player', { n: i + 1 }), { fontFamily: FONT, fontSize: '44px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
+      this.add.text(cx, top + 45, t('menu.player', { n: i + 1 }), { fontFamily: FONT, fontSize: '44px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
 
       // raccoon chooser: the raccoon on a soft spot in its color, with its name
-      g.fillStyle(RACCOON_COLORS[p.raccoon], 0.45).fillEllipse(cx, cy + 12, 170, 30);
-      this.add.image(cx, cy + 20, TEX.raccoonBig(p.raccoon)).setOrigin(0.5, 1);
-      this.add.text(cx, cy + 46, raccoonName(p.raccoon), { fontFamily: FONT, fontSize: '32px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
+      g.fillStyle(RACCOON_COLORS[p.raccoon], 0.45).fillEllipse(cx, top + 202, 170, 30);
+      this.add.image(cx, top + 210, TEX.raccoonBig(p.raccoon)).setOrigin(0.5, 1);
+      this.add.text(cx, top + 240, raccoonName(p.raccoon), { fontFamily: FONT, fontSize: '32px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
       const step = (d: number) => this.change(() => {
         p.raccoon = (p.raccoon + d + RACCOON_COUNT) % RACCOON_COUNT;
       });
-      createButton(this, { x: cx - 190, y: cy - 40, width: 90, height: 90, label: '', icon: ICON.chevronLeft, onClick: () => step(-1) });
-      createButton(this, { x: cx + 190, y: cy - 40, width: 90, height: 90, label: '', icon: ICON.chevronRight, onClick: () => step(1) });
+      createButton(this, { x: cx - 190, y: top + 135, width: 90, height: 90, label: '', icon: ICON.chevronLeft, onClick: () => step(-1) });
+      createButton(this, { x: cx + 190, y: top + 135, width: 90, height: 90, label: '', icon: ICON.chevronRight, onClick: () => step(1) });
 
       // Controls toggle
       (['keyboard', 'touch'] as const).forEach((scheme, k) => {
         createButton(this, {
-          x: cx - 125 + k * 250,
-          y: cy + 110,
-          width: 230,
+          x: cx - 120 + k * 240,
+          y: top + 312,
+          width: 220,
           height: 76,
           label: t(scheme === 'keyboard' ? 'menu.keyboard' : 'menu.touch'),
           fontSize: 32,
@@ -184,7 +185,7 @@ export class MenuScene extends Phaser.Scene {
           }),
         });
       });
-      if (p.controls === 'keyboard') createKeyHint(this, cx, cy + 168, i, 0.75);
+      if (p.controls === 'keyboard') createKeyHint(this, cx, top + 395, i, 0.75);
     }
   }
 }
