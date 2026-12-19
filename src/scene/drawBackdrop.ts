@@ -69,6 +69,46 @@ export function drawClouds(g: G): void {
   ]);
 }
 
+/** A puff is a circle given relative to the cloud center, in units of the cloud scale. */
+type Puff = [dx: number, dy: number, r: number];
+
+const PUFFY_SHADOW = 0xc2dcd8;
+const PUFFY_MID = 0xeef8f5;
+
+/**
+ * Fluffy cloud: every puff is drawn as three stacked circles (shadow, mid-tone, white highlight),
+ * so the lower right of each puff is shaded and the cloud looks soft and round.
+ */
+function puffyCloud(g: G, cx: number, cy: number, scale: number, puffs: Puff[]): void {
+  // flat soft base shadow under the cloud
+  const bottom = Math.max(...puffs.map(([, dy, r]) => dy + r));
+  const widthL = Math.min(...puffs.map(([dx, , r]) => dx - r));
+  const widthR = Math.max(...puffs.map(([dx, , r]) => dx + r));
+  g.fillStyle(PUFFY_SHADOW, 0.55).fillEllipse(cx + ((widthL + widthR) / 2) * scale, cy + (bottom - 4) * scale, (widthR - widthL) * scale * 0.95, 20 * scale);
+  for (const [dx, dy, r] of puffs) {
+    g.fillStyle(PUFFY_SHADOW, 1).fillCircle(cx + dx * scale, cy + dy * scale, r * scale);
+  }
+  for (const [dx, dy, r] of puffs) {
+    g.fillStyle(PUFFY_MID, 1).fillCircle(cx + (dx - r * 0.06) * scale, cy + (dy - r * 0.1) * scale, r * 0.93 * scale);
+  }
+  for (const [dx, dy, r] of puffs) {
+    g.fillStyle(PAL.cloud, 1).fillCircle(cx + (dx - r * 0.14) * scale, cy + (dy - r * 0.24) * scale, r * 0.72 * scale);
+  }
+}
+
+export function drawPuffyClouds(g: G): void {
+  const wide: Puff[] = [[-70, 8, 30], [-30, -6, 40], [20, -12, 46], [66, -2, 36], [100, 12, 26], [10, 14, 34]];
+  const small: Puff[] = [[-34, 6, 22], [0, -8, 30], [34, 2, 24], [6, 10, 22]];
+  const tall: Puff[] = [[-40, 12, 28], [-8, -14, 38], [30, -4, 34], [58, 14, 24], [8, 12, 32]];
+  puffyCloud(g, 700, 75, 1.0, wide);
+  puffyCloud(g, 1400, 58, 0.8, tall);
+  puffyCloud(g, 1810, 120, 0.9, small);
+  puffyCloud(g, 470, 235, 0.55, small);
+  puffyCloud(g, 1190, 205, 0.7, wide);
+  puffyCloud(g, 90, 215, 0.6, tall);
+  puffyCloud(g, 1650, 255, 0.5, small);
+}
+
 interface HillLayer {
   base: number;
   amp1: number;

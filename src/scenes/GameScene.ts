@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { session } from '../core/session';
 import { t } from '../i18n';
-import { drawClouds, drawHills, drawSky } from '../scene/drawBackdrop';
+import { drawClouds, drawHills, drawPuffyClouds, drawSky } from '../scene/drawBackdrop';
 import { drawYards, type YardAnchors } from '../scene/drawYard';
 import { drawStreet } from '../scene/drawStreet';
 import { yardStyleFor } from '../scene/yardStyle';
@@ -20,6 +20,7 @@ export class GameScene extends Phaser.Scene {
     const g = this.add.graphics();
     drawSky(g);
     drawClouds(g);
+    drawPuffyClouds(g);
     drawHills(g);
     drawStreet(g);
 
