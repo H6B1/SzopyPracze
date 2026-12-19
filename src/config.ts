@@ -76,7 +76,6 @@ export const KEY_BINDINGS = [
   { up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', action: 'ENTER' },
   { up: 'I', down: 'K', left: 'J', right: 'L', action: 'H' },
 ] as const;
-export const KEY_HINTS = ['W A S D + Space', '← ↑ ↓ → + Enter', 'I J K L + H']; // shown in the menu and under the yard
 
 // ---- Touch controls (one pad per touch player, over the street below their yard) ----
 export const TOUCH_PAD_Y = 960; // center of the pad

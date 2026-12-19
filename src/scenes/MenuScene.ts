@@ -3,7 +3,6 @@ import {
   AVAILABLE_LANGUAGES,
   GAME_HEIGHT,
   GAME_WIDTH,
-  KEY_HINTS,
   MATCH_DURATIONS_MIN,
   RACCOON_COUNT,
   RACCOON_COLORS,
@@ -14,6 +13,7 @@ import { TEX } from '../game/textures';
 import { saveSession, session } from '../core/session';
 import { createButton } from '../ui/Button';
 import { ICON } from '../ui/icons';
+import { createKeyHint } from '../ui/keyHint';
 import { UI, UI_FONT } from '../ui/theme';
 import { Clouds, type CloudState } from '../effects/Clouds';
 import { bakeStatic } from '../scene/bake';
@@ -191,8 +191,7 @@ export class MenuScene extends Phaser.Scene {
           }),
         });
       });
-      const hint = p.controls === 'keyboard' ? KEY_HINTS[i] : '';
-      this.add.text(cx, cy + 166, hint, { fontFamily: FONT, fontSize: '26px', color: DARK }).setOrigin(0.5);
+      if (p.controls === 'keyboard') createKeyHint(this, cx, cy + 168, i, 0.75);
     }
   }
 }

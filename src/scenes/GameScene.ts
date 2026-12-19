@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, KEY_HINTS, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, TOUCH_PAD_Y, type ObstacleType } from '../config';
+import { GAME_WIDTH, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, TOUCH_PAD_Y, type ObstacleType } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { session } from '../core/session';
 import { audio } from '../audio/AudioEngine';
@@ -22,8 +22,8 @@ import { gardenGrid } from '../scene/gardenGrid';
 import { YARD_WIDTH, yardLeft } from '../scene/layout';
 import { drawStreet } from '../scene/drawStreet';
 import { yardStyleFor } from '../scene/yardStyle';
+import { createKeyHint } from '../ui/keyHint';
 import { addSettingsButton } from '../ui/settingsButton';
-import { UI, UI_FONT } from '../ui/theme';
 
 /** Warning shown before each obstacle (light wind has its own). */
 const WARNING_KEYS: Record<ObstacleType, TranslationKey> = {
@@ -115,18 +115,7 @@ export class GameScene extends Phaser.Scene {
     if (setup.controls === 'touch') {
       return new TouchInput(this, left, width, RACCOON_COLORS[setup.raccoon]);
     }
-    this.add
-      .text(left + width / 2, TOUCH_PAD_Y, KEY_HINTS[i], {
-        fontFamily: UI_FONT,
-        fontSize: '30px',
-        color: '#ffffff',
-        fontStyle: 'bold',
-        stroke: UI.inkCss,
-        strokeThickness: 6,
-      })
-      .setOrigin(0.5)
-      .setAlpha(0.75)
-      .setDepth(1400);
+    createKeyHint(this, left + width / 2, TOUCH_PAD_Y, i, 1.1).setAlpha(0.85).setDepth(1400);
     return new KeyboardInput(this, i);
   }
 
