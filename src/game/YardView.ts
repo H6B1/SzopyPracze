@@ -35,6 +35,7 @@ export class YardView {
   private readonly top: Phaser.GameObjects.Graphics; // drying bars and the washing bubble, above everything
   private readonly washIcon: Phaser.GameObjects.Image;
   private readonly color: number;
+  private readonly groundItems = new Map<number, Phaser.GameObjects.Image>(); // by clothes id
   private lastCell = { col: -1, row: -1 };
   private time = 0;
 
@@ -143,7 +144,31 @@ export class YardView {
       img.setAngle(s.item?.state === 'dry' ? Math.sin(this.time * 6) * 6 : 0);
     });
 
+    this.syncGround();
     this.drawOverlay();
+  }
+
+  /** Clothes on the lawn: new ones fall from their peg, picked-up ones disappear. */
+  private syncGround(): void {
+    const present = new Set<number>();
+    for (const g of this.model.ground) {
+      present.add(g.item.id);
+      let img = this.groundItems.get(g.item.id);
+      if (!img) {
+        const peg = this.yard.lineSlots[g.fromSlot];
+        const to = this.cell(g.col, g.row);
+        const angle = (g.item.id % 2 ? 1 : -1) * 70;
+        img = this.scene.add.image(peg.pegX, peg.pegY + 6, TEX.clothes(g.item.type)).setOrigin(0.5, 0.5).setDepth(groundDepth(to.y));
+        this.scene.tweens.add({ targets: img, x: to.x, y: to.y - 8, angle, scale: 0.85, duration: 450, ease: 'Bounce.easeOut' });
+        this.groundItems.set(g.item.id, img);
+      }
+      setClothes(img, g.item);
+    }
+    for (const [id, img] of this.groundItems) {
+      if (present.has(id)) continue;
+      img.destroy();
+      this.groundItems.delete(id);
+    }
   }
 
   private syncBasket(images: Phaser.GameObjects.Image[], count: Phaser.GameObjects.Text, items: ClothesItem[]): void {
@@ -177,7 +202,8 @@ export class YardView {
       const k = 1 - s.dryLeft / s.dryTotal;
       top.fillStyle(UI.ink, 0.6).fillRoundedRect(x - 3, y - 3, w + 6, 14, 6);
       top.fillStyle(0xffffff, 1).fillRoundedRect(x, y, w, 8, 4);
-      top.fillStyle(PAL.teal, 1).fillRoundedRect(x, y, Math.max(8, w * k), 8, 4);
+      // grey while it rains: drying is paused
+      top.fillStyle(m.raining ? 0x9aa5ab : PAL.teal, 1).fillRoundedRect(x, y, Math.max(8, w * k), 8, 4);
     });
 
     // washing: bubble with a progress ring next to the door
@@ -201,7 +227,9 @@ export class YardView {
     const cellOf = ([col, row]: readonly [number, number]) => ({ col, row });
     if (m.carrying?.state === 'wet') return m.slots.filter((s) => !s.item);
     if (m.carrying?.state === 'dry') return [cellOf(DRY_CRATE_CELL)];
-    const out: CellPos[] = m.slots.filter((s) => s.item?.state === 'dry');
+    if (m.carrying?.state === 'dirty') return [cellOf(DIRTY_BASKET_CELL)];
+    const out: CellPos[] = m.slots.filter((s) => s.item?.state === 'dry' || s.item?.state === 'dirty');
+    out.push(...m.ground);
     if (m.cleanBasket.length > 0) out.push(cellOf(CLEAN_BASKET_CELL));
     return out;
   }
