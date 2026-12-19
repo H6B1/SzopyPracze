@@ -43,31 +43,20 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.drawLanguageButtons();
-    this.drawOptionRow(t('menu.players'), 205, [1, 2, 3], (n) => String(n), () => session.playerCount, (n) => {
-      session.playerCount = n;
+    // all options are sliders; the player count rebuilds the panels, so it applies on release
+    this.sliderRow(t('menu.players'), 205, [1, 2, 3], (n) => t(`players.${n}` as TranslationKey), session.playerCount, (n) => {
+      this.change(() => {
+        session.playerCount = n;
+      });
+    }, true);
+    this.sliderRow(t('menu.duration'), 295, [...MATCH_DURATIONS_MIN], (n) => t('menu.minutes', { n }), session.durationMin, (n) => {
+      session.durationMin = n;
+      saveSession();
     });
-    this.drawOptionRow(
-      t('menu.duration'),
-      295,
-      [...MATCH_DURATIONS_MIN],
-      (n) => t('menu.minutes', { n }),
-      () => session.durationMin,
-      (n) => {
-        session.durationMin = n;
-      },
-    );
-    // difficulty: a slider over the tempo options (no scene restart, the slider redraws itself)
-    this.add.text(260, 385, t('menu.difficulty'), { fontFamily: FONT, fontSize: '48px', color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
-    createStepSlider(this, {
-      x: 690,
-      y: 385,
-      width: 480,
-      labels: TEMPO_OPTIONS.map((_, i) => t(`difficulty.${i}` as TranslationKey)),
-      index: Math.max(0, (TEMPO_OPTIONS as readonly number[]).indexOf(session.tempo)),
-      onChange: (i) => {
-        session.tempo = TEMPO_OPTIONS[i];
-        saveSession();
-      },
+    const tempos = TEMPO_OPTIONS as readonly number[];
+    this.sliderRow(t('menu.difficulty'), 385, tempos, (n) => t(`difficulty.${tempos.indexOf(n)}` as TranslationKey), session.tempo, (n) => {
+      session.tempo = n;
+      saveSession();
     });
 
     this.drawPlayerPanels();
@@ -132,25 +121,24 @@ export class MenuScene extends Phaser.Scene {
     });
   }
 
-  private drawOptionRow<T extends number>(
+  private sliderRow(
     label: string,
     y: number,
-    values: T[],
-    format: (v: T) => string,
-    getCurrent: () => T,
-    set: (v: T) => void,
+    values: readonly number[],
+    format: (v: number) => string,
+    current: number,
+    set: (v: number) => void,
+    commitOnRelease = false,
   ): void {
     this.add.text(260, y, label, { fontFamily: FONT, fontSize: '48px', color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
-    values.forEach((v, i) => {
-      createButton(this, {
-        x: 760 + i * 250,
-        y,
-        width: 220,
-        height: 76,
-        label: format(v),
-        selected: getCurrent() === v,
-        onClick: () => this.change(() => set(v)),
-      });
+    createStepSlider(this, {
+      x: 690,
+      y,
+      width: 480,
+      labels: values.map(format),
+      index: Math.max(0, values.indexOf(current)),
+      onChange: (i) => set(values[i]),
+      commitOnRelease,
     });
   }
 
