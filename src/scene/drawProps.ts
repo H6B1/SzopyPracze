@@ -84,18 +84,76 @@ export function drawFenceRun(g: G, from: Point, to: Point, spacing = 70): void {
   }
 }
 
-/** A farm gate in the front fence: two taller posts and a rail gate with a diagonal brace. */
-export function drawGate(g: G, centerX: number, baseY: number, width: number, color: number): void {
+/**
+ * Decorative garden gate: tall posts with ball finials, a flowering arch above, and a painted
+ * picket leaf with a curved top, hinges and a heart ornament, so it clearly reads as an entrance.
+ */
+export function drawGate(g: G, centerX: number, baseY: number, width: number, color: number, flowers: number[]): void {
   const left = centerX - width / 2;
   const right = centerX + width / 2;
-  for (const rh of [36, 16]) {
-    box(g, left, baseY - rh - 5, width, 10, color, PAL.outline, 3);
-    line(g, left + 2, baseY - rh - 2, right - 2, baseY - rh - 2, 2, shade(color, 1.4), 0.8);
+  const postH = 84;
+  const archRise = 26;
+  const topY = baseY - postH;
+
+  // ground shadow of the whole gate
+  g.fillStyle(PAL.outline, 0.2).fillEllipse(centerX + 8, baseY + 3, width + 40, 9);
+
+  // leaf: pickets whose tops follow a gentle arc, two rails, hinges
+  const leafBottom = baseY - 4;
+  const leafTop = baseY - 56;
+  const picketCount = 5;
+  const pw = (width - 8) / picketCount;
+  for (const ry of [leafTop + 16, leafBottom - 12]) box(g, left + 2, ry - 4, width - 4, 8, shade(color, 0.85), PAL.outline, 3);
+  for (let i = 0; i < picketCount; i++) {
+    const px = left + 4 + i * pw;
+    const cx = px + pw / 2;
+    const t = (cx - centerX) / (width / 2);
+    const tip = leafTop - 8 * (1 - t * t); // taller in the middle
+    poly(g, [[px + 1, leafBottom], [px + 1, tip + 8], [cx, tip - 4], [px + pw - 1, tip + 8], [px + pw - 1, leafBottom]], color, PAL.outline, 3);
+    g.fillStyle(0xffffff, 0.28).fillRect(px + 3, tip + 8, 3, leafBottom - tip - 10);
   }
-  line(g, left + 4, baseY - 14, right - 4, baseY - 38, 8, color);
-  line(g, left + 4, baseY - 14, right - 4, baseY - 38, 2, PAL.outline, 0.9);
-  drawPost(g, left, baseY, FENCE_HEIGHT + 10, 12);
-  drawPost(g, right, baseY, FENCE_HEIGHT + 10, 12);
+  // heart ornament in the middle
+  const hy = leafTop + 28;
+  g.fillStyle(0xffffff, 1).fillCircle(centerX - 4, hy - 2, 5).fillCircle(centerX + 4, hy - 2, 5).fillTriangle(centerX - 9, hy, centerX + 9, hy, centerX, hy + 11);
+  g.lineStyle(2, PAL.outline, 1).strokeCircle(centerX - 4, hy - 2, 5).strokeCircle(centerX + 4, hy - 2, 5);
+  // hinges and latch
+  for (const hy2 of [leafTop + 16, leafBottom - 12]) {
+    g.fillStyle(PAL.outline, 1).fillRect(left + 2, hy2 - 3, 12, 6);
+  }
+  g.fillStyle(PAL.mustard, 1).fillCircle(right - 8, leafTop + 36, 4);
+
+  // posts with ball finials
+  for (const px of [left - 8, right + 8]) {
+    drawPost(g, px, baseY, postH, 13);
+    g.fillStyle(shade(PAL.wood, 1.1), 1).fillCircle(px, topY - 8, 8);
+    g.lineStyle(3, PAL.outline, 1).strokeCircle(px, topY - 8, 8);
+    g.fillStyle(0xffffff, 0.45).fillCircle(px - 3, topY - 11, 2.5);
+  }
+
+  // arch between the post tops, wrapped in leaves and flowers
+  const ax0 = left - 8;
+  const ax1 = right + 8;
+  const archPoint = (t: number): Point => ({ x: ax0 + (ax1 - ax0) * t, y: topY + 2 - archRise * Math.sin(Math.PI * t) });
+  for (const [w, c, a] of [[9, PAL.outline, 1], [5, shade(PAL.wood, 1.05), 1]] as const) {
+    g.lineStyle(w, c, a);
+    g.beginPath();
+    for (let i = 0; i <= 16; i++) {
+      const p = archPoint(i / 16);
+      if (i === 0) g.moveTo(p.x, p.y);
+      else g.lineTo(p.x, p.y);
+    }
+    g.strokePath();
+  }
+  for (let i = 1; i < 12; i++) {
+    const p = archPoint(i / 12);
+    g.fillStyle(i % 2 ? PAL.hillNearLine : PAL.hillMid, 1).fillCircle(p.x, p.y + (i % 2 ? 3 : -2), 5);
+  }
+  for (let i = 0; i < 5; i++) {
+    const p = archPoint((i + 1) / 6);
+    g.fillStyle(flowers[i % flowers.length], 1).fillCircle(p.x, p.y - 5, 4.5);
+    g.fillStyle(PAL.mustard, 1).fillCircle(p.x, p.y - 5, 1.8);
+    g.lineStyle(2, PAL.outline, 0.8).strokeCircle(p.x, p.y - 5, 4.5);
+  }
 }
 
 /** Small flower patch: green stems with colored blooms. */

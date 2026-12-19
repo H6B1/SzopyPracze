@@ -175,7 +175,8 @@ export function drawYards(g: G, styles: YardStyle[]): YardAnchors[] {
     const y = GARDEN_FRONT_Y;
     drawFenceRun(g, grid.corner(0, grid.rows), { x: gateX - gateW / 2, y }, 62);
     drawFenceRun(g, { x: gateX + gateW / 2, y }, grid.corner(grid.cols, grid.rows), 62);
-    drawGate(g, gateX, y, gateW, styles[grids.indexOf(grid)].accentColor);
+    const style = styles[grids.indexOf(grid)];
+    drawGate(g, gateX, y, gateW, style.accentColor, style.flowerColors);
   });
 
   return anchors;
