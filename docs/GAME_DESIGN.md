@@ -47,6 +47,10 @@ Każde ma **zapowiedź** (żeby można było się przygotować; baza pod późni
 2. **Dzieci z piłką** – piłka zrzuca pranie na ziemię → podnieść i powiesić ponownie (pranie czyste, schnięcie od nowa). Zapowiedź: dzieci wbiegają, piłka w locie.
 3. **Ptak** – leci nad drutami i robi kupę → pranie brudne. Zapowiedź: cień/ćwierkanie.
 4. **Deszcz** – chmury, pranie znów mokre, schnięcie od nowa. Zapowiedź: ciemniejące chmury, grzmot.
+5. **Wiatr** (losowo utrudnienie albo ułatwienie): animowane liście i smugi wiatru lecące z lewej do prawej.
+   Słaby wiatr przyspiesza schnięcie (`WIND_LIGHT_DRY_SPEEDUP`), silny zrzuca pranie z drutu
+   (`WIND_STRONG_DROP_CHANCE`). Zapowiedź: komunikat na ekranie. Efekt wizualny jest gotowy
+   (`src/effects/Wind.ts`), wpływ na pranie wejdzie w etapie 7.
 
 Reguły losowania:
 - Odstęp między zdarzeniami losowy, domyślnie **10–25 s** (dzielony przez tempo), konfigurowalny.
@@ -55,12 +59,14 @@ Reguły losowania:
 
 ## Scena
 Rzut ukośny (oś głębi biegnie w górę i w prawo), światło z lewej góry, cieniowanie w trzech tonach.
-Obok siebie posesje (`yard`), po jednej na gracza. Każda: dom z dachem dwuspadowym (szczyt od ulicy),
+Posesje (`yard`) stoją obok siebie, przylegają do siebie i dzielą jeden płot między sąsiadami; po jednej na gracza. Każda: dom z dachem dwuspadowym (szczyt od ulicy),
 mała okno, drzwi (stamtąd wychodzi pomocnik), ogród (`garden`) jako ukośna siatka pól
 (domyślnie 5 kolumn × 4 rzędy, `GARDEN_COLS`/`GARDEN_ROWS` w configu), otoczony płotem (`fence`) z furtką (`gate`).
 Ścieżka prowadzi od drzwi do furtki. Pola oznaczone są delikatnymi, przerywanymi liniami i kępkami trawy.
 Drut do suszenia biegnie w wybranym rzędzie (`WIRE_ROW`), kołeczki w polach (`LINE_SLOTS`).
-Dalej chodnik, ulica z samochodami i pasek na przyciski dotykowe.
+Za domem jest wąski pas ogrodu i niewidoczny płot tylny. Dom mieści się w ogrodzeniu.
+Płot jest lekki, słupkowo-deskowy (jak płot gospodarski). Dalej chodnik, szersza ulica z pasami w perspektywie
+i wąski pasek u dołu ekranu.
 
 Wygląd posesji (kolor dachu i ścian, drzewo, kwiaty, krzaki, skrzynka na listy itd.) zależy od wybranego
 szopa (`src/scene/yardStyle.ts`), ale nie jest obowiązkowo z nim powiązany.

@@ -14,6 +14,7 @@ Vite + TypeScript + Phaser 3, statyczny build (GitHub Pages). Assety generowane 
 
 ## Konwencje
 - Wszystkie identyfikatory w kodzie (zmienne, funkcje, pliki, klucze) po angielsku. Nazewnictwo sceny: `yard` = cała posesja gracza (dom + ogród), `garden` = ogrodzona siatka pól, `fence` = płot, `gate` = furtka.
+- Statyczną grafikę sceny rysujemy raz do tekstury (`bakeStatic` w `src/scene/bake.ts`); obiekty Graphics odtwarzają wszystkie polecenia co klatkę i spowalniają grę.
 - Wszystkie wartości do balansowania w `src/config.ts`.
 - Teksty UI tylko przez słowniki w `src/i18n/` (domyślnie `en`, także `pl`).
 - Losowość (kolejność ubrań, zdarzenia) przez seedowany RNG, żeby gracze mieli tę samą sekwencję.
