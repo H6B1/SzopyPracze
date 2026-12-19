@@ -33,7 +33,8 @@ export class SettingsScene extends Phaser.Scene {
   create(): void {
     const inGame = this.from !== 'Menu';
     const cx = GAME_WIDTH / 2;
-    const panelH = 630;
+    const canFullscreen = this.sys.game.device.fullscreen.available;
+    const panelH = canFullscreen ? 730 : 630;
     const top = (GAME_HEIGHT - panelH) / 2;
     const buttonsY = top + panelH - 85;
     // in game the two bottom buttons sit side by side, otherwise Close is centered
@@ -51,7 +52,12 @@ export class SettingsScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const left = cx - PANEL_W / 2 + PAD;
-    const row = (y: number, label: string, options: { label: string; selected: boolean; apply: () => void }[]) => {
+    const row = (
+      y: number,
+      label: string,
+      options: { label: string; selected: boolean; apply: () => void }[],
+      commitOnRelease = false,
+    ) => {
       this.add.text(left, y, label, { fontFamily: FONT, fontSize: '44px', color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
       createStepSlider(this, {
         x: SLIDER_X,
@@ -60,6 +66,7 @@ export class SettingsScene extends Phaser.Scene {
         labels: options.map((o) => o.label),
         index: Math.max(0, options.findIndex((o) => o.selected)),
         labelSize: 36,
+        commitOnRelease,
         onChange: (i) => {
           options[i].apply();
           saveSession();
@@ -89,6 +96,13 @@ export class SettingsScene extends Phaser.Scene {
       session.soundsOn = on;
       audio.setSounds(on);
     }));
+    if (canFullscreen) {
+      // applied on release: browsers only allow fullscreen from a direct user gesture
+      row(top + 490, t('settings.fullscreen'), onOff(this.scale.isFullscreen, (on) => {
+        if (on) this.scale.startFullscreen();
+        else this.scale.stopFullscreen();
+      }), true);
+    }
 
     if (inGame) {
       createButton(this, {

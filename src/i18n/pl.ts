@@ -26,6 +26,7 @@ export const pl: Record<TranslationKey, string> = {
   'settings.close': 'Zamknij',
   'settings.music': 'Muzyka',
   'settings.sounds': 'Dźwięki',
+  'settings.fullscreen': 'Pełny ekran',
   'settings.on': 'Wł.',
   'settings.off': 'Wył.',
   'settings.toMenu': 'Menu główne',

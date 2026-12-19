@@ -24,6 +24,7 @@ export const en = {
   'settings.close': 'Close',
   'settings.music': 'Music',
   'settings.sounds': 'Sounds',
+  'settings.fullscreen': 'Fullscreen',
   'settings.on': 'On',
   'settings.off': 'Off',
   'settings.toMenu': 'Main menu',
