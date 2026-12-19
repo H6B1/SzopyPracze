@@ -30,6 +30,8 @@ export const en = {
   'raccoon.7': 'Jack',
   'raccoon.8': 'Ollie',
   'raccoon.9': 'Hazel',
+  'key.space': 'Space',
+  'key.enter': 'Enter',
   'hud.score': 'Score',
   'hud.time': 'Time',
   'pause.title': 'Paused',

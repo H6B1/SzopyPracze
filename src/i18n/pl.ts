@@ -32,6 +32,8 @@ export const pl: Record<TranslationKey, string> = {
   'raccoon.7': 'Kuba',
   'raccoon.8': 'Olek',
   'raccoon.9': 'Hania',
+  'key.space': 'Spacja',
+  'key.enter': 'Enter',
   'hud.score': 'Punkty',
   'hud.time': 'Czas',
   'pause.title': 'Pauza',
