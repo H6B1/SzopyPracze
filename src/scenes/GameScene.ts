@@ -3,6 +3,7 @@ import { WIND_DURATION_MAX, WIND_DURATION_MIN, WIND_PREVIEW_IN_SCENE, GAME_WIDTH
 import { session } from '../core/session';
 import { Wind } from '../effects/Wind';
 import { t } from '../i18n';
+import { bakeStatic } from '../scene/bake';
 import { drawClouds, drawHills, drawPuffyClouds, drawSky } from '../scene/drawBackdrop';
 import { drawYards, type YardAnchors } from '../scene/drawYard';
 import { drawStreet } from '../scene/drawStreet';
@@ -20,15 +21,16 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    const g = this.add.graphics();
-    drawSky(g);
-    drawClouds(g);
-    drawPuffyClouds(g);
-    drawHills(g);
-    drawStreet(g);
-
     const styles = session.players.slice(0, session.playerCount).map((p) => yardStyleFor(p.raccoon));
-    this.yards = drawYards(g, styles);
+    // the whole static scenery is drawn once into a texture (see bakeStatic)
+    this.yards = bakeStatic(this, (g) => {
+      drawSky(g);
+      drawClouds(g);
+      drawPuffyClouds(g);
+      drawHills(g);
+      drawStreet(g);
+      return drawYards(g, styles);
+    });
 
     this.wind = new Wind(this);
     if (WIND_PREVIEW_IN_SCENE) this.scheduleWindPreview(3);
