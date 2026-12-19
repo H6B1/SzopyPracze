@@ -225,7 +225,11 @@ export class YardView {
   private targets(): CellPos[] {
     const m = this.model;
     const cellOf = ([col, row]: readonly [number, number]) => ({ col, row });
-    if (m.carrying?.state === 'wet') return m.slots.filter((s) => !s.item);
+    if (m.carrying?.state === 'wet') {
+      const free = m.slots.filter((s) => !s.item);
+      // with a full line, point at clothes that can be swapped (dry or dirty)
+      return free.length > 0 ? free : m.slots.filter((s) => s.item?.state !== 'wet');
+    }
     if (m.carrying?.state === 'dry') return [cellOf(DRY_CRATE_CELL)];
     if (m.carrying?.state === 'dirty') return [cellOf(DIRTY_BASKET_CELL)];
     const out: CellPos[] = m.slots.filter((s) => s.item?.state === 'dry' || s.item?.state === 'dirty');

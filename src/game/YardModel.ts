@@ -177,9 +177,12 @@ export class YardModel {
 
     const slot = this.slots.find((s) => s.col === col && s.row === row);
     if (slot) {
-      if (this.carrying?.state === 'wet' && !slot.item) {
+      // hanging wet clothes; a dry or dirty item already there is swapped into the paws,
+      // so a player carrying wet clothes never gets stuck with a full line
+      const swappable = slot.item?.state === 'dry' || slot.item?.state === 'dirty';
+      if (this.carrying?.state === 'wet' && (!slot.item || swappable)) {
         const item = this.carrying;
-        this.carrying = null;
+        this.carrying = slot.item;
         slot.item = item;
         slot.dryTotal = CLOTHES[item.type].dryTime / this.tempo;
         slot.dryLeft = slot.dryTotal;
