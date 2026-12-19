@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import {
   AVAILABLE_LANGUAGES,
-  FPS_OPTIONS,
   GAME_HEIGHT,
   GAME_WIDTH,
   MATCH_DURATIONS_MIN,
@@ -12,6 +11,7 @@ import {
 import { getLanguage, setLanguage, t } from '../i18n';
 import { saveSession, session } from '../core/session';
 import { createButton } from '../ui/Button';
+import { addSettingsButton } from '../ui/settingsButton';
 
 const FONT = 'sans-serif';
 const DARK = '#4a3d73';
@@ -56,19 +56,8 @@ export class MenuScene extends Phaser.Scene {
       },
     );
 
-    this.drawOptionRow(
-      t('menu.fps'),
-      475,
-      [...FPS_OPTIONS],
-      (n) => `${n} FPS`,
-      () => session.fps,
-      (n) => {
-        session.fps = n;
-        this.game.loop.targetFps = n; // applies immediately
-      },
-    );
-
     this.drawPlayerPanels();
+    addSettingsButton(this);
 
     createButton(this, {
       x: GAME_WIDTH / 2,
