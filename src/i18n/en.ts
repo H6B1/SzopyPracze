@@ -27,6 +27,8 @@ export const en = {
   'obstacle.car': 'Splash incoming!',
   'obstacle.ball': 'Watch out for the ball!',
   'obstacle.bird': 'Bird above!',
+  'obstacle.windLight': 'A light breeze is coming!',
+  'obstacle.windStrong': 'Strong wind!',
   'obstacle.rain': 'Rain is coming!',
 } as const;
 

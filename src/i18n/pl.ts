@@ -29,5 +29,7 @@ export const pl: Record<TranslationKey, string> = {
   'obstacle.car': 'Uwaga, chlapnięcie!',
   'obstacle.ball': 'Uwaga na piłkę!',
   'obstacle.bird': 'Ptak nad głową!',
+  'obstacle.windLight': 'Nadciąga lekki wiaterek!',
+  'obstacle.windStrong': 'Silny wiatr!',
   'obstacle.rain': 'Nadchodzi deszcz!',
 };
