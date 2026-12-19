@@ -8,7 +8,7 @@ export const GAME_HEIGHT = 1080;
 export const MATCH_DURATIONS_MIN = [2, 3, 5] as const;
 // Difficulty levels shown in the menu (easy, normal, hard, expert): each is a tempo multiplier
 // that divides action times (washing, drying, obstacle intervals). Labels: 'difficulty.<index>' in i18n.
-export const TEMPO_OPTIONS = [0.5, 1, 2.5, 5] as const;
+export const TEMPO_OPTIONS = [0.75, 1, 2.5, 5] as const;
 export const DEFAULT_MATCH_DURATION_MIN = 2;
 export const DEFAULT_TEMPO = 1;
 export const MAX_PLAYERS = 3;

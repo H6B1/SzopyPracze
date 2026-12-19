@@ -6,7 +6,7 @@ Zasady pracy: patrz `CLAUDE.md` (małe atomowe commity, wszystko do balansu w `s
 ## Co to jest
 Webowa gra w stylu Overcooked o praniu. 1–3 graczy na jednym dużym ekranie dotykowym/klawiaturze.
 Szopy robią pranie: pomocnik pierze automatycznie, gracz wiesza mokre na drucie w ogródku, zbiera suche za punkty.
-Rywalizacja na punkty, mecze 2/3/5 min, tempo ×0.5/1/2.5/5 (dzieli czasy akcji). Szczegóły: `docs/GAME_DESIGN.md`.
+Rywalizacja na punkty, mecze 2/3/5 min, tempo ×0.75/1/2.5/5 (dzieli czasy akcji). Szczegóły: `docs/GAME_DESIGN.md`.
 
 ## Stan prac (roadmapa w `docs/ROADMAP.md`)
 Zrobione: etap 1 (szkielet Vite+TS+Phaser 4, deploy workflow na GitHub Pages), 2 (config, i18n en/pl, seedowany RNG),
