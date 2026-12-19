@@ -1,0 +1,226 @@
+import { MUSIC_VOLUME, SFX_VOLUME } from '../config';
+
+export type Sfx =
+  | 'click'
+  | 'step'
+  | 'take'
+  | 'hang'
+  | 'unhang'
+  | 'deliver'
+  | 'pickUp'
+  | 'returnDirty'
+  | 'warning'
+  | 'carHorn'
+  | 'splash'
+  | 'bird'
+  | 'ball'
+  | 'thunder'
+  | 'tick'
+  | 'timeUp';
+
+export type Loop = 'rain' | 'wind';
+
+/** Something that schedules music on the shared context (see Music.ts). */
+export interface MusicSource {
+  start(ctx: AudioContext, out: AudioNode): void;
+  stop(): void;
+}
+
+/**
+ * All game audio on one Web Audio context: synthesized cartoon effects, noise loops and the music.
+ * The context starts on the first user gesture (browsers block audio before that).
+ */
+class AudioEngine {
+  private ctx: AudioContext | null = null;
+  private sfxBus!: GainNode;
+  private musicBus!: GainNode;
+  private noise!: AudioBuffer;
+  private readonly loops = new Map<Loop, { src: AudioBufferSourceNode; gain: GainNode }>();
+  private music: MusicSource | null = null;
+  private musicPlaying = false;
+  musicOn = true;
+  soundsOn = true;
+
+  /** Call once at startup: unlocks the context on the first tap / key press. */
+  init(musicOn: boolean, soundsOn: boolean, music: MusicSource): void {
+    this.musicOn = musicOn;
+    this.soundsOn = soundsOn;
+    this.music = music;
+    const unlock = () => {
+      this.ensureContext();
+      void this.ctx?.resume();
+      this.updateMusic();
+    };
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('keydown', unlock);
+  }
+
+  private ensureContext(): AudioContext | null {
+    if (this.ctx) return this.ctx;
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return null;
+    const ctx = (this.ctx = new Ctx());
+    this.sfxBus = ctx.createGain();
+    this.sfxBus.gain.value = SFX_VOLUME;
+    this.sfxBus.connect(ctx.destination);
+    this.musicBus = ctx.createGain();
+    this.musicBus.gain.value = MUSIC_VOLUME;
+    this.musicBus.connect(ctx.destination);
+    this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const data = this.noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    return ctx;
+  }
+
+  private get ready(): AudioContext | null {
+    return this.ctx && this.ctx.state === 'running' ? this.ctx : null;
+  }
+
+  setMusic(on: boolean): void {
+    this.musicOn = on;
+    this.updateMusic();
+  }
+
+  setSounds(on: boolean): void {
+    this.soundsOn = on;
+    if (!on) for (const l of [...this.loops.keys()]) this.stopLoop(l);
+  }
+
+  private updateMusic(): void {
+    const ctx = this.ready;
+    if (!ctx || !this.music) return;
+    if (this.musicOn && !this.musicPlaying) {
+      this.music.start(ctx, this.musicBus);
+      this.musicPlaying = true;
+    } else if (!this.musicOn && this.musicPlaying) {
+      this.music.stop();
+      this.musicPlaying = false;
+    }
+  }
+
+  // ---- building blocks ----
+
+  /** One oscillator note with a quick attack and exponential decay, optionally sliding in pitch. */
+  private tone(freq: number, dur: number, type: OscillatorType, vol: number, at = 0, slideTo?: number): void {
+    const ctx = this.ready!;
+    const t = ctx.currentTime + at;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g).connect(this.sfxBus);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+  }
+
+  /** Filtered noise burst (splashes, thuds, thunder). */
+  private burst(dur: number, filter: BiquadFilterType, freq: number, vol: number, at = 0, freqTo?: number): void {
+    const ctx = this.ready!;
+    const t = ctx.currentTime + at;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const f = ctx.createBiquadFilter();
+    f.type = filter;
+    f.frequency.setValueAtTime(freq, t);
+    if (freqTo) f.frequency.exponentialRampToValueAtTime(freqTo, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(this.sfxBus);
+    src.start(t, Math.random());
+    src.stop(t + dur + 0.05);
+  }
+
+  play(sfx: Sfx): void {
+    if (!this.soundsOn || !this.ready) return;
+    switch (sfx) {
+      case 'click':
+        return this.tone(880, 0.06, 'triangle', 0.25);
+      case 'step':
+        return this.tone(220, 0.05, 'sine', 0.12, 0, 160);
+      case 'take':
+        return this.tone(330, 0.14, 'sine', 0.4, 0, 660); // "bloop" up
+      case 'pickUp':
+        return this.tone(300, 0.16, 'sine', 0.35, 0, 520);
+      case 'hang':
+        this.tone(1400, 0.03, 'square', 0.12); // the clothespin click
+        this.tone(520, 0.18, 'triangle', 0.3, 0.03, 780);
+        return;
+      case 'unhang':
+        return this.tone(700, 0.12, 'triangle', 0.3, 0, 420);
+      case 'deliver':
+        [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.3, i * 0.07)); // ta-da arpeggio
+        return;
+      case 'returnDirty':
+        this.burst(0.18, 'lowpass', 500, 0.4);
+        this.tone(140, 0.2, 'sine', 0.35, 0, 90);
+        return;
+      case 'warning':
+        this.tone(988, 0.18, 'sine', 0.3);
+        this.tone(740, 0.3, 'sine', 0.3, 0.16);
+        return;
+      case 'carHorn':
+        this.tone(392, 0.22, 'square', 0.12);
+        this.tone(330, 0.32, 'square', 0.12, 0.25);
+        return;
+      case 'splash':
+        return this.burst(0.5, 'bandpass', 2400, 0.6, 0, 500);
+      case 'bird':
+        for (let i = 0; i < 3; i++) this.tone(2200, 0.07, 'sine', 0.2, i * 0.11, 3400);
+        return;
+      case 'ball':
+        this.tone(260, 0.25, 'sine', 0.45, 0, 120); // boing
+        this.tone(390, 0.2, 'triangle', 0.2, 0.02, 180);
+        return;
+      case 'thunder':
+        return this.burst(1.8, 'lowpass', 400, 0.7, 0, 60);
+      case 'tick':
+        return this.tone(1200, 0.04, 'square', 0.08);
+      case 'timeUp':
+        [784, 659, 523].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.35, i * 0.15));
+        this.tone(392, 0.7, 'triangle', 0.35, 0.45);
+        return;
+    }
+  }
+
+  /** Continuous filtered noise (rain, wind) with a slow fade in. */
+  startLoop(loop: Loop): void {
+    const ctx = this.ready;
+    if (!ctx || !this.soundsOn || this.loops.has(loop)) return;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = loop === 'rain' ? 'highpass' : 'bandpass';
+    f.frequency.value = loop === 'rain' ? 1800 : 500;
+    f.Q.value = loop === 'rain' ? 0.5 : 0.8;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(loop === 'rain' ? 0.25 : 0.35, ctx.currentTime + 1.2);
+    src.connect(f).connect(g).connect(this.sfxBus);
+    src.start();
+    this.loops.set(loop, { src, gain: g });
+  }
+
+  stopLoop(loop: Loop): void {
+    const l = this.loops.get(loop);
+    if (!l || !this.ctx) return;
+    this.loops.delete(loop);
+    const t = this.ctx.currentTime;
+    l.gain.gain.cancelScheduledValues(t);
+    l.gain.gain.setValueAtTime(Math.max(0.0001, l.gain.gain.value), t);
+    l.gain.gain.exponentialRampToValueAtTime(0.0001, t + 1);
+    l.src.stop(t + 1.1);
+  }
+
+  stopAllLoops(): void {
+    for (const l of [...this.loops.keys()]) this.stopLoop(l);
+  }
+}
+
+export const audio = new AudioEngine();
