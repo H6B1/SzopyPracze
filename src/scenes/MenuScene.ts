@@ -9,7 +9,8 @@ import {
   RACCOON_COLORS,
   TEMPO_OPTIONS,
 } from '../config';
-import { getLanguage, setLanguage, t } from '../i18n';
+import { getLanguage, raccoonName, setLanguage, t } from '../i18n';
+import { TEX } from '../game/textures';
 import { saveSession, session } from '../core/session';
 import { createButton } from '../ui/Button';
 import { UI, UI_FONT } from '../ui/theme';
@@ -164,12 +165,10 @@ export class MenuScene extends Phaser.Scene {
 
       this.add.text(cx, cy - 150, t('menu.player', { n: i + 1 }), { fontFamily: FONT, fontSize: '44px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
 
-      // Raccoon chooser (placeholder blob until stage 9)
-      const color = RACCOON_COLORS[p.raccoon];
-      const r = this.add.graphics();
-      r.fillStyle(color, 1).fillCircle(cx, cy - 40, 62).fillCircle(cx - 42, cy - 90, 24).fillCircle(cx + 42, cy - 90, 24);
-      r.fillStyle(UI.ink, 1).fillRect(cx - 52, cy - 60, 104, 26).fillCircle(cx - 22, cy - 47, 6).fillCircle(cx + 22, cy - 47, 6);
-      this.add.text(cx, cy + 42, `${p.raccoon + 1} / ${RACCOON_COUNT}`, { fontFamily: FONT, fontSize: '30px', color: DARK }).setOrigin(0.5);
+      // raccoon chooser: the raccoon on a soft spot in its color, with its name
+      g.fillStyle(RACCOON_COLORS[p.raccoon], 0.45).fillEllipse(cx, cy + 22, 170, 34);
+      this.add.image(cx, cy + 30, TEX.raccoonBig(p.raccoon)).setOrigin(0.5, 1);
+      this.add.text(cx, cy + 44, raccoonName(p.raccoon), { fontFamily: FONT, fontSize: '32px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
       const step = (d: number) => this.change(() => {
         p.raccoon = (p.raccoon + d + RACCOON_COUNT) % RACCOON_COUNT;
       });
@@ -180,7 +179,7 @@ export class MenuScene extends Phaser.Scene {
       (['keyboard', 'touch'] as const).forEach((scheme, k) => {
         createButton(this, {
           x: cx - 125 + k * 250,
-          y: cy + 100,
+          y: cy + 110,
           width: 230,
           height: 76,
           label: t(scheme === 'keyboard' ? 'menu.keyboard' : 'menu.touch'),
@@ -192,7 +191,7 @@ export class MenuScene extends Phaser.Scene {
         });
       });
       const hint = p.controls === 'keyboard' ? KEY_HINTS[i] : '';
-      this.add.text(cx, cy + 160, hint, { fontFamily: FONT, fontSize: '26px', color: DARK }).setOrigin(0.5);
+      this.add.text(cx, cy + 166, hint, { fontFamily: FONT, fontSize: '26px', color: DARK }).setOrigin(0.5);
     }
   }
 }
