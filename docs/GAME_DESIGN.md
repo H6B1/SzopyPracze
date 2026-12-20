@@ -18,7 +18,7 @@ Krótkie rozgrywki (2/3/5 min), rywalizacja na punkty.
    lot trwa `TOSS_TIME`). Kosze mają plakietki: plamy błota = brudne, krople = czyste mokre; liczba rzeczy w kółku obok kosza.
 2. Pomocnik (widoczna postać) automatycznie zabiera brudne z kosza, pierze w pralce
    (stały czas) i odstawia do kosza z czystym, mokrym praniem.
-3. Gracz bierze mokre pranie z kosza i wiesza na drutach w swoim ogródku (**2 miejsca na start**).
+3. Gracz bierze mokre pranie z kosza i wiesza na drutach w swoim ogródku (**3 miejsca na start**).
 4. Pranie schnie określony czas; po wyschnięciu gracz je zdejmuje i oddaje do skrzynki za punkty.
    Gdy gracz niesie mokre pranie, a na drucie nie ma wolnego miejsca, akcja przy suchym lub brudnym ubraniu je zamienia
    (mokre wisi, tamto gracz bierze) – dzięki temu nie da się utknąć z pełnym drutem.

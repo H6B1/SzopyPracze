@@ -15,4 +15,4 @@ Każdy etap = wiele małych commitów.
 11. **Testy na prawdziwym ekranie** i poprawki po nich → wersja 1.0.0.
     Zrobione w trakcie: ruch uliczny i kałuże po deszczu zamiast przeszkody „samochód”, szkolny autobus z małymi szopami przy piłce; kałuże przed domami, widoczna kupa ptaka, brudne pranie wylatuje z okna,
     oznaczone kosze, metalowy drut w ogrodzie, większy pad z całym krzyżakiem jako strefą dotyku;
-    kosze i skrzynka używane z sąsiedniego pola (dzieciom łatwiej niż wchodzenie na nie); wybór przeszkód i ułatwień w menu.
+    kosze i skrzynka używane z sąsiedniego pola (dzieciom łatwiej niż wchodzenie na nie); wybór przeszkód i ułatwień w menu; trzy miejsca na drucie, wyraźniejsze podświetlenia celów.
