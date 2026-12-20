@@ -25,6 +25,7 @@ import { createTape } from '../ui/tape';
 
 const FONT = UI_FONT;
 const DARK = UI.inkCss;
+const OPTION_FONT = 40; // option labels in the card
 
 
 export class MenuScene extends Phaser.Scene {
@@ -45,19 +46,19 @@ export class MenuScene extends Phaser.Scene {
     createButton(this, { x: 75, y: 70, width: 110, height: 90, label: '', icon: ICON.arrowBack, onClick: () => this.scene.start('Mode') });
     // the mode on a tape stuck to the end of the logo (like "in progress" on the mode screen)
     const tape = createTape(this, 0, 0, t(`mode.${session.mode}`), 36).setDepth(6);
-    tape.setPosition(logo.x + logo.displayWidth / 2 + tape.getBounds().width / 2 - 60, 112);
+    tape.setPosition(logo.x + logo.displayWidth / 2 + tape.getBounds().width / 2 - 90, 150);
     // all options are sliders; the player count rebuilds the panels, so it applies on release
-    this.sliderRow(t('menu.players'), 195, [1, 2, 3], (n) => t(`players.${n}` as TranslationKey), session.playerCount, (n) => {
+    this.sliderRow(t('menu.players'), 250, [1, 2, 3], (n) => t(`players.${n}` as TranslationKey), session.playerCount, (n) => {
       this.change(() => {
         session.playerCount = n;
       });
     }, true);
-    this.sliderRow(t('menu.duration'), 272, [...MATCH_DURATIONS_MIN], (n) => t('menu.minutes', { n }), session.durationMin, (n) => {
+    this.sliderRow(t('menu.duration'), 320, [...MATCH_DURATIONS_MIN], (n) => t('menu.minutes', { n }), session.durationMin, (n) => {
       session.durationMin = n;
       saveSession();
     });
     const tempos = TEMPO_OPTIONS as readonly number[];
-    this.sliderRow(t('menu.difficulty'), 349, tempos, (n) => t(`difficulty.${tempos.indexOf(n)}` as TranslationKey), session.tempo, (n) => {
+    this.sliderRow(t('menu.difficulty'), 390, tempos, (n) => t(`difficulty.${tempos.indexOf(n)}` as TranslationKey), session.tempo, (n) => {
       session.tempo = n;
       saveSession();
     });
@@ -72,9 +73,9 @@ export class MenuScene extends Phaser.Scene {
 
     createButton(this, {
       x: GAME_WIDTH / 2,
-      y: GAME_HEIGHT - 80,
+      y: GAME_HEIGHT - 72,
       width: 520,
-      height: 100,
+      height: 90,
       label: t('menu.start'),
       fontSize: 64,
       fill: UI.accent,
@@ -95,8 +96,8 @@ export class MenuScene extends Phaser.Scene {
     bakeStatic(this, (g) => drawHills(g), -1);
     // cream card behind the option rows so labels stay readable over the hatched hills
     bakeStatic(this, (g) => {
-      g.fillStyle(UI.panel, 0.92).fillRoundedRect(200, 140, 1520, 345, 30);
-      g.lineStyle(5, UI.ink, 1).strokeRoundedRect(200, 140, 1520, 345, 30);
+      g.fillStyle(UI.panel, 0.92).fillRoundedRect(200, 205, 1520, 305, 30);
+      g.lineStyle(5, UI.ink, 1).strokeRoundedRect(200, 205, 1520, 305, 30);
     }, 0);
   }
 
@@ -113,15 +114,15 @@ export class MenuScene extends Phaser.Scene {
   /** Fourth option row: opens the obstacle selector; shows how many obstacles and helps are on. */
   private drawObstaclesButton(): void {
     const all = Object.values(session.obstacles);
-    const y = 424;
-    this.add.text(260, y, t('menu.obstacles'), { fontFamily: FONT, fontSize: '48px', color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
+    const y = 458;
+    this.add.text(260, y, t('menu.obstacles'), { fontFamily: FONT, fontSize: `${OPTION_FONT}px`, color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
     createButton(this, {
       x: 930,
       y,
       width: 480,
-      height: 60,
+      height: 54,
       label: t('menu.obstaclesCount', { n: all.filter(Boolean).length, total: all.length }),
-      fontSize: 34,
+      fontSize: 30,
       onClick: () => {
         this.scene.pause();
         this.scene.launch('Obstacles');
@@ -138,12 +139,13 @@ export class MenuScene extends Phaser.Scene {
     set: (v: number) => void,
     commitOnRelease = false,
   ): void {
-    this.add.text(260, y, label, { fontFamily: FONT, fontSize: '48px', color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
+    this.add.text(260, y, label, { fontFamily: FONT, fontSize: `${OPTION_FONT}px`, color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
     createStepSlider(this, {
       x: 690,
       y,
       width: 480,
       labels: values.map(format),
+      labelSize: 34,
       index: Math.max(0, values.indexOf(current)),
       onChange: (i) => set(values[i]),
       commitOnRelease,
@@ -155,8 +157,8 @@ export class MenuScene extends Phaser.Scene {
     const gap = 40;
     const total = session.playerCount * panelW + (session.playerCount - 1) * gap;
     const startX = (GAME_WIDTH - total) / 2 + panelW / 2;
-    const top = 505;
-    const panelH = 430;
+    const top = 526;
+    const panelH = 412;
 
     for (let i = 0; i < session.playerCount; i++) {
       const cx = startX + i * (panelW + gap);
@@ -182,7 +184,7 @@ export class MenuScene extends Phaser.Scene {
       (['keyboard', 'touch'] as const).forEach((scheme, k) => {
         createButton(this, {
           x: cx - 120 + k * 240,
-          y: top + 312,
+          y: top + 305,
           width: 220,
           height: 76,
           label: t(scheme === 'keyboard' ? 'menu.keyboard' : 'menu.touch'),
@@ -193,7 +195,7 @@ export class MenuScene extends Phaser.Scene {
           }),
         });
       });
-      if (p.controls === 'keyboard') createKeyHint(this, cx, top + 395, i, 0.75);
+      if (p.controls === 'keyboard') createKeyHint(this, cx, top + 378, i, 0.75);
     }
   }
 }
