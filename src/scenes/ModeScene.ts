@@ -25,8 +25,11 @@ const ENTER_TIME = 520; // ms to slide it off the screen when entering a mode
 const GREY_MAX = 0.5; // a fully squeezed side is washed with grey this much
 const GREY = 0x8d8f8c;
 const SEPARATOR_W = 14;
-const CARD_TOP = 330;
-const CARD_BOTTOM = 790;
+const CARD_MID_Y = 560; // description cards are centered on this height and as tall as their text
+const CARD_PAD = 44;
+const CARD_GAP = 30; // between the text and the play pill
+const CARD_FONT = 38;
+const PILL_H = 72;
 const CARD_INSET = 76; // clear of the zigzag
 const STRIDE_MS = 140; // running frames swap
 const TITLE_X: Record<GameMode, number> = { versus: W * 0.19, coop: W * 0.81 }; // clear of the logo in the middle
@@ -237,45 +240,49 @@ export class ModeScene extends Phaser.Scene {
    */
   private descriptionCard(mode: GameMode): { card: Phaser.GameObjects.Container; play: Phaser.GameObjects.Container } {
     const [from, to] = mode === 'versus' ? [W / 2, W * EXPANDED] : [W * (1 - EXPANDED), W / 2];
-    const corners: [number, number][] = [
-      [slantX(from, CARD_TOP) + CARD_INSET, CARD_TOP],
-      [slantX(to, CARD_TOP) - CARD_INSET, CARD_TOP],
-      [slantX(to, CARD_BOTTOM) - CARD_INSET, CARD_BOTTOM],
-      [slantX(from, CARD_BOTTOM) + CARD_INSET, CARD_BOTTOM],
-    ];
-    const g = this.add.graphics();
-    g.fillStyle(INK, UI.shadowAlpha).fillPoints(corners.map(([x, y]) => new Phaser.Math.Vector2(x + 4, y + 8)), true);
-    g.fillStyle(CARD_COLORS[mode], 0.97).fillPoints(corners.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
-    g.lineStyle(5, INK, 1).strokePoints(corners.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+    const axis = (y: number) => slantX((from + to) / 2, y); // the card's slanted middle line
+    const room = to - from - CARD_INSET * 2 - CARD_PAD * 2; // widest line that fits
 
-    const midY = (CARD_TOP + CARD_BOTTOM) / 2;
-    const cx = (slantX(from, midY) + slantX(to, midY)) / 2;
-    const text = this.add
-      .text(cx, midY - 50, t(`mode.${mode}Info`), {
-        fontFamily: UI_FONT,
-        fontSize: '38px',
-        color: UI.inkCss,
-        fontStyle: 'bold',
-        align: 'center',
-        lineSpacing: 6,
-        wordWrap: { width: to - from - CARD_INSET * 2 - 90 },
-      })
-      .setOrigin(0.5);
-    const pillY = CARD_BOTTOM - 70;
-    const pillX = slantX((from + to) / 2, pillY);
-    // the play pill: pulsing, or greyed out with a padlock while the mode is locked
+    // hand-balanced lines (one per "\n" in the text), each centered on the slanted axis
+    const lines = t(`mode.${mode}Info`)
+      .split('\n')
+      .map((line) => this.add.text(0, 0, line, { fontFamily: UI_FONT, fontSize: `${CARD_FONT}px`, color: UI.inkCss, fontStyle: 'bold' }).setOrigin(0.5));
+    const widest = Math.max(...lines.map((l) => l.width));
+    if (widest > room) lines.forEach((l) => l.setScale(room / widest));
+    const lineH = CARD_FONT * 1.3;
+    const height = CARD_PAD * 2 + lines.length * lineH + CARD_GAP + PILL_H;
+    const top = CARD_MID_Y - height / 2;
+    const bottom = top + height;
+    lines.forEach((l, k) => {
+      const y = top + CARD_PAD + lineH * (k + 0.5);
+      l.setPosition(axis(y), y);
+    });
+
+    const corners = [
+      [slantX(from, top) + CARD_INSET, top],
+      [slantX(to, top) - CARD_INSET, top],
+      [slantX(to, bottom) - CARD_INSET, bottom],
+      [slantX(from, bottom) + CARD_INSET, bottom],
+    ].map(([x, y]) => new Phaser.Math.Vector2(x, y));
+    const g = this.add.graphics();
+    g.fillStyle(INK, UI.shadowAlpha).fillPoints(corners.map((c) => new Phaser.Math.Vector2(c.x + 4, c.y + 8)), true);
+    g.fillStyle(CARD_COLORS[mode], 0.97).fillPoints(corners, true);
+    g.lineStyle(5, INK, 1).strokePoints(corners, true);
+
+    // the play pill on the same axis: pulsing, or greyed out with a padlock while the mode is locked
+    const pillY = bottom - CARD_PAD - PILL_H / 2;
     const locked = LOCKED_MODES.includes(mode);
     const pill = this.add.graphics();
-    pill.fillStyle(INK, UI.shadowAlpha).fillRoundedRect(-130, -30, 260, 72, 36);
-    pill.fillStyle(locked ? LOCKED_PILL : PILL_COLORS[mode], 1).fillRoundedRect(-130, -36, 260, 72, 36);
-    pill.lineStyle(5, INK, 1).strokeRoundedRect(-130, -36, 260, 72, 36);
+    pill.fillStyle(INK, UI.shadowAlpha).fillRoundedRect(-130, -PILL_H / 2 + 6, 260, PILL_H, PILL_H / 2);
+    pill.fillStyle(locked ? LOCKED_PILL : PILL_COLORS[mode], 1).fillRoundedRect(-130, -PILL_H / 2, 260, PILL_H, PILL_H / 2);
+    pill.lineStyle(5, INK, 1).strokeRoundedRect(-130, -PILL_H / 2, 260, PILL_H, PILL_H / 2);
     const label = this.add
       .text(locked ? 28 : 0, 0, t('mode.play'), { fontFamily: DISPLAY_FONT, fontSize: '52px', color: locked ? LOCKED_TEXT : UI.inkCss })
       .setOrigin(0.5);
-    const play = this.add.container(pillX, pillY, [pill, label]);
+    const play = this.add.container(axis(pillY), pillY, [pill, label]);
     if (locked) play.add(addIcon(this, -62, -4, ICON.lock, 0.8));
     else this.tweens.add({ targets: label, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    return { card: this.add.container(0, 0, [g, text, play]), play };
+    return { card: this.add.container(0, 0, [g, ...lines, play]), play };
   }
 
   /** Bakes a poster raccoon of a player in a pose (once per raccoon, pose and size). */
