@@ -20,16 +20,21 @@ const TRACK_H = 22;
 const KNOB_R = 34;
 const STOP_R = 7;
 const HIT_H = 100; // generous touch area
+const TAP_SLOP = 12; // a two-step (on/off) slider counts a press that moved less than this as a tap
 
 /**
  * Touch-friendly slider with a few discrete steps: drag the knob or tap the track;
  * the knob snaps to the nearest step and the current step's label is shown to the right.
+ * A two-step (on/off) slider flips on every tap, wherever it lands; dragging still works.
  */
 export function createStepSlider(scene: Phaser.Scene, o: StepSliderOptions): void {
   const steps = o.labels.length;
   const stepX = (i: number) => o.x + (o.width * i) / (steps - 1);
   let index = o.index;
   let dragging: number | null = null; // pointer id
+  const toggle = steps === 2;
+  let downX = 0;
+  let moved = false; // toggle: the press became a drag
 
   const g = scene.add.graphics();
   const label = scene.add
@@ -57,6 +62,10 @@ export function createStepSlider(scene: Phaser.Scene, o: StepSliderOptions): voi
 
   const setFromX = (x: number) => {
     const i = Phaser.Math.Clamp(Math.round(((x - o.x) / o.width) * (steps - 1)), 0, steps - 1);
+    setIndex(i);
+  };
+
+  const setIndex = (i: number) => {
     if (i === index) return;
     index = i;
     audio.play('click');
@@ -70,15 +79,24 @@ export function createStepSlider(scene: Phaser.Scene, o: StepSliderOptions): voi
   zone.on('pointerdown', (p: Phaser.Input.Pointer) => {
     dragging = p.id;
     draw(true);
-    setFromX(p.x);
+    if (toggle) {
+      downX = p.x;
+      moved = false;
+    } else setFromX(p.x);
   });
   const onMove = (p: Phaser.Input.Pointer) => {
-    if (p.id === dragging) setFromX(p.x);
+    if (p.id !== dragging) return;
+    if (toggle && !moved) {
+      if (Math.abs(p.x - downX) < TAP_SLOP) return;
+      moved = true;
+    }
+    setFromX(p.x);
   };
   let committed = index;
   const onUp = (p: Phaser.Input.Pointer) => {
     if (p.id !== dragging) return;
     dragging = null;
+    if (toggle && !moved) setIndex(1 - index);
     draw(false);
     if (o.commitOnRelease && index !== committed) {
       committed = index;
