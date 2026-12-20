@@ -29,7 +29,7 @@ export const en = {
   'settings.off': 'Off',
   'settings.toMenu': 'Main menu',
   'menu.obstacles': 'Obstacles',
-  'menu.obstaclesCount': '{n} of {total} on',
+  'menu.obstaclesCount': 'Choose ({n} of {total} on)',
   'obstacles.title': 'Obstacles and helps',
   'obstacles.hazards': 'Obstacles',
   'obstacles.helps': 'Helps',

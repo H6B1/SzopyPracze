@@ -44,17 +44,17 @@ export class MenuScene extends Phaser.Scene {
 
     this.drawLanguageButtons();
     // all options are sliders; the player count rebuilds the panels, so it applies on release
-    this.sliderRow(t('menu.players'), 205, [1, 2, 3], (n) => t(`players.${n}` as TranslationKey), session.playerCount, (n) => {
+    this.sliderRow(t('menu.players'), 195, [1, 2, 3], (n) => t(`players.${n}` as TranslationKey), session.playerCount, (n) => {
       this.change(() => {
         session.playerCount = n;
       });
     }, true);
-    this.sliderRow(t('menu.duration'), 295, [...MATCH_DURATIONS_MIN], (n) => t('menu.minutes', { n }), session.durationMin, (n) => {
+    this.sliderRow(t('menu.duration'), 275, [...MATCH_DURATIONS_MIN], (n) => t('menu.minutes', { n }), session.durationMin, (n) => {
       session.durationMin = n;
       saveSession();
     });
     const tempos = TEMPO_OPTIONS as readonly number[];
-    this.sliderRow(t('menu.difficulty'), 385, tempos, (n) => t(`difficulty.${tempos.indexOf(n)}` as TranslationKey), session.tempo, (n) => {
+    this.sliderRow(t('menu.difficulty'), 355, tempos, (n) => t(`difficulty.${tempos.indexOf(n)}` as TranslationKey), session.tempo, (n) => {
       session.tempo = n;
       saveSession();
     });
@@ -92,8 +92,8 @@ export class MenuScene extends Phaser.Scene {
     bakeStatic(this, (g) => drawHills(g), -1);
     // cream card behind the option rows so labels stay readable over the hatched hills
     bakeStatic(this, (g) => {
-      g.fillStyle(UI.panel, 0.92).fillRoundedRect(200, 150, 1520, 290, 30);
-      g.lineStyle(5, UI.ink, 1).strokeRoundedRect(200, 150, 1520, 290, 30);
+      g.fillStyle(UI.panel, 0.92).fillRoundedRect(200, 140, 1520, 340, 30);
+      g.lineStyle(5, UI.ink, 1).strokeRoundedRect(200, 140, 1520, 340, 30);
     }, 0);
   }
 
@@ -122,15 +122,17 @@ export class MenuScene extends Phaser.Scene {
     });
   }
 
-  /** Opens the obstacle selector; shows how many obstacles and helps are on. */
+  /** Fourth option row: opens the obstacle selector; shows how many obstacles and helps are on. */
   private drawObstaclesButton(): void {
     const all = Object.values(session.obstacles);
+    const y = 435;
+    this.add.text(260, y, t('menu.obstacles'), { fontFamily: FONT, fontSize: '48px', color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
     createButton(this, {
-      x: 1575,
-      y: 250,
-      width: 250,
-      height: 140,
-      label: `${t('menu.obstacles')}\n${t('menu.obstaclesCount', { n: all.filter(Boolean).length, total: all.length })}`,
+      x: 930,
+      y,
+      width: 480,
+      height: 64,
+      label: t('menu.obstaclesCount', { n: all.filter(Boolean).length, total: all.length }),
       fontSize: 34,
       onClick: () => {
         this.scene.pause();
@@ -165,8 +167,8 @@ export class MenuScene extends Phaser.Scene {
     const gap = 40;
     const total = session.playerCount * panelW + (session.playerCount - 1) * gap;
     const startX = (GAME_WIDTH - total) / 2 + panelW / 2;
-    const top = 465;
-    const panelH = 440;
+    const top = 500;
+    const panelH = 430;
 
     for (let i = 0; i < session.playerCount; i++) {
       const cx = startX + i * (panelW + gap);

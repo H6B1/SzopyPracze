@@ -31,7 +31,7 @@ export const pl: Record<TranslationKey, string> = {
   'settings.off': 'Wył.',
   'settings.toMenu': 'Menu główne',
   'menu.obstacles': 'Przeszkody',
-  'menu.obstaclesCount': '{n} z {total} wł.',
+  'menu.obstaclesCount': 'Wybierz ({n} z {total} wł.)',
   'obstacles.title': 'Przeszkody i ułatwienia',
   'obstacles.hazards': 'Przeszkody',
   'obstacles.helps': 'Ułatwienia',
