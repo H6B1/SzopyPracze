@@ -23,7 +23,6 @@ const EXPANDED = 0.85; // share of the screen for the chosen side
 const MOVE_TIME = 380; // ms to slide the separator
 const ENTER_TIME = 520; // ms to slide it off the screen when entering a mode
 const GREY_MAX = 0.5; // a fully squeezed side is washed with grey this much
-const GREY_LOCKED = 0.3; // a locked mode always is
 const GREY = 0x8d8f8c;
 const SEPARATOR_W = 14;
 const CARD_TOP = 330;
@@ -38,13 +37,16 @@ const TEX_HEART = 'mode-heart';
 const INK = PAL.outline;
 const TITLE_STROKE = '#7d7872';
 const PILL_COLORS: Record<GameMode, number> = { versus: PAL.mustard, coop: 0x6fb6ea };
+const LOCKED_PILL = 0xc4c4be;
+const LOCKED_TEXT = '#6f706b';
 const CARD_COLORS: Record<GameMode, number> = { versus: 0xfbf3dc, coop: 0xeef6fc };
 
 interface Side {
   panel: Phaser.GameObjects.Container;
   content: Phaser.GameObjects.Container; // the raccoons
   title: Phaser.GameObjects.Container;
-  grey: Phaser.GameObjects.Rectangle; // wash over a squeezed (or locked) side
+  grey: Phaser.GameObjects.Rectangle; // wash over a squeezed side
+  play: Phaser.GameObjects.Container; // the play pill on the description card
 }
 
 /** Irregular zigzag of the separator: [y, x offset] corners around the slanted line. */
@@ -110,19 +112,23 @@ export class ModeScene extends Phaser.Scene {
 
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       const mode = this.sideAt(p.x, p.y);
-      if (!p.wasTouch && !LOCKED_MODES.includes(mode)) this.focus(mode); // mouse: hover widens; touch: the first tap does
+      if (!p.wasTouch) this.focus(mode); // mouse: hover widens; touch: the first tap does
     });
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (over.length > 0) return; // the settings gear
       const mode = this.sideAt(p.x, p.y);
-      if (LOCKED_MODES.includes(mode)) this.refuse(mode);
-      else if (this.focused === mode) this.enter(mode);
-      else this.focus(mode);
+      if (this.focused !== mode) this.focus(mode);
+      else if (LOCKED_MODES.includes(mode)) this.refuse(mode);
+      else this.enter(mode);
     });
     const keys = this.input.keyboard;
     keys?.on('keydown-LEFT', () => this.focus('versus'));
-    keys?.on('keydown-RIGHT', () => (LOCKED_MODES.includes('coop') ? this.refuse('coop') : this.focus('coop')));
-    const confirm = () => this.focused && this.enter(this.focused);
+    keys?.on('keydown-RIGHT', () => this.focus('coop'));
+    const confirm = () => {
+      if (!this.focused) return;
+      if (LOCKED_MODES.includes(this.focused)) this.refuse(this.focused);
+      else this.enter(this.focused);
+    };
     keys?.on('keydown-ENTER', confirm);
     keys?.on('keydown-SPACE', confirm);
 
@@ -150,12 +156,12 @@ export class ModeScene extends Phaser.Scene {
     this.slideTo(mode === 'versus' ? W * EXPANDED : W * (1 - EXPANDED), MOVE_TIME);
   }
 
-  /** A locked mode shakes its title instead of opening. */
+  /** A locked mode can be looked at, but its locked play button just shakes. */
   private refuse(mode: GameMode): void {
-    const title = this.sides[mode].title;
-    if (this.tweens.isTweening(title)) return;
+    const play = this.sides[mode].play;
+    if (this.tweens.isTweening(play)) return;
     audio.play('click');
-    this.tweens.add({ targets: title, angle: { from: -4, to: 4 }, duration: 70, yoyo: true, repeat: 3, onComplete: () => title.setAngle(0) });
+    this.tweens.add({ targets: play, angle: { from: -6, to: 6 }, duration: 70, yoyo: true, repeat: 3, onComplete: () => play.setAngle(0) });
   }
 
   private enter(mode: GameMode): void {
@@ -189,7 +195,7 @@ export class ModeScene extends Phaser.Scene {
 
     const squeezed = (amount: number) => Math.min(1, Math.max(0, amount) / (W * (EXPANDED - 0.5)));
     const grey = (mode: GameMode, amount: number) =>
-      this.sides[mode].grey.setAlpha(Math.max(GREY_MAX * squeezed(amount), LOCKED_MODES.includes(mode) ? GREY_LOCKED : 0));
+      this.sides[mode].grey.setAlpha(GREY_MAX * squeezed(amount));
     grey('versus', W / 2 - s);
     grey('coop', s - W / 2);
   }
@@ -210,19 +216,19 @@ export class ModeScene extends Phaser.Scene {
       .setShadow(0, 7, 'rgba(36, 64, 30, 0.35)', 0, true, true);
     const title = this.add.container(titleX, TITLE_Y, [titleText]);
     if (mode === 'coop') title.add(createTape(this, titleText.width / 2 - 50, 85, t('mode.inProgress')));
-    if (LOCKED_MODES.includes(mode)) title.add(addIcon(this, -titleText.width / 2 - 20, 70, ICON.lock, 1.4).setAngle(-10));
     const content = this.add.container(0, 0);
     const grey = this.add.rectangle(0, 0, W, H, GREY, 1).setOrigin(0).setAlpha(0);
 
-    const panel = this.add.container(0, 0, [rt, content, grey, title, this.descriptionCard(mode)]).setDepth(mode === 'versus' ? 0 : 1);
-    return { panel, content, title, grey };
+    const { card, play } = this.descriptionCard(mode);
+    const panel = this.add.container(0, 0, [rt, content, grey, title, card]).setDepth(mode === 'versus' ? 0 : 1);
+    return { panel, content, title, grey, play };
   }
 
   /**
    * The mode's description on a card that lies in the strip uncovered when this side widens
    * (under the other side until then), slanted like the separator.
    */
-  private descriptionCard(mode: GameMode): Phaser.GameObjects.Container {
+  private descriptionCard(mode: GameMode): { card: Phaser.GameObjects.Container; play: Phaser.GameObjects.Container } {
     const [from, to] = mode === 'versus' ? [W / 2, W * EXPANDED] : [W * (1 - EXPANDED), W / 2];
     const corners: [number, number][] = [
       [slantX(from, CARD_TOP) + CARD_INSET, CARD_TOP],
@@ -250,11 +256,19 @@ export class ModeScene extends Phaser.Scene {
       .setOrigin(0.5);
     const pillY = CARD_BOTTOM - 70;
     const pillX = slantX((from + to) / 2, pillY);
-    g.fillStyle(PILL_COLORS[mode], 1).fillRoundedRect(pillX - 130, pillY - 36, 260, 72, 36);
-    g.lineStyle(5, INK, 1).strokeRoundedRect(pillX - 130, pillY - 36, 260, 72, 36);
-    const play = this.add.text(pillX, pillY, t('mode.play'), { fontFamily: DISPLAY_FONT, fontSize: '52px', color: UI.inkCss }).setOrigin(0.5);
-    this.tweens.add({ targets: play, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    return this.add.container(0, 0, [g, text, play]);
+    // the play pill: pulsing, or greyed out with a padlock while the mode is locked
+    const locked = LOCKED_MODES.includes(mode);
+    const pill = this.add.graphics();
+    pill.fillStyle(INK, UI.shadowAlpha).fillRoundedRect(-130, -30, 260, 72, 36);
+    pill.fillStyle(locked ? LOCKED_PILL : PILL_COLORS[mode], 1).fillRoundedRect(-130, -36, 260, 72, 36);
+    pill.lineStyle(5, INK, 1).strokeRoundedRect(-130, -36, 260, 72, 36);
+    const label = this.add
+      .text(locked ? 28 : 0, 0, t('mode.play'), { fontFamily: DISPLAY_FONT, fontSize: '52px', color: locked ? LOCKED_TEXT : UI.inkCss })
+      .setOrigin(0.5);
+    const play = this.add.container(pillX, pillY, [pill, label]);
+    if (locked) play.add(addIcon(this, -62, -4, ICON.lock, 0.8));
+    else this.tweens.add({ targets: label, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    return { card: this.add.container(0, 0, [g, text, play]), play };
   }
 
   /** Bakes a poster raccoon of a player in a pose (once per raccoon, pose and size). */
