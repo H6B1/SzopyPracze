@@ -4,9 +4,12 @@ import {
   FPS_OPTIONS,
   DEFAULT_TEMPO,
   MATCH_DURATIONS_MIN,
+  HELP_OPTIONS,
   MAX_PLAYERS,
+  OBSTACLE_OPTIONS,
   RACCOON_COUNT,
   TEMPO_OPTIONS,
+  type ObstacleOption,
 } from '../config';
 
 export type ControlScheme = 'keyboard' | 'touch';
@@ -24,6 +27,8 @@ export interface SessionSettings {
   fps: number;
   musicOn: boolean;
   soundsOn: boolean;
+  /** Which obstacles and helps happen in the game. */
+  obstacles: Record<ObstacleOption, boolean>;
 }
 
 const STORAGE_KEY = 'szopy.session';
@@ -40,6 +45,7 @@ function defaults(): SessionSettings {
     fps: DEFAULT_FPS,
     musicOn: true,
     soundsOn: true,
+    obstacles: Object.fromEntries([...OBSTACLE_OPTIONS, ...HELP_OPTIONS].map((o) => [o, true])) as Record<ObstacleOption, boolean>,
   };
 }
 
@@ -56,6 +62,9 @@ function load(): SessionSettings {
     if ((FPS_OPTIONS as readonly number[]).includes(raw.fps)) base.fps = raw.fps;
     if (typeof raw.musicOn === 'boolean') base.musicOn = raw.musicOn;
     if (typeof raw.soundsOn === 'boolean') base.soundsOn = raw.soundsOn;
+    for (const o of Object.keys(base.obstacles) as ObstacleOption[]) {
+      if (typeof raw.obstacles?.[o] === 'boolean') base.obstacles[o] = raw.obstacles[o];
+    }
     if (Array.isArray(raw.players)) {
       raw.players.slice(0, MAX_PLAYERS).forEach((p: Partial<PlayerSetup>, i: number) => {
         if (p?.controls === 'keyboard' || p?.controls === 'touch') base.players[i].controls = p.controls;

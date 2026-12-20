@@ -61,6 +61,10 @@ export const POINTS = {
 export type ObstacleType = 'ball' | 'bird' | 'rain' | 'wind';
 
 export const OBSTACLE_TYPES: readonly ObstacleType[] = ['ball', 'bird', 'rain', 'wind'];
+/** Obstacles and helps that can be switched on/off in the menu (all on by default). */
+export type ObstacleOption = 'rain' | 'puddles' | 'bird' | 'ball' | 'windStrong' | 'windLight';
+export const OBSTACLE_OPTIONS: readonly ObstacleOption[] = ['rain', 'puddles', 'bird', 'ball', 'windStrong'];
+export const HELP_OPTIONS: readonly ObstacleOption[] = ['windLight']; // things that make the game easier
 export const OBSTACLE_MIN_INTERVAL = 10; // s between obstacles (divided by tempo)
 export const OBSTACLE_MAX_INTERVAL = 25;
 export const OBSTACLE_WARNING_TIME = 2; // s of warning before the effect (divided by tempo)
