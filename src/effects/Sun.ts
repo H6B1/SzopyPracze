@@ -19,11 +19,12 @@ const GLOW = 0xffe08a; // warm light over the whole scene while the sun shines
 const GLOW_ALPHA = 0.16;
 const GLOW_DEPTH = 1040; // above the yards, below the rain
 const FADE_MS = 900;
-const RAY_SPIN = 6; // degrees per second
+const RAY_FRAMES = 12; // baked frames of the rays' wave, played in a loop
+const RAY_WAVE_TIME = 1.6; // s for the wave to run once along the rays
 const ROW_SPACING = 7; // same engraving stripes as the clouds
 
 const TEX_DISC = 'sun-disc';
-const TEX_RAYS = 'sun-rays';
+const TEX_RAYS = (frame: number) => `sun-rays-${frame}`;
 
 /**
  * Sun in the style of the sky (an engraving, like the clouds): the disc is drawn with horizontal stripes,
@@ -33,38 +34,49 @@ function createSunTextures(scene: Phaser.Scene): void {
   if (scene.textures.exists(TEX_DISC)) return;
   const rng = new Rng(4242);
 
-  // rays: wavy, made of short engraved dashes (thick by the sun, thinner outward), long and short ones alternating
+  // rays: wavy, made of short engraved dashes (thick by the sun, thinner outward), long and short ones alternating.
+  // The dashes are the same in every frame; only the wave moves outward along them.
   const size = (SUN_R + RAY_LEN + RAY_WAVE_AMP + 10) * 2;
   const c = size / 2;
-  const rays = document.createElement('canvas');
-  rays.width = rays.height = size;
-  const r = rays.getContext('2d')!;
-  r.lineCap = 'round';
-  /** Point at distance `d` from the center along ray angle `a`, pushed sideways by the wave. */
-  const along = (a: number, d: number): [number, number] => {
-    const side = Math.sin(((d - SUN_R) / 46) * Math.PI * RAY_WAVES) * RAY_WAVE_AMP;
-    return [c + Math.cos(a) * d - Math.sin(a) * side, c + Math.sin(a) * d + Math.cos(a) * side];
-  };
-  for (let i = 0; i < RAY_COUNT; i++) {
-    const a = (i / RAY_COUNT) * Math.PI * 2;
-    const long = i % 2 === 0;
-    const len = long ? RAY_LEN : RAY_LEN * RAY_SHORT;
-    r.strokeStyle = long ? '#f2b84b' : '#f7d27e';
+  const dashes = Array.from({ length: RAY_COUNT }, (_, i) => {
+    const len = i % 2 === 0 ? RAY_LEN : RAY_LEN * RAY_SHORT;
+    const out: [number, number][] = [];
     let d = SUN_R + 10;
     while (d < SUN_R + len) {
       const end = Math.min(SUN_R + len, d + 9 + rng.next() * 6);
-      r.lineWidth = (long ? 5.5 : 4) * (1 - ((d - SUN_R) / len) * 0.5);
-      r.beginPath();
-      for (let x = d; x <= end; x += 1.5) {
-        const [px, py] = along(a, x);
-        if (x === d) r.moveTo(px, py);
-        else r.lineTo(px, py);
-      }
-      r.stroke();
+      out.push([d, end]);
       d = end + 4;
     }
+    return { len, out };
+  });
+  for (let frame = 0; frame < RAY_FRAMES; frame++) {
+    const phase = (frame / RAY_FRAMES) * Math.PI * 2;
+    const rays = document.createElement('canvas');
+    rays.width = rays.height = size;
+    const r = rays.getContext('2d')!;
+    r.lineCap = 'round';
+    /** Point at distance `d` from the center along ray angle `a`, pushed sideways by the wave. */
+    const along = (a: number, d: number): [number, number] => {
+      const side = Math.sin(((d - SUN_R) / 46) * Math.PI * RAY_WAVES - phase) * RAY_WAVE_AMP;
+      return [c + Math.cos(a) * d - Math.sin(a) * side, c + Math.sin(a) * d + Math.cos(a) * side];
+    };
+    dashes.forEach(({ len, out }, i) => {
+      const a = (i / RAY_COUNT) * Math.PI * 2;
+      const long = i % 2 === 0;
+      r.strokeStyle = long ? '#f2b84b' : '#f7d27e';
+      for (const [from, to] of out) {
+        r.lineWidth = (long ? 5.5 : 4) * (1 - ((from - SUN_R) / len) * 0.5);
+        r.beginPath();
+        for (let x = from; x <= to; x += 1.5) {
+          const [px, py] = along(a, x);
+          if (x === from) r.moveTo(px, py);
+          else r.lineTo(px, py);
+        }
+        r.stroke();
+      }
+    });
+    scene.textures.addCanvas(TEX_RAYS(frame), rays);
   }
-  scene.textures.addCanvas(TEX_RAYS, rays);
 
   // disc: horizontal stripes inside a circle, with short random breaks like the clouds
   const pad = 14;
@@ -111,10 +123,11 @@ export class Sun {
   private readonly rays: Phaser.GameObjects.Image;
   private readonly cover: Phaser.GameObjects.Container;
   private readonly glow: Phaser.GameObjects.Rectangle;
+  private waveTime = 0;
 
   constructor(private readonly scene: Phaser.Scene) {
     createSunTextures(scene);
-    this.rays = scene.add.image(0, 0, TEX_RAYS);
+    this.rays = scene.add.image(0, 0, TEX_RAYS(0));
     this.sun = scene.add
       .container(SUN_X, SUN_Y, [this.rays, scene.add.image(0, 0, TEX_DISC)])
       .setScale(HIDDEN_SCALE)
@@ -131,7 +144,8 @@ export class Sun {
   }
 
   update(deltaMs: number): void {
-    this.rays.angle += (RAY_SPIN * Math.min(deltaMs, 100)) / 1000;
+    this.waveTime = (this.waveTime + Math.min(deltaMs, 100) / 1000) % RAY_WAVE_TIME;
+    this.rays.setTexture(TEX_RAYS(Math.floor((this.waveTime / RAY_WAVE_TIME) * RAY_FRAMES)));
   }
 
   /** The cloud slides away and the sun shines. */
