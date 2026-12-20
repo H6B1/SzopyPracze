@@ -43,6 +43,8 @@ export const pl: Record<TranslationKey, string> = {
   'option.ball': 'Piłka (szkolny autobus)',
   'option.windStrong': 'Silny wiatr',
   'option.windLight': 'Lekki wiaterek',
+  'option.sun': 'Słońce',
+  'option.friend': 'Wizyta znajomego',
   'raccoon.0': 'Rysio',
   'raccoon.1': 'Mela',
   'raccoon.2': 'Bruno',
@@ -80,6 +82,8 @@ export const pl: Record<TranslationKey, string> = {
   'obstacle.ball': 'Szkolny autobus! Uwaga na piłkę!',
   'obstacle.bird': 'Ptak nad głową!',
   'obstacle.windLight': 'Nadciąga lekki wiaterek!',
+  'obstacle.sun': 'Wyszło słońce! Wszystko schnie w mig!',
+  'obstacle.friend': '{name} wpada pogadać i pomoże!',
   'obstacle.windStrong': 'Silny wiatr!',
   'obstacle.rain': 'Nadchodzi deszcz!',
 };

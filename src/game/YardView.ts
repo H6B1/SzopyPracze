@@ -14,6 +14,7 @@ const TARGET_UNDERLAY_ALPHA = 0.7; // dark outline under the bright one, relativ
 const TARGET_COLOR = 0xff6a00; // vivid orange: the complement-ish of the green grass, unlike the pastel player colors
 const TARGET_FILL_ALPHA = 0.22; // soft glow inside the cell, relative to the pulse
 const TOSS_ARC = 90; // px the tossed laundry rises above the straight line
+const STEAM_EVERY = 0.12; // s between steam puffs from each wet item drying in the sun
 
 /** Clothes shown in a basket plus a round badge with the item count. */
 interface BasketView {
@@ -53,6 +54,7 @@ export class YardView {
   private readonly groundItems = new Map<number, Phaser.GameObjects.Image>(); // by clothes id
   private lastCell = { col: -1, row: -1 };
   private time = 0;
+  private steamLeft = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -163,6 +165,32 @@ export class YardView {
 
     this.syncGround();
     this.drawOverlay();
+    this.updateSteam(dt);
+  }
+
+  /** In the sun, steam rises from the wet clothes on the line while they dry. */
+  private updateSteam(dt: number): void {
+    if (!this.model.sunny) return;
+    this.steamLeft -= dt;
+    if (this.steamLeft > 0) return;
+    this.steamLeft = STEAM_EVERY;
+    this.model.slots.forEach((s, i) => {
+      if (s.item?.state !== 'wet') return;
+      const peg = this.yard.lineSlots[i];
+      const puff = this.scene.add
+        .circle(peg.pegX + Phaser.Math.FloatBetween(-20, 20), peg.pegY + Phaser.Math.FloatBetween(10, 40), Phaser.Math.FloatBetween(7, 12), 0xffffff, 0.75)
+        .setDepth(899);
+      this.scene.tweens.add({
+        targets: puff,
+        y: puff.y - Phaser.Math.FloatBetween(60, 95),
+        x: puff.x + Phaser.Math.FloatBetween(-12, 12),
+        scale: 1.9,
+        alpha: 0,
+        duration: 700,
+        ease: 'Sine.easeOut',
+        onComplete: () => puff.destroy(),
+      });
+    });
   }
 
   /** Clothes on the lawn: new ones fall from their peg, picked-up ones disappear. */

@@ -41,6 +41,8 @@ export const en = {
   'option.ball': 'Ball (school bus)',
   'option.windStrong': 'Strong wind',
   'option.windLight': 'Light breeze',
+  'option.sun': 'Sunshine',
+  'option.friend': 'A friend drops by',
   'raccoon.0': 'Rocky',
   'raccoon.1': 'Daisy',
   'raccoon.2': 'Bruno',
@@ -78,6 +80,8 @@ export const en = {
   'obstacle.ball': 'School bus! Watch out for the ball!',
   'obstacle.bird': 'Bird above!',
   'obstacle.windLight': 'A light breeze is coming!',
+  'obstacle.sun': 'The sun is out! Everything dries at once!',
+  'obstacle.friend': '{name} drops by for a chat and will help!',
   'obstacle.windStrong': 'Strong wind!',
   'obstacle.rain': 'Rain is coming!',
 } as const;

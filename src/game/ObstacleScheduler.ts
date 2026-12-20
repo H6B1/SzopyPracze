@@ -5,6 +5,7 @@ import {
   OBSTACLE_TYPES,
   OBSTACLE_WARNING_TIME,
   RAIN_DURATION,
+  SUN_DURATION,
   WIND_DURATION_MAX,
   WIND_DURATION_MIN,
   type ObstacleOption,
@@ -76,6 +77,7 @@ export class ObstacleScheduler {
   private next(): Obstacle {
     const type = this.rng.pick(this.types);
     if (type === 'rain') return { type, duration: RAIN_DURATION / this.tempo };
+    if (type === 'sun') return { type, duration: SUN_DURATION / this.tempo };
     if (type === 'wind') {
       return {
         type,

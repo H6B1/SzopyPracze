@@ -36,6 +36,8 @@ export const ICON = {
   ball: 'icon-ball',
   windStrong: 'icon-wind-strong',
   windLight: 'icon-wind-light',
+  sun: 'icon-sun',
+  friend: 'icon-friend',
 } as const;
 
 const CORAL = '#e2674a';
@@ -116,6 +118,20 @@ const ICONS: Record<string, IconDef> = {
     body:
       swoosh(30, 30, 3.5) + swoosh(46, 20, 3.5) +
       `<path d="M44 50 Q50 40 58 42 Q56 52 44 50 Z" fill="#8fb34a" stroke="${INK}" stroke-width="2.5"/>`,
+  },
+  [ICON.sun]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M32 32 L60.8 28.5 L60.8 35.5 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L54.8 49.9 L49.9 54.8 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L35.5 60.8 L28.5 60.8 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L14.1 54.8 L9.2 49.9 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L3.2 35.5 L3.2 28.5 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L9.2 14.1 L14.1 9.2 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L28.5 3.2 L35.5 3.2 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L49.9 9.2 L54.8 14.1 Z" fill="#ffb347" ${stroke}/>` +
+      `<circle cx="32" cy="32" r="15" fill="#ffd25a" ${stroke}/>`,
+  },
+  [ICON.friend]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M8 12 H56 Q60 12 60 16 V40 Q60 44 56 44 H30 L18 56 L20 44 H8 Q4 44 4 40 V16 Q4 12 8 12 Z" fill="#ffffff" ${stroke}/>` +
+      `<circle cx="20" cy="28" r="4" fill="${INK}"/><circle cx="32" cy="28" r="4" fill="${INK}"/><circle cx="44" cy="28" r="4" fill="${INK}"/>`,
   },
 };
 

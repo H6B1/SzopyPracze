@@ -13,6 +13,7 @@ import {
   CAR_SPLASH_CHANCE,
   POINTS,
   PUDDLE_TIME,
+  SUN_DRY_TIME,
   TOSS_TIME,
   WASH_TIME,
   WIND_LIGHT_DRY_SPEEDUP,
@@ -97,6 +98,8 @@ export class YardModel {
   readonly ground: GroundItem[] = [];
   readonly player: CellPos;
   raining = false;
+  /** The sun is out: wet clothes on the line dry within SUN_DRY_TIME. */
+  sunny = false;
   /** Seconds the rain puddles in front of the yard still last after the rain. */
   puddleLeft = 0;
   wind: WindState = 'none';
@@ -157,7 +160,7 @@ export class YardModel {
         return;
       }
       if (s.item.state === 'wet') {
-        s.dryLeft -= dt * dryRate;
+        s.dryLeft -= this.sunny ? (dt * s.dryTotal) / SUN_DRY_TIME : dt * dryRate;
         if (s.dryLeft <= 0) {
           s.dryLeft = 0;
           s.item.state = 'dry';
@@ -293,6 +296,11 @@ export class YardModel {
       }
     }
     for (const g of this.ground) if (g.item.state === 'dry') g.item.state = 'wet';
+  }
+
+  /** Sun: everything wet on the line (also what gets hung meanwhile) dries almost at once. */
+  setSun(on: boolean): void {
+    this.sunny = on;
   }
 
   setWind(strength: WindState): void {

@@ -111,10 +111,12 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace): Result 
         if (obstacle.type === 'ball') lost += m.ballHit() !== null ? 1 : 0;
         if (obstacle.type === 'rain') m.setRain(true);
         if (obstacle.type === 'wind') m.setWind(obstacle.strength!);
+        if (obstacle.type === 'sun') m.setSun(true);
       }
       if (phase === 'end') {
         if (obstacle.type === 'rain') m.setRain(false);
         if (obstacle.type === 'wind') m.setWind('none');
+        if (obstacle.type === 'sun') m.setSun(false);
       }
     }
     // cars in the lane next to the sidewalk splash through rain puddles (timing approximated: instantly)

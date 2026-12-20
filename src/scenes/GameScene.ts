@@ -5,6 +5,7 @@ import { session } from '../core/session';
 import { audio } from '../audio/AudioEngine';
 import { Clouds } from '../effects/Clouds';
 import { ObstacleFx } from '../effects/ObstacleFx';
+import { Sun } from '../effects/Sun';
 import { Wind } from '../effects/Wind';
 import { Hud } from '../game/Hud';
 import { KeyboardInput } from '../game/KeyboardInput';
@@ -33,6 +34,8 @@ const WARNING_KEYS: Record<ObstacleType, TranslationKey> = {
   bird: 'obstacle.bird',
   rain: 'obstacle.rain',
   wind: 'obstacle.windStrong',
+  sun: 'obstacle.sun',
+  friend: 'obstacle.friend',
 };
 
 interface PlayerSlot {
@@ -47,6 +50,7 @@ export class GameScene extends Phaser.Scene {
   yards: YardAnchors[] = [];
   private wind!: Wind;
   private clouds!: Clouds;
+  private sun!: Sun;
   private players: PlayerSlot[] = [];
   private hud!: Hud;
   private timeLeft = 0;
@@ -68,6 +72,7 @@ export class GameScene extends Phaser.Scene {
     // The drying line and the front fence get their own layers at their ground y, so characters sort between them.
     bakeStatic(this, (g) => drawSky(g), -3);
     this.clouds = new Clouds(this, -2);
+    this.sun = new Sun(this);
     const lineY = lineGroundY(gardenGrid(yardLeft(styles.length, 0)));
     this.yards = bakeLayers(this, [-1, lineY, FRONT_LAYER_Y], ([ground, line, front]) => {
       drawHills(ground);
@@ -129,6 +134,7 @@ export class GameScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     this.wind.update(delta);
     this.clouds.update(delta, this.wind.cloudPush);
+    this.sun.update(delta);
     if (this.ended) return;
 
     const dt = Math.min(delta, 100) / 1000;
@@ -171,7 +177,7 @@ export class GameScene extends Phaser.Scene {
       this.obstacleTargets = SAME_OBSTACLES_FOR_ALL ? all : [this.targetRng.pick(all)];
       const key = obstacle.type === 'wind' && obstacle.strength === 'light' ? 'obstacle.windLight' : WARNING_KEYS[obstacle.type];
       this.showToast(t(key));
-      audio.play(obstacle.type === 'rain' ? 'thunder' : 'warning');
+      audio.play(obstacle.type === 'rain' ? 'thunder' : obstacle.type === 'sun' ? 'sun' : 'warning');
       this.obstacleFx.warn(obstacle, this.obstacleTargets);
       return;
     }
@@ -187,12 +193,20 @@ export class GameScene extends Phaser.Scene {
         this.wind.start(obstacle.strength!, obstacle.duration);
         targets.forEach((m) => m.setWind(obstacle.strength!));
       }
+      if (obstacle.type === 'sun') {
+        this.sun.shine();
+        targets.forEach((m) => m.setSun(true));
+      }
       return;
     }
     this.obstacleFx.end(obstacle);
     if (obstacle.type === 'rain' || obstacle.type === 'wind') audio.stopLoop(obstacle.type);
     if (obstacle.type === 'rain') targets.forEach((m) => m.setRain(false));
     if (obstacle.type === 'wind') targets.forEach((m) => m.setWind('none'));
+    if (obstacle.type === 'sun') {
+      this.sun.hide();
+      targets.forEach((m) => m.setSun(false));
+    }
   }
 
   private showToast(message: string): void {

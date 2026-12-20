@@ -63,13 +63,14 @@ export const POINTS = {
 };
 
 // ---- Obstacles ----
-export type ObstacleType = 'ball' | 'bird' | 'rain' | 'wind';
+/** Scheduled weather and events; besides the obstacles also the helps (sun, a visiting friend). */
+export type ObstacleType = 'ball' | 'bird' | 'rain' | 'wind' | 'sun' | 'friend';
 
-export const OBSTACLE_TYPES: readonly ObstacleType[] = ['ball', 'bird', 'rain', 'wind'];
+export const OBSTACLE_TYPES: readonly ObstacleType[] = ['ball', 'bird', 'rain', 'wind', 'sun'];
 /** Obstacles and helps that can be switched on/off in the menu (all on by default). */
-export type ObstacleOption = 'rain' | 'puddles' | 'bird' | 'ball' | 'windStrong' | 'windLight';
+export type ObstacleOption = 'rain' | 'puddles' | 'bird' | 'ball' | 'windStrong' | 'windLight' | 'sun' | 'friend';
 export const OBSTACLE_OPTIONS: readonly ObstacleOption[] = ['rain', 'puddles', 'bird', 'ball', 'windStrong'];
-export const HELP_OPTIONS: readonly ObstacleOption[] = ['windLight']; // things that make the game easier
+export const HELP_OPTIONS: readonly ObstacleOption[] = ['windLight', 'sun']; // things that make the game easier
 export const OBSTACLE_MIN_INTERVAL = 10; // s between obstacles (divided by tempo)
 export const OBSTACLE_MAX_INTERVAL = 25;
 export const OBSTACLE_WARNING_TIME = 2; // s of warning before the effect (divided by tempo)
@@ -78,6 +79,9 @@ export const SAME_CLOTHES_FOR_ALL = true; // same clothes order for every player
 export const FIRST_OBSTACLE_DELAY = 15; // s before the first obstacle (divided by tempo)
 export const CAR_SPLASH_CHANCE = 0.35; // chance that each hung item gets splashed (dirty) by a car driving through a puddle
 export const RAIN_DURATION = 6; // s (divided by tempo); clothes don't dry while it rains
+// Sun (a help): the sky is usually cloudy; now and then the sun comes out and dries the clothes on the line at once
+export const SUN_DURATION = 5; // s (divided by tempo) the sun shines
+export const SUN_DRY_TIME = 0.6; // s for wet clothes on the line to dry fully in the sun (not affected by tempo)
 // Street traffic: cars drive by all the time and are harmless, except through rain puddles
 export const TRAFFIC_CROSS_TIME = { far: 2.2, near: 2.6 }; // s to cross the screen per lane (far lane: next to the sidewalk)
 export const TRAFFIC_INTERVAL_MIN = 3; // s between cars in one lane (not affected by tempo)
