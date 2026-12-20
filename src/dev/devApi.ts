@@ -19,7 +19,7 @@ export interface DevApi {
   start(key: string): void;
   /** Game speed multiplier for the match (1 = normal; e.g. 4 for slow test browsers). */
   speed(k: number): void;
-  /** Starts an event now, whether switched on or not: 'rain' | 'sun' | 'friend' | 'bird' | 'ball' | 'windLight' | 'windStrong'. */
+  /** Starts an event now, whether switched on or not (`animal`: the same friend for everybody): 'rain' | 'sun' | 'friend' | 'bird' | 'ball' | 'windLight' | 'windStrong'. */
   event(type: DevEvent, options?: { duration?: number; jobs?: number; animal?: FriendAnimal }): void;
   /** Hangs clothes on a line slot of a player (0-based), e.g. hang(0, 1, 'shirt', 'dry'). */
   hang(player: number, slot: number, type?: ClothesType, state?: ClothesState): void;
@@ -75,12 +75,10 @@ export function installDevApi(game: Phaser.Game): void {
       match().timeScale = k;
     },
     event: (type, options = {}) => {
-      const { animal, ...rest } = options;
-      const look = animal ? FRIEND_ANIMALS.indexOf(animal) : undefined;
       if (type === 'windLight' || type === 'windStrong') {
-        match().forceObstacle('wind', { ...rest, strength: type === 'windLight' ? 'light' : 'strong' });
+        match().forceObstacle('wind', { ...options, strength: type === 'windLight' ? 'light' : 'strong' });
       } else {
-        match().forceObstacle(type, { ...rest, ...(look !== undefined ? { look } : {}) });
+        match().forceObstacle(type, options);
       }
     },
     hang: (player, slot, type = 'shirt', state = 'wet') => {

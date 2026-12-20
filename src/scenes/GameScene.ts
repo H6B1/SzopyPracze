@@ -186,7 +186,7 @@ export class GameScene extends Phaser.Scene {
       const all = this.players.map((_, i) => i);
       this.obstacleTargets = SAME_OBSTACLES_FOR_ALL ? all : [this.targetRng.pick(all)];
       const key = obstacle.type === 'wind' && obstacle.strength === 'light' ? 'obstacle.windLight' : WARNING_KEYS[obstacle.type];
-      this.showToast(t(key, { name: obstacle.type === 'friend' ? t(`friend.${this.friendAnimal(obstacle.look!)}`) : '' }));
+      this.showToast(t(obstacle.type === 'friend' && this.obstacleTargets.length > 1 ? 'obstacle.friends' : key));
       audio.play(obstacle.type === 'rain' ? 'thunder' : obstacle.type === 'sun' ? 'sun' : 'warning');
       this.obstacleFx.warn(obstacle, this.obstacleTargets);
       return;
@@ -204,8 +204,8 @@ export class GameScene extends Phaser.Scene {
         targets.forEach((m) => m.setWind(obstacle.strength!));
       }
       if (obstacle.type === 'friend') {
-        const animal = this.friendAnimal(obstacle.look!);
-        targets.forEach((m) => m.friendVisit(obstacle.jobs!, animal));
+        const animals = this.friendAnimals(obstacle);
+        targets.forEach((m, k) => m.friendVisit(obstacle.jobs!, animals[k % animals.length]));
       }
       if (obstacle.type === 'sun') {
         this.sun.shine();
@@ -233,9 +233,16 @@ export class GameScene extends Phaser.Scene {
     this.obstacles.force(type, options);
   }
 
-  /** The visiting friend is some other animal (a fox, a bunny...), picked by the seeded schedule. */
-  private friendAnimal(look: number): FriendAnimal {
-    return FRIEND_ANIMALS[look % FRIEND_ANIMALS.length];
+  /** Every yard gets a different friend (a fox, a bunny...): the animals shuffled with the visit's seed. */
+  private friendAnimals(obstacle: Obstacle): FriendAnimal[] {
+    if (obstacle.animal) return [obstacle.animal];
+    const rng = new Rng(obstacle.look!);
+    const animals = [...FRIEND_ANIMALS];
+    for (let i = animals.length - 1; i > 0; i--) {
+      const j = Math.floor(rng.next() * (i + 1));
+      [animals[i], animals[j]] = [animals[j], animals[i]];
+    }
+    return animals;
   }
 
   private showToast(message: string): void {

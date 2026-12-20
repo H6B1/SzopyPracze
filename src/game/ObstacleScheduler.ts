@@ -14,6 +14,7 @@ import {
   type ObstacleType,
 } from '../config';
 import type { Rng } from '../core/rng';
+import type { FriendAnimal } from './animals';
 
 export interface Obstacle {
   type: ObstacleType;
@@ -21,9 +22,11 @@ export interface Obstacle {
   strength?: 'light' | 'strong';
   /** Seconds the effect lasts (rain, wind and sun; 0 for one-off hits and the friend's visit). */
   duration: number;
-  /** Only for the friend: how many jobs they do, and a number to pick their look from. */
+  /** Only for the friend: how many jobs they do, and a seed to pick a different animal for every yard from. */
   jobs?: number;
   look?: number;
+  /** Only for the friend, from the dev API: the same animal for every yard. */
+  animal?: FriendAnimal;
 }
 
 export type ObstaclePhase = 'warn' | 'start' | 'end';
@@ -116,7 +119,7 @@ export class ObstacleScheduler {
     }
     if (type === 'friend') {
       const jobs = FRIEND_JOBS_MIN + Math.floor(random() * (FRIEND_JOBS_MAX - FRIEND_JOBS_MIN + 1));
-      return { type, duration: 0, jobs, look: Math.floor(random() * 1000) };
+      return { type, duration: 0, jobs, look: Math.floor(random() * 4294967296) };
     }
     return { type, duration: 0 };
   }
