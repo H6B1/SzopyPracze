@@ -7,8 +7,8 @@ const TAPE_COLOR = 0xffc44a;
 const INK = PAL.outline;
 const RADIUS = 12;
 
-/** Tilted yellow tape with hazard stripes at both ends and a label (mode name, "in progress"); it sways gently. */
-export function createTape(scene: Phaser.Scene, x: number, y: number, text: string, fontSize = 46): Phaser.GameObjects.Container {
+/** Tilted yellow tape with hazard stripes at both ends and a label (mode name, "in progress"); tilted by `tilt` degrees, it sways gently. */
+export function createTape(scene: Phaser.Scene, x: number, y: number, text: string, fontSize = 46, tilt = 8): Phaser.GameObjects.Container {
   const label = scene.add.text(0, 0, text, { fontFamily: DISPLAY_FONT, fontSize: `${fontSize}px`, color: UI.inkCss }).setOrigin(0.5);
   const h = Math.round(fontSize * 1.5);
   const k = h / 70; // stripes scale with the tape
@@ -37,7 +37,7 @@ export function createTape(scene: Phaser.Scene, x: number, y: number, text: stri
     }
   }
   g.lineStyle(5, INK, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, RADIUS);
-  const tape = scene.add.container(x, y, [g, label]).setAngle(-8);
-  scene.tweens.add({ targets: tape, angle: -4, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  const tape = scene.add.container(x, y, [g, label]).setAngle(-tilt);
+  scene.tweens.add({ targets: tape, angle: -tilt + 4, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   return tape;
 }
