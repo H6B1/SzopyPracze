@@ -28,7 +28,21 @@ export const ICON = {
   arrowUp: 'icon-arrow-up', // rotate for the other directions
   keycap: 'icon-keycap',
   keycapWide: 'icon-keycap-wide',
+  rain: 'icon-rain',
+  puddles: 'icon-puddles',
+  bird: 'icon-bird',
+  ball: 'icon-ball',
+  windStrong: 'icon-wind-strong',
+  windLight: 'icon-wind-light',
 } as const;
+
+const CORAL = '#e2674a';
+const TEAL = '#4f9a8f';
+const WATER = '#4f9ad0';
+const stroke = `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
+const drop = (x: number, y: number) => `<path d="M${x} ${y - 9} Q${x + 7} ${y} ${x} ${y + 5} Q${x - 7} ${y} ${x} ${y - 9} Z" fill="${WATER}" ${stroke}/>`;
+const swoosh = (y: number, len: number, width: number) =>
+  `<path d="M6 ${y} H${6 + len} Q${14 + len} ${y} ${14 + len} ${y - 7} Q${14 + len} ${y - 13} ${8 + len} ${y - 12}" fill="none" stroke="${INK}" stroke-width="${width}" stroke-linecap="round"/>`;
 
 export const KEYCAP_W = 44;
 export const KEYCAP_WIDE_W = 104;
@@ -44,6 +58,49 @@ const ICONS: Record<string, IconDef> = {
   },
   [ICON.keycap]: { w: KEYCAP_W, h: KEYCAP_H, body: keycap(KEYCAP_W) },
   [ICON.keycapWide]: { w: KEYCAP_WIDE_W, h: KEYCAP_H, body: keycap(KEYCAP_WIDE_W) },
+  // obstacles and helps (obstacle selector)
+  [ICON.rain]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M14 36 Q4 36 6 27 Q8 19 17 21 Q19 10 31 10 Q43 10 45 21 Q57 19 58 29 Q58 36 50 36 Z" fill="#ffffff" ${stroke}/>` +
+      drop(18, 48) + drop(32, 54) + drop(46, 48),
+  },
+  [ICON.puddles]: {
+    w: 64,
+    h: 64,
+    body:
+      `<ellipse cx="32" cy="50" rx="27" ry="9" fill="${WATER}" ${stroke}/>` +
+      `<ellipse cx="25" cy="48" rx="10" ry="2.5" fill="#bfe0f0"/>` +
+      drop(14, 26) + drop(32, 18) + drop(50, 26),
+  },
+  [ICON.bird]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M8 34 L24 26 H44 L56 32 L44 40 H22 Z" fill="#4a4f5c" ${stroke}/>` +
+      `<path d="M26 28 L14 8 L40 26 Z" fill="#353946" ${stroke}/>` +
+      `<path d="M55 30 L62 33 L55 35 Z" fill="#e0b04a" stroke="${INK}" stroke-width="2"/>` +
+      `<circle cx="48" cy="31" r="2.5" fill="#ffffff"/>` +
+      `<path d="M30 44 Q35 46 34 52 Q33 58 29 54 Q26 50 30 44 Z" fill="#ffffff" stroke="#9a9a92" stroke-width="2"/>`,
+  },
+  [ICON.ball]: {
+    w: 64,
+    h: 64,
+    body:
+      `<circle cx="32" cy="32" r="24" fill="#ffffff"/>` +
+      `<path d="M32 32 L52 18 A24 24 0 0 1 54 42 Z" fill="${CORAL}"/>` +
+      `<path d="M32 32 L12 46 A24 24 0 0 1 10 22 Z" fill="${TEAL}"/>` +
+      `<circle cx="32" cy="32" r="24" fill="none" stroke="${INK}" stroke-width="3.5"/>`,
+  },
+  [ICON.windStrong]: { w: 64, h: 64, body: swoosh(22, 34, 6) + swoosh(36, 42, 6) + swoosh(50, 28, 6) },
+  [ICON.windLight]: {
+    w: 64,
+    h: 64,
+    body:
+      swoosh(30, 30, 3.5) + swoosh(46, 20, 3.5) +
+      `<path d="M44 50 Q50 40 58 42 Q56 52 44 50 Z" fill="#8fb34a" stroke="${INK}" stroke-width="2.5"/>`,
+  },
 };
 
 function svgUrl({ w, h, body }: IconDef): string {
