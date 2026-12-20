@@ -17,8 +17,6 @@ export interface ButtonOptions {
   fill?: number; // overrides default fill
 }
 
-const FILL = UI.button;
-const FILL_SELECTED = UI.buttonSelected;
 const STROKE = UI.ink;
 const TEXT = UI.inkCss;
 
@@ -27,7 +25,7 @@ export function createButton(scene: Phaser.Scene, o: ButtonOptions): void {
   const g = scene.add.graphics();
   const draw = (pressed: boolean) => {
     g.clear();
-    const fill = o.fill ?? (o.selected ? FILL_SELECTED : FILL);
+    const fill = o.fill ?? (o.selected ? UI.buttonSelected : UI.button); // read at draw time: the mode theme can change
     g.fillStyle(STROKE, UI.shadowAlpha).fillRoundedRect(o.x - o.width / 2, o.y - o.height / 2 + 6, o.width, o.height, 22);
     g.fillStyle(fill, 1).fillRoundedRect(
       o.x - o.width / 2,

@@ -12,6 +12,9 @@ export const TEMPO_OPTIONS = [0.75, 1, 2.5, 5] as const;
 export const DEFAULT_MATCH_DURATION_MIN = 2;
 export const DEFAULT_TEMPO = 1;
 export const MAX_PLAYERS = 3;
+/** Game modes chosen on the first screen: everyone for themselves, or one shared team score. */
+export const GAME_MODES = ['versus', 'coop'] as const;
+export type GameMode = (typeof GAME_MODES)[number];
 export const AVAILABLE_LANGUAGES = ['en', 'pl'] as const;
 export const DEFAULT_LANGUAGE = 'en';
 

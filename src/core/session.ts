@@ -2,6 +2,7 @@ import {
   DEFAULT_FPS,
   DEFAULT_MATCH_DURATION_MIN,
   FPS_OPTIONS,
+  GAME_MODES,
   DEFAULT_TEMPO,
   MATCH_DURATIONS_MIN,
   HELP_OPTIONS,
@@ -9,6 +10,7 @@ import {
   OBSTACLE_OPTIONS,
   RACCOON_COUNT,
   TEMPO_OPTIONS,
+  type GameMode,
   type ObstacleOption,
 } from '../config';
 
@@ -20,6 +22,7 @@ export interface PlayerSetup {
 }
 
 export interface SessionSettings {
+  mode: GameMode;
   playerCount: number;
   players: PlayerSetup[]; // always MAX_PLAYERS entries; only the first playerCount are used
   durationMin: number;
@@ -35,6 +38,7 @@ const STORAGE_KEY = 'szopy.session';
 
 function defaults(): SessionSettings {
   return {
+    mode: 'versus',
     playerCount: 2,
     players: Array.from({ length: MAX_PLAYERS }, (_, i) => ({
       controls: 'keyboard' as ControlScheme,
@@ -54,6 +58,7 @@ function load(): SessionSettings {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
     if (!raw) return base;
+    if ((GAME_MODES as readonly string[]).includes(raw.mode)) base.mode = raw.mode;
     if (Number.isInteger(raw.playerCount) && raw.playerCount >= 1 && raw.playerCount <= MAX_PLAYERS) {
       base.playerCount = raw.playerCount;
     }

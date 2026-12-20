@@ -1,14 +1,14 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { HORIZON_Y } from './layout';
-import { PAL } from './palette';
+import { BACKDROP, PAL, type Backdrop } from './palette';
 
 type G = Phaser.GameObjects.Graphics;
 
 /** Sky: flat mint with a slightly deeper band toward the horizon. */
-export function drawSky(g: G): void {
-  g.fillStyle(PAL.sky, 1).fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
-  g.fillStyle(PAL.skyDeep, 0.5).fillRect(0, HORIZON_Y - 120, GAME_WIDTH, 120);
+export function drawSky(g: G, b: Backdrop = BACKDROP): void {
+  g.fillStyle(b.sky, 1).fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+  g.fillStyle(b.skyDeep, 0.5).fillRect(0, HORIZON_Y - 120, GAME_WIDTH, 120);
 }
 
 interface HillLayer {
@@ -57,17 +57,17 @@ function hill(g: G, h: HillLayer): void {
   g.strokePath();
 }
 
-export function drawHills(g: G): void {
+export function drawHills(g: G, b: Backdrop = BACKDROP): void {
   hill(g, {
     base: HORIZON_Y - 60, amp1: 38, amp2: 16, f1: 0.0035, f2: 0.011, p1: 0.6, p2: 2,
-    fill: PAL.hillFar, line: PAL.hillFarLine, hatchRows: 8, spacing: 12,
+    fill: b.hillFar, line: b.hillFarLine, hatchRows: 8, spacing: 12,
   });
   hill(g, {
     base: HORIZON_Y, amp1: 26, amp2: 12, f1: 0.005, f2: 0.014, p1: 3.1, p2: 0.4,
-    fill: PAL.hillMid, line: PAL.hillMidLine, hatchRows: 14, spacing: 10,
+    fill: b.hillMid, line: b.hillMidLine, hatchRows: 14, spacing: 10,
   });
   hill(g, {
     base: HORIZON_Y + 70, amp1: 16, amp2: 8, f1: 0.007, f2: 0.02, p1: 1.4, p2: 5,
-    fill: PAL.hillNear, line: PAL.hillNearLine, hatchRows: 30, spacing: 9,
+    fill: b.hillNear, line: b.hillNearLine, hatchRows: 30, spacing: 9,
   });
 }

@@ -27,6 +27,44 @@ export const PAL = {
 } as const;
 
 
+/** Sky and hill colors of the backdrop; each game mode has its own (co-op is bluer). */
+export interface Backdrop {
+  sky: number;
+  skyDeep: number;
+  hillFar: number;
+  hillFarLine: number;
+  hillMid: number;
+  hillMidLine: number;
+  hillNear: number;
+  hillNearLine: number;
+}
+
+export const BACKDROPS = {
+  versus: {
+    sky: PAL.sky,
+    skyDeep: PAL.skyDeep,
+    hillFar: PAL.hillFar,
+    hillFarLine: PAL.hillFarLine,
+    hillMid: PAL.hillMid,
+    hillMidLine: PAL.hillMidLine,
+    hillNear: PAL.hillNear,
+    hillNearLine: PAL.hillNearLine,
+  },
+  coop: {
+    sky: 0xb2daf4,
+    skyDeep: 0x92c6ec,
+    hillFar: 0x98c4dc,
+    hillFarLine: 0x6697bb,
+    hillMid: 0xa3cfa6,
+    hillMidLine: 0x5f9478,
+    hillNear: 0x8cb96a,
+    hillNearLine: 0x4b7642,
+  },
+} satisfies Record<string, Backdrop>;
+
+/** Sky and hills currently drawn behind menus and the game (switched with the mode theme). */
+export const BACKDROP: Backdrop = { ...BACKDROPS.versus };
+
 /** Multiply RGB by k (k<1 darker, k>1 lighter), clamped. Used for 3-tone shading. */
 export function shade(color: number, k: number): number {
   const r = Math.min(255, Math.round(((color >> 16) & 255) * k));
