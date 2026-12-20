@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { PAL } from '../scene/palette';
+import { Rng } from '../core/rng';
 
 const SUN_X = 170;
 const SUN_Y = 160;
 const SUN_R = 56;
-const RAY_COUNT = 14;
-const RAY_LEN = 34;
+const RAY_COUNT = 24;
+const RAY_LEN = 40;
 const HIDDEN_SCALE = 0.85;
 const SHINING_SCALE = 1.2;
 const COVER_DX = 46; // the cover cloud sits a bit right and below the sun, so its top-left edge peeks out
@@ -17,42 +17,74 @@ const GLOW_ALPHA = 0.16;
 const GLOW_DEPTH = 1040; // above the yards, below the rain
 const FADE_MS = 900;
 const RAY_SPIN = 6; // degrees per second
+const ROW_SPACING = 7; // same engraving stripes as the clouds
 
 const TEX_DISC = 'sun-disc';
 const TEX_RAYS = 'sun-rays';
 
+/**
+ * Sun in the style of the sky (an engraving, like the clouds): the disc is drawn with horizontal stripes,
+ * lit and thick on the top left, thinner and deeper toward the bottom; the rays are thin engraved strokes.
+ */
 function createSunTextures(scene: Phaser.Scene): void {
   if (scene.textures.exists(TEX_DISC)) return;
-  const size = (SUN_R + RAY_LEN + 8) * 2;
-  const c = size / 2;
-  const g = scene.make.graphics({}, false);
+  const rng = new Rng(4242);
 
-  // rays: long and short ones alternating
+  // rays: thin strokes, long and short ones alternating, in two warm tones
+  const size = (SUN_R + RAY_LEN + 10) * 2;
+  const c = size / 2;
+  const rays = document.createElement('canvas');
+  rays.width = rays.height = size;
+  const r = rays.getContext('2d')!;
+  r.lineCap = 'round';
   for (let i = 0; i < RAY_COUNT; i++) {
     const a = (i / RAY_COUNT) * Math.PI * 2;
-    const len = SUN_R + (i % 2 ? RAY_LEN * 0.62 : RAY_LEN);
-    const half = 0.12;
-    const pts = [
-      new Phaser.Math.Vector2(c + Math.cos(a - half) * (SUN_R - 6), c + Math.sin(a - half) * (SUN_R - 6)),
-      new Phaser.Math.Vector2(c + Math.cos(a) * len, c + Math.sin(a) * len),
-      new Phaser.Math.Vector2(c + Math.cos(a + half) * (SUN_R - 6), c + Math.sin(a + half) * (SUN_R - 6)),
-    ];
-    g.fillStyle(0xffb347, 1).fillPoints(pts, true);
-    g.lineStyle(4, PAL.outline, 1).strokePoints(pts, true);
+    const long = i % 2 === 0;
+    const from = SUN_R + 10;
+    const to = SUN_R + (long ? RAY_LEN : RAY_LEN * 0.55);
+    r.strokeStyle = long ? '#f2b84b' : '#f7d27e';
+    r.lineWidth = long ? 5 : 3.5;
+    r.beginPath();
+    r.moveTo(c + Math.cos(a) * from, c + Math.sin(a) * from);
+    r.lineTo(c + Math.cos(a) * to, c + Math.sin(a) * to);
+    r.stroke();
   }
-  g.generateTexture(TEX_RAYS, size, size);
-  g.clear();
+  scene.textures.addCanvas(TEX_RAYS, rays);
 
-  // disc with a calm, smiling face
-  const d = SUN_R + 4;
-  g.fillStyle(0xffd25a, 1).fillCircle(d, d, SUN_R);
-  g.fillStyle(0xffe9a3, 1).fillCircle(d - SUN_R * 0.3, d - SUN_R * 0.3, SUN_R * 0.42);
-  g.lineStyle(5, PAL.outline, 1).strokeCircle(d, d, SUN_R);
-  g.fillStyle(PAL.outline, 1).fillEllipse(d - 17, d - 6, 9, 13).fillEllipse(d + 17, d - 6, 9, 13);
-  g.fillStyle(0xff9f7a, 0.8).fillCircle(d - 30, d + 10, 8).fillCircle(d + 30, d + 10, 8);
-  g.lineStyle(5, PAL.outline, 1).beginPath().arc(d, d + 4, 16, Math.PI * 0.18, Math.PI * 0.82).strokePath();
-  g.generateTexture(TEX_DISC, d * 2, d * 2);
-  g.destroy();
+  // disc: horizontal stripes inside a circle, with short random breaks like the clouds
+  const pad = 14;
+  const d = SUN_R + pad;
+  const disc = document.createElement('canvas');
+  disc.width = disc.height = d * 2;
+  const k = disc.getContext('2d')!;
+  k.lineCap = 'round';
+  // soft warm shadow layer, offset down-right (like under the clouds)
+  for (let y = -SUN_R; y <= SUN_R; y += ROW_SPACING) {
+    const half = Math.sqrt(Math.max(0, SUN_R * SUN_R - y * y));
+    k.strokeStyle = 'rgba(214,150,60,0.25)';
+    k.lineWidth = 5;
+    k.beginPath();
+    k.moveTo(d - half + 7, d + y + 8);
+    k.lineTo(d + half + 7, d + y + 8);
+    k.stroke();
+  }
+  for (let y = -SUN_R + 3; y <= SUN_R - 2; y += ROW_SPACING) {
+    const half = Math.sqrt(Math.max(0, SUN_R * SUN_R - y * y)) - 2;
+    if (half < 3) continue;
+    const t = (y + SUN_R) / (2 * SUN_R); // 0 at the top
+    k.strokeStyle = t < 0.4 ? '#fff1b8' : t < 0.72 ? '#ffd96b' : '#f4b94a';
+    k.lineWidth = 5.6 - t * 2.2;
+    let x = -half;
+    while (x < half) {
+      const end = Math.min(half, x + 40 + rng.next() * 90);
+      k.beginPath();
+      k.moveTo(d + x, d + y);
+      k.lineTo(d + end, d + y);
+      k.stroke();
+      x = end + 4 + rng.next() * 4;
+    }
+  }
+  scene.textures.addCanvas(TEX_DISC, disc);
 }
 
 /**
