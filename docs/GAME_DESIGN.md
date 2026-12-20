@@ -25,7 +25,8 @@ Krótkie rozgrywki (2/3/5 min), rywalizacja na punkty.
 
 Rozmieszczenie (komórki w `src/config.ts`): kosz z brudnym praniem na lewo od drzwi (rząd 0),
 kosz z czystym, mokrym praniem na prawo od drzwi (rząd 0), metalowy drut na metalowych słupkach (oba wewnątrz ogrodu) w rzędzie `WIRE_ROW`,
-skrzynka na suche pranie w przednim prawym rogu ogrodu (`DRY_CRATE_CELL`). Akcja działa na polu, na którym stoi gracz.
+skrzynka na suche pranie w przednim prawym rogu ogrodu (`DRY_CRATE_CELL`). Na kosze i skrzynkę nie da się wejść:
+gracz podchodzi do nich i używa ich z sąsiedniego pola (stykającego się bokiem). Drut i rzeczy na trawie – akcja na polu, na którym stoi gracz.
 Pola, na których akcja ma teraz sens, pulsują na żółto (podpowiedź dla dzieci).
 
 ## Sterowanie (styl Overcooked)
