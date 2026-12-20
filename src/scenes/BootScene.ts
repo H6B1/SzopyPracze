@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { createCloudTextures } from '../effects/Clouds';
 import { createLeafTexture } from '../effects/Wind';
 import { createGameTextures } from '../game/textures';
+import { loadFonts } from '../ui/fonts';
 import { loadIcons } from '../ui/icons';
+import { createLogoTexture } from '../ui/logo';
 import { createGearTexture } from '../ui/settingsButton';
 
 /** Entry point: preload assets here later, then go to the start menu. */
@@ -16,6 +18,8 @@ export class BootScene extends Phaser.Scene {
     createCloudTextures(this);
     createGearTexture(this);
     createGameTextures(this);
-    void loadIcons(this).then(() => this.scene.start('Menu')); // SVG icons load asynchronously
+    // SVG icons and the display font load asynchronously; the logo is drawn with that font
+    const logo = loadFonts().then(() => createLogoTexture(this));
+    void Promise.all([loadIcons(this), logo]).then(() => this.scene.start('Menu'));
   }
 }

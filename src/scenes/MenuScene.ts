@@ -21,6 +21,7 @@ import { Clouds, type CloudState } from '../effects/Clouds';
 import { bakeStatic } from '../scene/bake';
 import { drawHills, drawSky } from '../scene/drawBackdrop';
 import { addSettingsButton } from '../ui/settingsButton';
+import { LOGO_TEXTURE } from '../ui/logo';
 
 const FONT = UI_FONT;
 const DARK = UI.inkCss;
@@ -38,9 +39,7 @@ export class MenuScene extends Phaser.Scene {
   create(): void {
     this.drawBackground();
 
-    this.add
-      .text(GAME_WIDTH / 2, 90, t('game.title'), { fontFamily: FONT, fontSize: '96px', color: UI.titleCss, fontStyle: 'bold', stroke: UI.inkCss, strokeThickness: 10 })
-      .setOrigin(0.5);
+    this.add.image(GAME_WIDTH / 2, 4, LOGO_TEXTURE).setOrigin(0.5, 0).setScale(0.8).setDepth(5); // above the option card: the tail may overlap it
 
     this.drawLanguageButtons();
     // all options are sliders; the player count rebuilds the panels, so it applies on release
