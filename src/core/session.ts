@@ -3,6 +3,7 @@ import {
   DEFAULT_MATCH_DURATION_MIN,
   FPS_OPTIONS,
   GAME_MODES,
+  LOCKED_MODES,
   DEFAULT_TEMPO,
   MATCH_DURATIONS_MIN,
   HELP_OPTIONS,
@@ -58,7 +59,7 @@ function load(): SessionSettings {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
     if (!raw) return base;
-    if ((GAME_MODES as readonly string[]).includes(raw.mode)) base.mode = raw.mode;
+    if ((GAME_MODES as readonly string[]).includes(raw.mode) && !LOCKED_MODES.includes(raw.mode)) base.mode = raw.mode;
     if (Number.isInteger(raw.playerCount) && raw.playerCount >= 1 && raw.playerCount <= MAX_PLAYERS) {
       base.playerCount = raw.playerCount;
     }

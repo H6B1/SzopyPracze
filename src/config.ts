@@ -15,6 +15,8 @@ export const MAX_PLAYERS = 3;
 /** Game modes chosen on the first screen: everyone for themselves, or one shared team score. */
 export const GAME_MODES = ['versus', 'coop'] as const;
 export type GameMode = (typeof GAME_MODES)[number];
+/** Modes still in progress: shown on the mode screen, but can't be chosen yet. */
+export const LOCKED_MODES: readonly GameMode[] = ['coop'];
 export const AVAILABLE_LANGUAGES = ['en', 'pl'] as const;
 export const DEFAULT_LANGUAGE = 'en';
 

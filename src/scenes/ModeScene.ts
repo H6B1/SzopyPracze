@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH, type ClothesType, type GameMode } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH, LOCKED_MODES, type ClothesType, type GameMode } from '../config';
 import { saveSession, session } from '../core/session';
 import { RACCOONS } from '../game/raccoons';
 import { drawClothesAt, wetColor } from '../game/textures';
@@ -12,6 +12,7 @@ import { DISPLAY_FONT } from '../ui/fonts';
 import { logoTexture } from '../ui/logo';
 import { createTape } from '../ui/tape';
 import { addSettingsButton } from '../ui/settingsButton';
+import { addIcon, ICON } from '../ui/icons';
 import { applyModeTheme, UI, UI_FONT } from '../ui/theme';
 
 const W = GAME_WIDTH;
@@ -20,11 +21,13 @@ const SLANT = 70; // the separator leans: x at the top = split + SLANT, at the b
 const EXPANDED = 0.8; // share of the screen for the chosen side
 const MOVE_TIME = 380; // ms to slide the separator
 const ENTER_TIME = 520; // ms to slide it off the screen when entering a mode
-const PARALLAX = 0.55; // a squeezed side's picture slides along, so its raccoons stay in view
+const GREY_MAX = 0.42; // a fully squeezed side is washed with grey this much
+const GREY_LOCKED = 0.3; // a locked mode always is
+const GREY = 0x8d8f8c;
 const SEPARATOR_W = 14;
 const CARD_TOP = 330;
 const CARD_BOTTOM = 790;
-const CARD_INSET = 36;
+const CARD_INSET = 64; // clear of the zigzag
 const STRIDE_MS = 140; // running frames swap
 const TITLE_X: Record<GameMode, number> = { versus: W * 0.22, coop: W * 0.78 }; // clear of the logo in the middle
 const TITLE_Y = 165;
@@ -38,12 +41,30 @@ const CARD_COLORS: Record<GameMode, number> = { versus: 0xfbf3dc, coop: 0xeef6fc
 
 interface Side {
   panel: Phaser.GameObjects.Container;
-  content: Phaser.GameObjects.Container; // the raccoons; slide along when the side is squeezed
+  content: Phaser.GameObjects.Container; // the raccoons
   title: Phaser.GameObjects.Container;
+  grey: Phaser.GameObjects.Rectangle; // wash over a squeezed (or locked) side
 }
 
-/** x of the separator at height y. */
-const sepX = (split: number, y: number) => split + SLANT * (1 - (2 * y) / H);
+/** Irregular zigzag of the separator: [y, x offset] corners around the slanted line. */
+const ZIGZAG: [number, number][] = [
+  [-20, 0], [70, 26], [150, -14], [250, 34], [330, -8], [420, 22], [500, -30], [590, 12],
+  [660, -18], [760, 30], [840, -6], [930, 24], [1010, -20], [1100, 0],
+];
+const zigzag = (y: number): number => {
+  for (let i = 1; i < ZIGZAG.length; i++) {
+    const [y1, d1] = ZIGZAG[i];
+    if (y <= y1) {
+      const [y0, d0] = ZIGZAG[i - 1];
+      return d0 + ((d1 - d0) * (y - y0)) / (y1 - y0);
+    }
+  }
+  return 0;
+};
+/** x of the separator at height y: a slanted line with an irregular zigzag. */
+const sepX = (split: number, y: number) => split + SLANT * (1 - (2 * y) / H) + zigzag(y);
+/** Straight slanted line (for laying out the description cards). */
+const slantX = (split: number, y: number) => split + SLANT * (1 - (2 * y) / H);
 
 /**
  * First screen: choose versus or co-op. Hover (or a first tap) widens a side to 80%, uncovering its description
@@ -85,17 +106,19 @@ export class ModeScene extends Phaser.Scene {
     this.logo = this.add.image(W / 2, 6, logoTexture(this)).setOrigin(0.5, 0).setScale(0.62).setDepth(20);
 
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (!p.wasTouch) this.focus(this.sideAt(p.x, p.y)); // mouse: hover widens; touch: the first tap does
+      const mode = this.sideAt(p.x, p.y);
+      if (!p.wasTouch && !LOCKED_MODES.includes(mode)) this.focus(mode); // mouse: hover widens; touch: the first tap does
     });
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (over.length > 0) return; // the settings gear
       const mode = this.sideAt(p.x, p.y);
-      if (this.focused === mode) this.enter(mode);
+      if (LOCKED_MODES.includes(mode)) this.refuse(mode);
+      else if (this.focused === mode) this.enter(mode);
       else this.focus(mode);
     });
     const keys = this.input.keyboard;
     keys?.on('keydown-LEFT', () => this.focus('versus'));
-    keys?.on('keydown-RIGHT', () => this.focus('coop'));
+    keys?.on('keydown-RIGHT', () => (LOCKED_MODES.includes('coop') ? this.refuse('coop') : this.focus('coop')));
     const confirm = () => this.focused && this.enter(this.focused);
     keys?.on('keydown-ENTER', confirm);
     keys?.on('keydown-SPACE', confirm);
@@ -124,6 +147,14 @@ export class ModeScene extends Phaser.Scene {
     this.slideTo(mode === 'versus' ? W * EXPANDED : W * (1 - EXPANDED), MOVE_TIME);
   }
 
+  /** A locked mode shakes its title instead of opening. */
+  private refuse(mode: GameMode): void {
+    const title = this.sides[mode].title;
+    if (this.tweens.isTweening(title)) return;
+    audio.play('click');
+    this.tweens.add({ targets: title, angle: { from: -4, to: 4 }, duration: 70, yoyo: true, repeat: 3, onComplete: () => title.setAngle(0) });
+  }
+
   private enter(mode: GameMode): void {
     if (this.entering) return;
     this.entering = true;
@@ -136,24 +167,27 @@ export class ModeScene extends Phaser.Scene {
     });
   }
 
-  /** Moves the separator; a squeezed side's raccoons and title slide along and its title shrinks. */
+  /** Moves the separator; the squeezed side stays where it is, covered and washed with grey. */
   private layout(): void {
     const s = this.split;
     this.mask.clear().fillStyle(0xffffff, 1).fillPoints(
-      [new Phaser.Math.Vector2(sepX(s, 0), 0), new Phaser.Math.Vector2(W + SLANT, 0), new Phaser.Math.Vector2(W + SLANT, H), new Phaser.Math.Vector2(sepX(s, H), H)],
+      [
+        ...ZIGZAG.map(([y]) => new Phaser.Math.Vector2(sepX(s, y), y)),
+        new Phaser.Math.Vector2(W + SLANT + 100, H + 100),
+        new Phaser.Math.Vector2(W + SLANT + 100, -100),
+      ],
       true,
     );
     this.separator.clear();
-    this.separator.lineStyle(SEPARATOR_W, INK, 1).lineBetween(sepX(s, -10), -10, sepX(s, H + 10), H + 10);
-    this.separator.lineStyle(4, 0xffffff, 0.8).lineBetween(sepX(s, -10), -10, sepX(s, H + 10), H + 10);
+    const line = ZIGZAG.map(([y]) => new Phaser.Math.Vector2(sepX(s, y), y));
+    this.separator.lineStyle(SEPARATOR_W, INK, 1).strokePoints(line, false, false);
+    this.separator.lineStyle(4, 0xffffff, 0.8).strokePoints(line, false, false);
 
-    const squeezeVersus = Math.min(0, s - W / 2);
-    const squeezeCoop = Math.max(0, s - W / 2);
-    this.sides.versus.content.x = squeezeVersus * PARALLAX;
-    this.sides.coop.content.x = squeezeCoop * PARALLAX;
-    const shrink = (squeeze: number) => 1 - 0.45 * Math.min(1, Math.abs(squeeze) / (W * (EXPANDED - 0.5)));
-    this.sides.versus.title.setScale(shrink(squeezeVersus)).setX(TITLE_X.versus + squeezeVersus * PARALLAX);
-    this.sides.coop.title.setScale(shrink(squeezeCoop)).setX(TITLE_X.coop + squeezeCoop * PARALLAX);
+    const squeezed = (amount: number) => Math.min(1, Math.max(0, amount) / (W * (EXPANDED - 0.5)));
+    const grey = (mode: GameMode, amount: number) =>
+      this.sides[mode].grey.setAlpha(Math.max(GREY_MAX * squeezed(amount), LOCKED_MODES.includes(mode) ? GREY_LOCKED : 0));
+    grey('versus', W / 2 - s);
+    grey('coop', s - W / 2);
   }
 
   private createSide(mode: GameMode, drawBackdrop: (g: Phaser.GameObjects.Graphics) => void): Side {
@@ -172,10 +206,12 @@ export class ModeScene extends Phaser.Scene {
       .setShadow(0, 7, 'rgba(36, 64, 30, 0.35)', 0, true, true);
     const title = this.add.container(titleX, TITLE_Y, [titleText]);
     if (mode === 'coop') title.add(createTape(this, titleText.width / 2 - 50, 85, t('mode.inProgress')));
+    if (LOCKED_MODES.includes(mode)) title.add(addIcon(this, -titleText.width / 2 - 20, 70, ICON.lock, 1.4).setAngle(-10));
     const content = this.add.container(0, 0);
+    const grey = this.add.rectangle(0, 0, W, H, GREY, 1).setOrigin(0).setAlpha(0);
 
-    const panel = this.add.container(0, 0, [rt, content, title, this.descriptionCard(mode)]).setDepth(mode === 'versus' ? 0 : 1);
-    return { panel, content, title };
+    const panel = this.add.container(0, 0, [rt, content, grey, title, this.descriptionCard(mode)]).setDepth(mode === 'versus' ? 0 : 1);
+    return { panel, content, title, grey };
   }
 
   /**
@@ -185,10 +221,10 @@ export class ModeScene extends Phaser.Scene {
   private descriptionCard(mode: GameMode): Phaser.GameObjects.Container {
     const [from, to] = mode === 'versus' ? [W / 2, W * EXPANDED] : [W * (1 - EXPANDED), W / 2];
     const corners: [number, number][] = [
-      [sepX(from, CARD_TOP) + CARD_INSET, CARD_TOP],
-      [sepX(to, CARD_TOP) - CARD_INSET, CARD_TOP],
-      [sepX(to, CARD_BOTTOM) - CARD_INSET, CARD_BOTTOM],
-      [sepX(from, CARD_BOTTOM) + CARD_INSET, CARD_BOTTOM],
+      [slantX(from, CARD_TOP) + CARD_INSET, CARD_TOP],
+      [slantX(to, CARD_TOP) - CARD_INSET, CARD_TOP],
+      [slantX(to, CARD_BOTTOM) - CARD_INSET, CARD_BOTTOM],
+      [slantX(from, CARD_BOTTOM) + CARD_INSET, CARD_BOTTOM],
     ];
     const g = this.add.graphics();
     g.fillStyle(INK, UI.shadowAlpha).fillPoints(corners.map(([x, y]) => new Phaser.Math.Vector2(x + 4, y + 8)), true);
@@ -196,7 +232,7 @@ export class ModeScene extends Phaser.Scene {
     g.lineStyle(5, INK, 1).strokePoints(corners.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
 
     const midY = (CARD_TOP + CARD_BOTTOM) / 2;
-    const cx = (sepX(from, midY) + sepX(to, midY)) / 2;
+    const cx = (slantX(from, midY) + slantX(to, midY)) / 2;
     const text = this.add
       .text(cx, midY - 50, t(`mode.${mode}Info`), {
         fontFamily: UI_FONT,
@@ -209,7 +245,7 @@ export class ModeScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     const pillY = CARD_BOTTOM - 70;
-    const pillX = sepX((from + to) / 2, pillY);
+    const pillX = slantX((from + to) / 2, pillY);
     g.fillStyle(PILL_COLORS[mode], 1).fillRoundedRect(pillX - 130, pillY - 36, 260, 72, 36);
     g.lineStyle(5, INK, 1).strokeRoundedRect(pillX - 130, pillY - 36, 260, 72, 36);
     const play = this.add.text(pillX, pillY, t('mode.play'), { fontFamily: DISPLAY_FONT, fontSize: '52px', color: UI.inkCss }).setOrigin(0.5);
