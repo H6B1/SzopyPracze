@@ -135,6 +135,8 @@ export const CLOUD_WIND_PUSH_STRONG = 260; // extra px/s in strong wind
 export const MUSIC_VOLUME = 0.22; // 0..1
 export const SFX_VOLUME = 0.5; // 0..1
 export const MUSIC_BPM = 76;
+/** Versus music is a livelier take on the same tune: this much faster, with soft drums and a moving bass. */
+export const MUSIC_LIVELY_TEMPO = 1.14;
 export const TIME_TICK_FROM = 10; // s left when the clock starts ticking
 
 // ---- Frame rate ----

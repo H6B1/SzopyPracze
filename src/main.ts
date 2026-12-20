@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from './config';
 import { audio } from './audio/AudioEngine';
-import { Music } from './audio/Music';
+import { backgroundMusic, setMusicForMode } from './audio/Music';
 import { session } from './core/session';
 import { BootScene } from './scenes/BootScene';
 import { MenuScene } from './scenes/MenuScene';
@@ -27,4 +27,5 @@ new Phaser.Game({
   scene: [BootScene, ModeScene, MenuScene, GameScene, ResultsScene, SettingsScene, ObstaclesScene],
 });
 
-audio.init(session.musicOn, session.soundsOn, new Music());
+setMusicForMode(session.mode);
+audio.init(session.musicOn, session.soundsOn, backgroundMusic);
