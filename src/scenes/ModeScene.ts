@@ -29,8 +29,9 @@ const CARD_TOP = 330;
 const CARD_BOTTOM = 790;
 const CARD_INSET = 76; // clear of the zigzag
 const STRIDE_MS = 140; // running frames swap
-const TITLE_X: Record<GameMode, number> = { versus: W * 0.22, coop: W * 0.78 }; // clear of the logo in the middle
-const TITLE_Y = 165;
+const TITLE_X: Record<GameMode, number> = { versus: W * 0.19, coop: W * 0.81 }; // clear of the logo in the middle
+const TITLE_Y = 165; // a chosen side's title glides to the middle of its width
+const LOGO_SCALE = 0.88;
 
 const TEX_SWEAT = 'mode-sweat';
 const TEX_HEART = 'mode-heart';
@@ -108,7 +109,7 @@ export class ModeScene extends Phaser.Scene {
     this.sides.coop.panel.filters!.external.addMask(this.mask);
     this.separator = this.add.graphics().setDepth(10);
     addSettingsButton(this);
-    this.logo = this.add.image(W / 2, 6, logoTexture(this)).setOrigin(0.5, 0).setScale(0.62).setDepth(20);
+    this.logo = this.add.image(W / 2, 6, logoTexture(this)).setOrigin(0.5, 0).setScale(LOGO_SCALE).setDepth(20);
 
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       const mode = this.sideAt(p.x, p.y);
@@ -198,6 +199,12 @@ export class ModeScene extends Phaser.Scene {
       this.sides[mode].grey.setAlpha(GREY_MAX * squeezed(amount));
     grey('versus', W / 2 - s);
     grey('coop', s - W / 2);
+
+    // the widened side's title moves to the middle of what is visible of it
+    const edge = slantX(s, TITLE_Y);
+    const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+    this.sides.versus.title.x = lerp(TITLE_X.versus, edge / 2, squeezed(s - W / 2));
+    this.sides.coop.title.x = lerp(TITLE_X.coop, (edge + W) / 2, squeezed(W / 2 - s));
   }
 
   private createSide(mode: GameMode, drawBackdrop: (g: Phaser.GameObjects.Graphics) => void): Side {
@@ -211,11 +218,11 @@ export class ModeScene extends Phaser.Scene {
     // big white title with a grey border, over this side's half
     const titleX = mode === 'versus' ? TITLE_X.versus : TITLE_X.coop;
     const titleText = this.add
-      .text(0, 0, t(`mode.${mode}`), { fontFamily: DISPLAY_FONT, fontSize: '128px', color: '#ffffff', stroke: TITLE_STROKE, strokeThickness: 18 })
+      .text(0, 0, t(`mode.${mode}`), { fontFamily: DISPLAY_FONT, fontSize: '96px', color: '#ffffff', stroke: TITLE_STROKE, strokeThickness: 15 })
       .setOrigin(0.5)
       .setShadow(0, 7, 'rgba(36, 64, 30, 0.35)', 0, true, true);
     const title = this.add.container(titleX, TITLE_Y, [titleText]);
-    if (mode === 'coop') title.add(createTape(this, titleText.width / 2 - 50, 85, t('mode.inProgress')));
+    if (mode === 'coop') title.add(createTape(this, titleText.width / 2 - 40, 68, t('mode.inProgress'), 38));
     const content = this.add.container(0, 0);
     const grey = this.add.rectangle(0, 0, W, H, GREY, 1).setOrigin(0).setAlpha(0);
 
