@@ -84,7 +84,7 @@ export class GameScene extends Phaser.Scene {
     this.players = this.yards.map((yard, i) => {
       const clothesRng = new Rng(SAME_CLOTHES_FOR_ALL ? seed : seed + i * 7919);
       const hitRng = new Rng(SAME_OBSTACLES_FOR_ALL ? obstacleSeed : obstacleSeed + i * 7919);
-      const model = new YardModel(clothesRng, hitRng, session.tempo, yard.lineSlots);
+      const model = new YardModel(clothesRng, hitRng, session.tempo, yard.lineSlots, session.obstacles.puddles);
       const setup = session.players[i];
       return { model, view: new YardView(this, model, yard, setup.raccoon), input: this.createInput(i, yard) };
     });
@@ -92,7 +92,7 @@ export class GameScene extends Phaser.Scene {
       this,
       this.yards.map((y, i) => ({ x: y.grid.corner(y.grid.cols / 2, y.grid.rows / 2).x, raccoon: session.players[i].raccoon })),
     );
-    this.obstacles = new ObstacleScheduler(new Rng(obstacleSeed + 1), session.tempo);
+    this.obstacles = new ObstacleScheduler(new Rng(obstacleSeed + 1), session.tempo, session.obstacles);
     this.targetRng = new Rng(obstacleSeed + 2);
     this.traffic = new Traffic(new Rng(obstacleSeed + 3), CAR_PAINTS.length);
     this.obstacleFx = new ObstacleFx(this, this.yards, {

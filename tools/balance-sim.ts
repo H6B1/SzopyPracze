@@ -8,6 +8,9 @@ import {
   DRY_CRATE_CELL,
   GARDEN_COLS,
   GARDEN_ROWS,
+  HELP_OPTIONS,
+  OBSTACLE_OPTIONS,
+  type ObstacleOption,
   MATCH_DURATIONS_MIN,
   TEMPO_OPTIONS,
   WIRE_ROW,
@@ -19,6 +22,7 @@ import { isStationCell, YardModel, type CellPos, type Dir } from '../src/game/Ya
 import { lineSlotCols } from '../src/scene/gardenGrid';
 
 const DT = 1 / 30;
+const ALL_ON = Object.fromEntries([...OBSTACLE_OPTIONS, ...HELP_OPTIONS].map((o) => [o, true])) as Record<ObstacleOption, boolean>;
 const RUNS = 40;
 
 /** Human-like pacing of the bot. */
@@ -92,7 +96,7 @@ interface Result {
 function play(tempo: number, minutes: number, seed: number, pace: Pace): Result {
   const slots = lineSlotCols().map((col) => ({ col, row: WIRE_ROW }));
   const m = new YardModel(new Rng(seed), new Rng(seed ^ 0x5bd1e995), tempo, slots);
-  const obstacles = new ObstacleScheduler(new Rng((seed ^ 0x5bd1e995) + 1), tempo);
+  const obstacles = new ObstacleScheduler(new Rng((seed ^ 0x5bd1e995) + 1), tempo, ALL_ON);
   const traffic = new Traffic(new Rng((seed ^ 0x5bd1e995) + 3), 1);
   let busy = 0;
   let delivered = 0;

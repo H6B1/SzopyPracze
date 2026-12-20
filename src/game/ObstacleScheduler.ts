@@ -7,6 +7,7 @@ import {
   RAIN_DURATION,
   WIND_DURATION_MAX,
   WIND_DURATION_MIN,
+  type ObstacleOption,
   type ObstacleType,
 } from '../config';
 import type { Rng } from '../core/rng';
@@ -29,18 +30,25 @@ export interface ObstacleEvent {
 /**
  * Seeded schedule of obstacles: a warning, then the effect, then (for lasting ones) its end.
  * One obstacle at a time; the next interval starts counting after the previous one ends.
- * All times are divided by the tempo.
+ * All times are divided by the tempo. Only the obstacles switched on in `enabled` happen
+ * (wind: strong and light separately); with none on, nothing happens.
  */
 export class ObstacleScheduler {
   private current: Obstacle | null = null;
   private phase: ObstaclePhase | 'idle' = 'idle';
   private left: number;
 
+  private readonly types: ObstacleType[];
+  private readonly windStrengths: ('light' | 'strong')[];
+
   constructor(
     private readonly rng: Rng,
     private readonly tempo: number,
+    enabled: Record<ObstacleOption, boolean>,
   ) {
-    this.left = FIRST_OBSTACLE_DELAY / tempo;
+    this.windStrengths = [...(enabled.windLight ? ['light' as const] : []), ...(enabled.windStrong ? ['strong' as const] : [])];
+    this.types = OBSTACLE_TYPES.filter((type) => (type === 'wind' ? this.windStrengths.length > 0 : enabled[type]));
+    this.left = this.types.length > 0 ? FIRST_OBSTACLE_DELAY / tempo : Infinity;
   }
 
   update(dt: number): ObstacleEvent[] {
@@ -66,12 +74,12 @@ export class ObstacleScheduler {
   }
 
   private next(): Obstacle {
-    const type = this.rng.pick(OBSTACLE_TYPES);
+    const type = this.rng.pick(this.types);
     if (type === 'rain') return { type, duration: RAIN_DURATION / this.tempo };
     if (type === 'wind') {
       return {
         type,
-        strength: this.rng.next() < 0.5 ? 'light' : 'strong',
+        strength: this.rng.pick(this.windStrengths),
         duration: this.rng.range(WIND_DURATION_MIN, WIND_DURATION_MAX) / this.tempo,
       };
     }

@@ -123,6 +123,8 @@ export class YardModel {
     private readonly obstacleRng: Rng,
     private readonly tempo: number,
     slotCells: { col: number; row: number }[],
+    /** Whether rain leaves puddles that passing cars splash through. */
+    private readonly puddles = true,
   ) {
     this.slots = slotCells.map(({ col, row }) => ({ col, row, item: null, dryLeft: 0, dryTotal: 1 }));
     this.player = { col: GATE_COL, row: GARDEN_ROWS - 1 }; // starts at the gate
@@ -132,7 +134,7 @@ export class YardModel {
 
   /** Puddles lie on the road during the rain and for a while after it; passing cars splash through them. */
   get hasPuddle(): boolean {
-    return this.raining || this.puddleLeft > 0;
+    return (this.raining && this.puddles) || this.puddleLeft > 0;
   }
 
   get helperVisible(): boolean {
@@ -280,7 +282,7 @@ export class YardModel {
   setRain(on: boolean): void {
     this.raining = on;
     if (!on) {
-      this.puddleLeft = PUDDLE_TIME;
+      this.puddleLeft = this.puddles ? PUDDLE_TIME : 0;
       return;
     }
     for (const s of this.slots) {
