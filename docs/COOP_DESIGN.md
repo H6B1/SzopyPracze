@@ -13,38 +13,46 @@ Propozycja, do poprawek przez autora. Nic z tego nie jest jeszcze zrobione (tryb
 Jeden ekran 1920×1080, jedna wspólna siatka 10 × 4 pól:
 
 ```
-           DOM (przekrój, widać wnętrze)               |  OGRÓD
-  kol:  0         1     |  2        3        4         |  5     6     7     8     9
- rząd 0 [kosz brud.]  .   |  .      [pralka]   .     [okno]  .   [kołek][kołek][kołek][kołek]  <- drut
- rząd 1   .           .  drzwi .        .        .     |  .     .     .     .     .
- rząd 2   .           .   |  .        .        .     drzwi  .     .     .     .     .
- rząd 3 [szafa]       .   |  .      [stół]     .       |  .     .     .     .     .
-        POKÓJ             ŁAZIENKA / PRALNIA            OGRÓD
+           DOM (przekrój, widać wnętrze)                       |  OGRÓD
+  kol:  0           1       |  2         3         4           |  5     6     7     8     9
+ rząd 0 (kupka)      .       |  [szafka]  [pralka]   .        [okno]  .   [kołek][kołek][kołek][kołek]  <- drut
+ rząd 1   .        (kupka)  drzwi .         .         .          |  .     .     .     .     .
+ rząd 2   .          .       |  .         .         .         drzwi  .     .     .     .     .
+ rząd 3 [kosz na gotowe] .   |  .       [stół]      .            |  .     .     .     .     .
+        POKÓJ                  PRALNIA                            OGRÓD
 ```
 
-- **Pokój** (lewo): kosz z brudnym praniem (tu pojawiają się brudne rzeczy) i **szafa** – tu oddaje się gotowe, złożone pranie za punkty.
-- **Pralnia** (środek): **pralka** i **stół do składania**.
+- **Pokój** (lewo): brudne pranie leży **porozrzucane w kupkach po kilka sztuk** (podchodzisz do kupki i bierzesz po jednej rzeczy);
+  od czasu do czasu może coś dojść (*do ustalenia później*, czy tak chcemy). Tu stoi też **kosz na gotowe pranie** –
+  oddaje się do niego złożone rzeczy za punkty.
+- **Pralnia** (środek): **pralka**, **szafka z proszkiem/płynem** obok niej i **stół do składania**.
 - **Ogród** (prawo): drut z **4 miejscami** (dla dwóch graczy).
 - Ściany z **drzwiami** (pola przejścia) między pokojem a pralnią i między pralnią a ogrodem.
 - **Okno** między pralnią a ogrodem działa jak półka: jeden szop odkłada rzecz na parapet, drugi bierze ją z drugiej strony.
   To skrót dla zgranej drużyny (nie trzeba chodzić przez drzwi).
 - Pady dotykowe obu graczy na ulicy na dole: lewy i prawy.
 
-## Droga jednej rzeczy (7 kroków zamiast 3)
-1. Wziąć brudne z kosza w pokoju.
-2. Włożyć do pralki (mieści **3 rzeczy**; rusza sama, gdy jest pełna albo 3 s po ostatnim włożeniu).
-3. Po praniu (`WASH_TIME`) wyjąć mokre (po jednej).
-4. Zanieść (albo podać przez okno) i powiesić na drucie.
-5. Zdjąć suche.
-6. Położyć na stole – składa się samo w 1,5 s (animacja) – i wziąć złożone.
-7. Włożyć do szafy: punkty dla drużyny.
+## Etapy prania
+Pięć etapów (jak w prawdziwym praniu): **uprać – wywiesić – zebrać – złożyć – schować**.
+W rywalizacji gracz robi tylko trzy (wywiesić, zebrać, oddać; pierze pomocnik), tu wszystkie pięć:
+1. **Uprać**: wziąć brudną rzecz z kupki w pokoju i włożyć do pralki. Pralka mieści **3 rzeczy**; rusza sama,
+   gdy jest pełna albo 3 s po ostatnim włożeniu. Po praniu (`WASH_TIME`) wyjmuje się mokre rzeczy po jednej.
+2. **Wywiesić**: zanieść mokre do ogrodu (albo podać przez okno) i powiesić na drucie.
+3. **Zebrać**: zdjąć suche z drutu.
+4. **Złożyć**: położyć na stole – składa się samo w 1,5 s (animacja) – i wziąć złożone.
+5. **Schować**: włożyć do kosza na gotowe pranie – punkty dla drużyny.
 
 Dzięki temu naturalnie wychodzi podział: jeden szop pierze i składa w domu, drugi wiesza w ogrodzie.
-Pralka na 3 rzeczy nagradza zgranie (pełny wsad = mniej czekania).
+Pralka na 3 rzeczy nagradza zgranie (pełny wsad = mniej czekania). **Okno** między pralnią a ogrodem: tak.
+
+## Przeszkoda w domu: proszek
+Pralka ma dozownik, który wystarcza na kilka prań (np. 3, w configu). Gdy się skończy, nad pralką miga ikona butelki
+i pralka nie ruszy, dopóki ktoś nie weźmie **proszku/płynu z szafki obok** i nie wleje go do pralki (akcja przy pralce).
+Butelka sama wraca do szafki.
 
 ## Tempo i punkty
 - Nowe brudne pranie rzadziej niż w rywalizacji (np. co 9 s zamiast co 4 s; w configu).
-- Punkty dopiero w szafie: punkty ubrania × 2 (wspólny wynik pod zegarem, jak teraz).
+- Punkty dopiero w koszu na gotowe pranie: punkty ubrania × 2 (wspólny wynik pod zegarem, jak teraz).
 - Ekran końcowy: wynik drużyny i **1–3 gwiazdki** (progi w configu, zależne od czasu gry), zamiast zwycięzcy.
 
 ## Przeszkody i ułatwienia
@@ -58,7 +66,10 @@ Pralka na 3 rzeczy nagradza zgranie (pełny wsad = mniej czekania).
 3. Widoki stacji (pralka z wsadem, stół, szafa, parapet), HUD, ekran końcowy z gwiazdkami.
 4. Menu kooperacji (zawsze 2 graczy) i odblokowanie trybu.
 
-## Pytania do autora
-- Czy składanie na stole zostaje (więcej kroków), czy suche pranie od razu do szafy?
-- Okno-półka: tak czy nie?
-- Pralka na 3 rzeczy, czy na 1 (prościej, ale mniej współpracy)?
+## Ustalone
+- Pralka na 3 rzeczy, okno do podawania, proszek z szafki jako przeszkoda w domu,
+  pięć etapów: uprać, wywiesić, zebrać, złożyć, schować (do kosza na gotowe pranie).
+
+## Do ustalenia później
+- Czy brudne pranie leży od początku w kupkach (i czy w trakcie coś dochodzi), czy pojawia się stopniowo.
+- Na ile prań wystarcza dozownik.
