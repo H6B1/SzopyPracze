@@ -8,7 +8,7 @@ import { drawCoopRoom, drawVersusGarden } from '../art/modeBackdrops';
 import { drawPosterRaccoon, POSES, POSTER_H, POSTER_W, posterSize, type PoseName } from '../art/posterRaccoon';
 import { PAL } from '../scene/palette';
 import { audio } from '../audio/AudioEngine';
-import { setMusicForMode } from '../audio/Music';
+import { setMenuMusic } from '../audio/Music';
 import { DISPLAY_FONT } from '../ui/fonts';
 import { logoTexture } from '../ui/logo';
 import { createTape } from '../ui/tape';
@@ -94,6 +94,7 @@ export class ModeScene extends Phaser.Scene {
   }
 
   create(): void {
+    setMenuMusic();
     this.split = W / 2;
     this.focused = null;
     this.entering = false;
@@ -176,7 +177,6 @@ export class ModeScene extends Phaser.Scene {
       session.mode = mode;
       saveSession();
       applyModeTheme(mode);
-      setMusicForMode(mode);
       this.scene.start('Menu');
     });
   }

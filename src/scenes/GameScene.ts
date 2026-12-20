@@ -3,6 +3,7 @@ import { GAME_WIDTH, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_AL
 import { randomSeed, Rng } from '../core/rng';
 import { session } from '../core/session';
 import { audio } from '../audio/AudioEngine';
+import { setMusicForMode } from '../audio/Music';
 import { Clouds } from '../effects/Clouds';
 import { ObstacleFx } from '../effects/ObstacleFx';
 import { Sun } from '../effects/Sun';
@@ -71,6 +72,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
+    setMusicForMode(session.mode);
     const styles = session.players.slice(0, session.playerCount).map((p) => yardStyleFor(p.raccoon));
     // static layers are drawn once into textures (see bakeStatic): sky, then clouds, then hills/street/yards.
     // The drying line and the front fence get their own layers at their ground y, so characters sort between them.

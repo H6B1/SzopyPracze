@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { setMenuMusic } from '../audio/Music';
 import {
   GAME_HEIGHT,
   GAME_WIDTH,
@@ -38,6 +39,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create(): void {
+    setMenuMusic();
     this.drawBackground();
 
     const logo = this.add.image(GAME_WIDTH / 2, 4, logoTexture(this)).setOrigin(0.5, 0).setScale(0.8).setDepth(5); // above the option card: the tail may overlap it
