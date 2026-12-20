@@ -2,7 +2,14 @@
 
 Webowa gra w przeglądarce w stylu **Overcooked, ale o praniu**. 1–3 graczy na jednym ekranie
 (jedno urządzenie, duży ekran dotykowy lub klawiatura). Bohaterowie: szopy pracze.
-Krótkie rozgrywki (2/3/5 min), rywalizacja na punkty.
+Krótkie rozgrywki (2/3/5 min) w dwóch trybach wybieranych na pierwszym ekranie:
+- **Rywalizacja**: każdy szop zbiera punkty dla siebie, wygrywa najlepszy (kolory jak dotąd).
+- **Kooperacja**: punkty wszystkich szopów sumują się we wspólny wynik drużyny (pod zegarem i w podsumowaniu); motyw bardziej niebieski.
+
+Ekran wyboru trybu: dwa obrazki rozdzielone ukośną linią (rywalizacja: zdyszane szopy biegną z mokrym praniem,
+kooperacja: uśmiechnięte szopy niosą razem kosz). Najechanie myszką (albo pierwsze dotknięcie) poszerza stronę do 80% ekranu
+i pokazuje opis; kliknięcie (drugie dotknięcie) rozsuwa ją na cały ekran i przechodzi do menu wybranego trybu.
+Logo: font Chewy (dołączony do buildu przez `@fontsource/chewy`), szary napis, ogonek litery „y” to pasiasty ogon szopa.
 
 ## Założenia
 - Platforma: przeglądarka, Full HD, duże ekrany dotykowe (działa też z klawiaturą i myszką).
@@ -131,4 +138,4 @@ Potwierdzone:
   Gracze z klawiaturą mają w tym miejscu podpowiedź klawiszy.
 
 ## Przyszłość (patrz `docs/TODO.md`)
-Tryb współpracy, obrona przed przeszkodami, gra przez internet, tablica wyników.
+Podział ról w kooperacji, obrona przed przeszkodami, gra przez internet, tablica wyników.

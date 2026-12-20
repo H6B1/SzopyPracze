@@ -13,7 +13,7 @@ Szczegóły rozgrywki: `docs/GAME_DESIGN.md`.
 - Żadnych emoji ani symboli Unicode (◀ ▶ ← → itp.) w UI – ikony jako SVG generowane w kodzie (`src/ui/icons.ts`).
 
 ## Stack
-Vite + TypeScript + Phaser 3, statyczny build (GitHub Pages). Assety generowane w kodzie, bez plików zewnętrznych.
+Vite + TypeScript + Phaser 3, statyczny build (GitHub Pages). Assety generowane w kodzie, bez plików zewnętrznych (wyjątek: font logo Chewy z `@fontsource/chewy`, dołączony do buildu).
 
 ## Konwencje
 - Wszystkie identyfikatory w kodzie (zmienne, funkcje, pliki, klucze) po angielsku. Nazewnictwo sceny: `yard` = cała posesja gracza (dom + ogród), `garden` = ogrodzona siatka pól, `fence` = płot, `gate` = furtka.
