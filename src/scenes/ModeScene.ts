@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, LOCKED_MODES, type ClothesType, type GameMode } from '../config';
 import { saveSession, session } from '../core/session';
 import { RACCOONS } from '../game/raccoons';
-import { drawClothesAt, wetColor } from '../game/textures';
+import { drawClothesAt } from '../game/textures';
 import { t } from '../i18n';
 import { drawCoopRoom, drawVersusGarden } from '../art/modeBackdrops';
 import { drawPosterRaccoon, POSES, POSTER_H, POSTER_W, posterSize, type PoseName } from '../art/posterRaccoon';
@@ -273,7 +273,7 @@ export class ModeScene extends Phaser.Scene {
     if (!this.textures.exists(key)) {
       const g = this.make.graphics({}, false);
       const size = Math.ceil(76 * scale);
-      drawClothesAt(g, type, size / 2, size / 2, scale, 0, wet ? wetColor(type) : undefined);
+      drawClothesAt(g, type, size / 2, size / 2, scale, 0, wet);
       g.generateTexture(key, size, size);
       g.destroy();
     }
@@ -282,10 +282,10 @@ export class ModeScene extends Phaser.Scene {
 
   /** Versus: raccoons running across the garden in a panic, holding dripping laundry, sweating. */
   private drawVersus(c: Phaser.GameObjects.Container): void {
-    const runners: { player: number; x: number; feet: number; scale: number; poses: [PoseName, PoseName]; carry: ClothesType }[] = [
-      { player: 2, x: W * 0.43, feet: 800, scale: 1.05, poses: ['runUpA', 'runUpB'], carry: 'socks' },
-      { player: 1, x: W * 0.1, feet: 930, scale: 1.45, poses: ['runCarryA', 'runCarryB'], carry: 'pants' },
-      { player: 0, x: W * 0.3, feet: 1070, scale: 1.7, poses: ['runUpA', 'runUpB'], carry: 'shirt' },
+    const runners: { player: number; x: number; feet: number; scale: number; poses: [PoseName, PoseName]; carry: ClothesType; hold: 'up' | 'armful' | 'flag' }[] = [
+      { player: 2, x: W * 0.43, feet: 800, scale: 1.05, poses: ['runUpA', 'runUpB'], carry: 'socks', hold: 'up' },
+      { player: 1, x: W * 0.1, feet: 930, scale: 1.45, poses: ['runCarryA', 'runCarryB'], carry: 'pants', hold: 'armful' },
+      { player: 0, x: W * 0.32, feet: 1070, scale: 1.75, poses: ['runFlagA', 'runFlagB'], carry: 'shirt', hold: 'flag' },
     ];
     const trails = this.add.container(0, 0); // speed lines stay behind every runner
     c.add(trails);
@@ -302,12 +302,14 @@ export class ModeScene extends Phaser.Scene {
       const body = this.add.image(0, 0, frames[0]).setOrigin(0.5, 1);
       runner.add(body);
 
-      // laundry: held up over the head, or carried as an armful in front
-      const up = r.poses[0] === 'runUpA';
-      const handY = -(POSTER_H - POSES[r.poses[0]].handL[1]) * s;
-      const clothes = this.add
-        .image(0, up ? handY - 40 * s : handY + 10 * s, this.bigClothes(r.carry, up ? 2.9 * s : 2 * s, true))
-        .setAngle(up ? 0 : 80);
+      // laundry: held up over the head, carried as an armful, or waved behind like a flag
+      const hand = POSES[r.poses[0]].handL;
+      const handX = (hand[0] - POSTER_W / 2) * s;
+      const handY = -(POSTER_H - hand[1]) * s;
+      const clothes = this.add.image(0, 0, this.bigClothes(r.carry, (r.hold === 'armful' ? 2 : r.hold === 'flag' ? 2.3 : 2.6) * s, true));
+      if (r.hold === 'up') clothes.setPosition(0, handY - 40 * s);
+      if (r.hold === 'armful') clothes.setPosition(0, handY + 10 * s).setAngle(80);
+      if (r.hold === 'flag') clothes.setOrigin(0.5, 0.1).setPosition(handX, handY).setAngle(118); // collar in the paw, streaming back and up
       runner.add(clothes);
       c.add(runner);
 
@@ -316,7 +318,7 @@ export class ModeScene extends Phaser.Scene {
       const delay = i * 90;
       this.tweens.add({ targets: runner, y: r.feet - 26 * s, duration: STRIDE_MS, yoyo: true, repeat: -1, delay, ease: 'Sine.easeOut' });
       this.tweens.add({ targets: runner, rotation: 0.14, duration: STRIDE_MS * 2, yoyo: true, repeat: -1, delay, ease: 'Sine.easeInOut' });
-      this.tweens.add({ targets: clothes, angle: clothes.angle + 7, duration: STRIDE_MS, yoyo: true, repeat: -1, delay });
+      this.tweens.add({ targets: clothes, angle: clothes.angle + (r.hold === 'flag' ? 16 : 7), duration: STRIDE_MS, yoyo: true, repeat: -1, delay });
       this.tweens.add({ targets: lines, alpha: { from: 1, to: 0.35 }, x: r.x - 40 * s, duration: STRIDE_MS * 2, yoyo: true, repeat: -1, delay });
 
       // comic sweat drops off the head, water dripping from the laundry, dust from the feet
@@ -331,7 +333,7 @@ export class ModeScene extends Phaser.Scene {
           const drop = this.add.image(headX + dir * 80 * s, headY, TEX_SWEAT).setScale(1.5 * s).setRotation(dir * 0.9);
           runner.add(drop);
           this.tweens.add({ targets: drop, x: headX + dir * 190 * s, y: headY + 70 * s, alpha: 0, duration: 650, ease: 'Quad.easeIn', onComplete: () => drop.destroy() });
-          const drip = this.add.circle(Phaser.Math.Between(-60, 60) * s, clothes.y + 50 * s, 7 * s, 0x7ec3ef).setStrokeStyle(2, INK);
+          const drip = this.add.circle(clothes.x + Phaser.Math.Between(-60, 60) * s - (r.hold === 'flag' ? 120 * s : 0), clothes.y + 50 * s, 7 * s, 0x7ec3ef).setStrokeStyle(2, INK);
           runner.addAt(drip, 1);
           this.tweens.add({ targets: drip, y: drip.y + 160 * s, alpha: 0, duration: 520, ease: 'Quad.easeIn', onComplete: () => drip.destroy() });
           const dust = this.add.circle(-60 * s, 0, 22 * s, 0xf4ecd4, 0.9).setStrokeStyle(3, INK, 0.4);
@@ -369,7 +371,16 @@ export class ModeScene extends Phaser.Scene {
       }
       towel.strokePath();
     }
+    // soft folds and a fringe along the bottom, so it reads as a towel
+    towel.lineStyle(4, 0xd9d2c3, 1);
+    for (const k of [0.3, 0.55, 0.8]) towel.lineBetween(x0 + tw * k, edge(k) + 20, x0 + tw * k + 6, edge(k) + drop - 10);
     towel.lineStyle(5, INK, 1).strokePoints(outline, true);
+    towel.lineStyle(4, INK, 1);
+    for (let k = 0.03; k < 1; k += 0.06) {
+      const fx = x0 + tw * k;
+      const fy = edge(k) + drop + 18 * Math.sin(k * Math.PI * 4);
+      towel.lineBetween(fx, fy, fx - 2, fy + 18);
+    }
     this.tweens.add({ targets: towel, y: 10, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     // a basket of clean laundry at their feet

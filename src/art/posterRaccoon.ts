@@ -25,6 +25,9 @@ export const POSES = {
   // running with laundry held up over the head (two strides)
   runUpA: { handL: [38, 22], handR: [222, 22], footL: [58, 336], footR: [188, 312], face: 'panic' },
   runUpB: { handL: [42, 30], handR: [218, 14], footL: [82, 312], footR: [206, 336], face: 'panic' },
+  // running and waving a wet shirt like a flag behind, the other arm pumping
+  runFlagA: { handL: [14, 40], handR: [232, 236], footL: [58, 336], footR: [188, 312], face: 'panic' },
+  runFlagB: { handL: [20, 54], handR: [222, 252], footL: [82, 312], footR: [206, 336], face: 'panic' },
   // running with an armful of laundry in front
   runCarryA: { handL: [104, 232], handR: [158, 226], footL: [58, 336], footR: [188, 312], face: 'panic' },
   runCarryB: { handL: [100, 226], handR: [162, 232], footL: [82, 312], footR: [206, 336], face: 'panic' },
