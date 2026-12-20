@@ -11,7 +11,7 @@ rywalizacja – spanikowane, spocone szopy biegną przez ogród z mokrym praniem
 kooperacja – uśmiechnięte szopy w niebieskim pokoju składają razem ręcznik nad koszem. Tytuły białe z szarą obwódką.
 Strony dzieli nieregularny łamaniec; ściśnięta strona się nie zmniejsza, tylko jest zasłonięta i lekko wyszarzona.
 Ubrania rysowane są w stylu ilustracji (`src/art/clothes.ts`) i gra używa tych samych rysunków.
-Najechanie myszką (albo pierwsze dotknięcie) poszerza stronę do 80% ekranu i odsłania kartę z opisem leżącą pod drugą stroną;
+Najechanie myszką (albo pierwsze dotknięcie) poszerza stronę do 85% ekranu i odsłania kartę z opisem leżącą pod drugą stroną;
 kliknięcie (drugie dotknięcie) rozsuwa ją na cały ekran i przechodzi do menu wybranego trybu.
 Logo: font Chewy (dołączony do buildu przez `@fontsource/chewy`), szary napis, ogonek litery „y” to pasiasty ogon szopa.
 
