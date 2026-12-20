@@ -5,8 +5,11 @@ import { Rng } from '../core/rng';
 const SUN_X = 170;
 const SUN_Y = 160;
 const SUN_R = 56;
-const RAY_COUNT = 24;
-const RAY_LEN = 40;
+const RAY_COUNT = 16;
+const RAY_LEN = 56; // long rays; the short ones are RAY_SHORT of it
+const RAY_SHORT = 0.6;
+const RAY_WAVE_AMP = 5; // px the rays wave sideways
+const RAY_WAVES = 1.5; // half-waves along a long ray
 const HIDDEN_SCALE = 0.85;
 const SHINING_SCALE = 1.2;
 const COVER_DX = 46; // the cover cloud sits a bit right and below the sun, so its top-left edge peeks out
@@ -30,24 +33,36 @@ function createSunTextures(scene: Phaser.Scene): void {
   if (scene.textures.exists(TEX_DISC)) return;
   const rng = new Rng(4242);
 
-  // rays: thin strokes, long and short ones alternating, in two warm tones
-  const size = (SUN_R + RAY_LEN + 10) * 2;
+  // rays: wavy, made of short engraved dashes (thick by the sun, thinner outward), long and short ones alternating
+  const size = (SUN_R + RAY_LEN + RAY_WAVE_AMP + 10) * 2;
   const c = size / 2;
   const rays = document.createElement('canvas');
   rays.width = rays.height = size;
   const r = rays.getContext('2d')!;
   r.lineCap = 'round';
+  /** Point at distance `d` from the center along ray angle `a`, pushed sideways by the wave. */
+  const along = (a: number, d: number): [number, number] => {
+    const side = Math.sin(((d - SUN_R) / 46) * Math.PI * RAY_WAVES) * RAY_WAVE_AMP;
+    return [c + Math.cos(a) * d - Math.sin(a) * side, c + Math.sin(a) * d + Math.cos(a) * side];
+  };
   for (let i = 0; i < RAY_COUNT; i++) {
     const a = (i / RAY_COUNT) * Math.PI * 2;
     const long = i % 2 === 0;
-    const from = SUN_R + 10;
-    const to = SUN_R + (long ? RAY_LEN : RAY_LEN * 0.55);
+    const len = long ? RAY_LEN : RAY_LEN * RAY_SHORT;
     r.strokeStyle = long ? '#f2b84b' : '#f7d27e';
-    r.lineWidth = long ? 5 : 3.5;
-    r.beginPath();
-    r.moveTo(c + Math.cos(a) * from, c + Math.sin(a) * from);
-    r.lineTo(c + Math.cos(a) * to, c + Math.sin(a) * to);
-    r.stroke();
+    let d = SUN_R + 10;
+    while (d < SUN_R + len) {
+      const end = Math.min(SUN_R + len, d + 9 + rng.next() * 6);
+      r.lineWidth = (long ? 5.5 : 4) * (1 - ((d - SUN_R) / len) * 0.5);
+      r.beginPath();
+      for (let x = d; x <= end; x += 1.5) {
+        const [px, py] = along(a, x);
+        if (x === d) r.moveTo(px, py);
+        else r.lineTo(px, py);
+      }
+      r.stroke();
+      d = end + 4;
+    }
   }
   scene.textures.addCanvas(TEX_RAYS, rays);
 
