@@ -188,7 +188,7 @@ export class YardView {
       const bubble = this.speechBubble();
       const body = this.scene.add.container(0, 0, [
         this.scene.add.image(0, 0, TEX.shadow),
-        this.scene.add.image(0, 4, TEX.raccoon(f.raccoon)).setOrigin(0.5, 0.95),
+        this.scene.add.image(0, 4, TEX.friend(f.animal)).setOrigin(0.5, 0.95),
         item,
         bubble,
       ]);

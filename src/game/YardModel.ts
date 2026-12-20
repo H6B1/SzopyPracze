@@ -22,6 +22,7 @@ import {
   type ClothesType,
 } from '../config';
 import type { Rng } from '../core/rng';
+import type { FriendAnimal } from './animals';
 import { Friend } from './Friend';
 
 export type ClothesState = 'dirty' | 'wet' | 'dry';
@@ -266,9 +267,9 @@ export class YardModel {
 
   // ---- helps ----
 
-  /** A friend (raccoon `look`) drops by and does `jobs` jobs; ignored while another one is still here. */
-  friendVisit(jobs: number, look: number): void {
-    if (!this.friend) this.friend = new Friend(this, this.tempo, jobs, look);
+  /** A friend (`animal`) drops by and does `jobs` jobs; ignored while another one is still here. */
+  friendVisit(jobs: number, animal: FriendAnimal): void {
+    if (!this.friend) this.friend = new Friend(this, this.tempo, jobs, animal);
   }
 
   // ---- obstacles ----

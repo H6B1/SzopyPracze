@@ -11,6 +11,7 @@ import {
   GATE_COL,
   POINTS,
 } from '../config';
+import type { FriendAnimal } from './animals';
 import type { CellPos, ClothesItem, YardEvent, YardModel } from './YardModel';
 
 /** One step of the friend's work: go somewhere and use it. */
@@ -52,7 +53,7 @@ function standAt(job: Job, m: YardModel): CellPos {
 }
 
 /**
- * A friend (another raccoon) drops by: comes in through the gate, chats for a moment,
+ * A friend (another animal: a fox, a bunny...) drops by: comes in through the gate, chats for a moment,
  * does a few jobs for the player (the points go to the player) and leaves.
  * A job counts as done when the clothes are hung, handed in or returned to the dirty basket.
  * The friend checks every job again on arrival, so the player can't get in the way.
@@ -76,8 +77,8 @@ export class Friend {
     private readonly m: YardModel,
     private readonly tempo: number,
     private jobsLeft: number,
-    /** Which raccoon drops by (look). */
-    readonly raccoon: number,
+    /** Which animal drops by. */
+    readonly animal: FriendAnimal,
   ) {}
 
   update(dt: number): YardEvent[] {

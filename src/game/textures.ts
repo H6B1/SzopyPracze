@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { TOUCH_ACTION_SIZE, TOUCH_BUTTON_SIZE, type ClothesType } from '../config';
 import { PAL, shade } from '../scene/palette';
 import { drawClothesArt } from '../art/clothes';
+import { drawFriendAnimal, FRIEND_ANIMALS, type FriendAnimal } from './animals';
 import { drawRaccoon, HELPER_SPEC, KID_SPECS, RACCOON_H, RACCOON_W, RACCOONS } from './raccoons';
 
 const BIG_SCALE = 1.35;
@@ -13,6 +14,7 @@ type G = Phaser.GameObjects.Graphics;
 export const TEX = {
   clothes: (type: ClothesType, dirty = false) => `clothes-${type}${dirty ? '-dirty' : ''}`,
   raccoon: (index: number) => `raccoon-${index}`,
+  friend: (kind: FriendAnimal) => `friend-${kind}`,
   raccoonBig: (index: number) => `raccoon-big-${index}`, // menu
   helper: 'helper',
   kid: (index: number) => `kid-${index}`,
@@ -220,6 +222,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
     bake(scene, TEX.raccoon(i), RACCOON_W, RACCOON_H, (g) => drawRaccoon(g, spec, 1));
     bake(scene, TEX.raccoonBig(i), RACCOON_W * BIG_SCALE, RACCOON_H * BIG_SCALE, (g) => drawRaccoon(g, spec, BIG_SCALE));
   });
+  FRIEND_ANIMALS.forEach((kind) => bake(scene, TEX.friend(kind), RACCOON_W, RACCOON_H, (g) => drawFriendAnimal(g, kind, 1)));
   bake(scene, TEX.helper, RACCOON_W * HELPER_SCALE, RACCOON_H * HELPER_SCALE, (g) => drawRaccoon(g, HELPER_SPEC, HELPER_SCALE));
   bake(scene, TEX.basketDirty, 110, 80, (g) => drawBasket(g, 0xa07850, 'dirty'));
   bake(scene, TEX.basketClean, 110, 80, (g) => drawBasket(g, 0xe8cf8a, 'clean'));

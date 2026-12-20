@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, RACCOON_COLORS, RACCOON_COUNT, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, TOUCH_PAD_Y, type ObstacleType } from '../config';
+import { GAME_WIDTH, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, TOUCH_PAD_Y, type ObstacleType } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { session } from '../core/session';
 import { audio } from '../audio/AudioEngine';
@@ -7,9 +7,10 @@ import { Clouds } from '../effects/Clouds';
 import { ObstacleFx } from '../effects/ObstacleFx';
 import { Sun } from '../effects/Sun';
 import { Wind } from '../effects/Wind';
+import { FRIEND_ANIMALS, type FriendAnimal } from '../game/animals';
 import { Hud } from '../game/Hud';
 import { KeyboardInput } from '../game/KeyboardInput';
-import { ObstacleScheduler, type ObstacleEvent } from '../game/ObstacleScheduler';
+import { ObstacleScheduler, type Obstacle, type ObstacleEvent } from '../game/ObstacleScheduler';
 import { Traffic } from '../game/Traffic';
 import { CAR_PAINTS } from '../game/textures';
 import type { PlayerInput } from '../game/PlayerInput';
@@ -53,7 +54,10 @@ export class GameScene extends Phaser.Scene {
   private sun!: Sun;
   private players: PlayerSlot[] = [];
   private hud!: Hud;
-  private timeLeft = 0;
+  /** Seconds left in the match (public for the dev API). */
+  timeLeft = 0;
+  /** Match speed multiplier (dev API only; 1 in the game). */
+  timeScale = 1;
   private ended = false;
   private obstacles!: ObstacleScheduler;
   private obstacleFx!: ObstacleFx;
@@ -137,7 +141,7 @@ export class GameScene extends Phaser.Scene {
     this.sun.update(delta);
     if (this.ended) return;
 
-    const dt = Math.min(delta, 100) / 1000;
+    const dt = (Math.min(delta, 100) / 1000) * this.timeScale;
     for (const e of this.obstacles.update(dt)) this.handleObstacle(e);
     this.traffic.paused = this.obstacleFx.roadBlocked;
     for (const car of this.traffic.update(dt)) this.obstacleFx.addCar(car);
@@ -180,7 +184,7 @@ export class GameScene extends Phaser.Scene {
       const all = this.players.map((_, i) => i);
       this.obstacleTargets = SAME_OBSTACLES_FOR_ALL ? all : [this.targetRng.pick(all)];
       const key = obstacle.type === 'wind' && obstacle.strength === 'light' ? 'obstacle.windLight' : WARNING_KEYS[obstacle.type];
-      this.showToast(t(key, { name: obstacle.type === 'friend' ? t(`raccoon.${this.friendLook(obstacle.look!)}` as TranslationKey) : '' }));
+      this.showToast(t(key, { name: obstacle.type === 'friend' ? t(`friend.${this.friendAnimal(obstacle.look!)}`) : '' }));
       audio.play(obstacle.type === 'rain' ? 'thunder' : obstacle.type === 'sun' ? 'sun' : 'warning');
       this.obstacleFx.warn(obstacle, this.obstacleTargets);
       return;
@@ -198,8 +202,8 @@ export class GameScene extends Phaser.Scene {
         targets.forEach((m) => m.setWind(obstacle.strength!));
       }
       if (obstacle.type === 'friend') {
-        const look = this.friendLook(obstacle.look!);
-        targets.forEach((m) => m.friendVisit(obstacle.jobs!, look));
+        const animal = this.friendAnimal(obstacle.look!);
+        targets.forEach((m) => m.friendVisit(obstacle.jobs!, animal));
       }
       if (obstacle.type === 'sun') {
         this.sun.shine();
@@ -217,11 +221,19 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** The visiting friend is a raccoon none of the players chose. */
-  private friendLook(look: number): number {
-    const taken = new Set(session.players.slice(0, session.playerCount).map((p) => p.raccoon));
-    const free = [...Array(RACCOON_COUNT).keys()].filter((i) => !taken.has(i));
-    return free[look % free.length];
+  /** The yard models of the players (for the dev API). */
+  get models(): YardModel[] {
+    return this.players.map((p) => p.model);
+  }
+
+  /** Starts an event right away (dev API). */
+  forceObstacle(type: ObstacleType, options: Partial<Obstacle> = {}): void {
+    this.obstacles.force(type, options);
+  }
+
+  /** The visiting friend is some other animal (a fox, a bunny...), picked by the seeded schedule. */
+  private friendAnimal(look: number): FriendAnimal {
+    return FRIEND_ANIMALS[look % FRIEND_ANIMALS.length];
   }
 
   private showToast(message: string): void {

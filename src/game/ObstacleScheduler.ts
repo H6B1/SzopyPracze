@@ -44,6 +44,10 @@ export class ObstacleScheduler {
   private phase: ObstaclePhase | 'idle' = 'idle';
   private left: number;
 
+  /** Forced by the dev API: an effect still running that has to end first, and a warning to announce now. */
+  private forcedEnd: Obstacle | null = null;
+  private forcedWarn = false;
+
   private readonly types: ObstacleType[];
   private readonly windStrengths: ('light' | 'strong')[];
 
@@ -59,6 +63,10 @@ export class ObstacleScheduler {
 
   update(dt: number): ObstacleEvent[] {
     const events: ObstacleEvent[] = [];
+    if (this.forcedEnd) events.push({ phase: 'end', obstacle: this.forcedEnd });
+    if (this.forcedWarn) events.push({ phase: 'warn', obstacle: this.current! });
+    this.forcedEnd = null;
+    this.forcedWarn = false;
     this.left -= dt;
     while (this.left <= 0) {
       if (this.phase === 'idle') {
@@ -79,20 +87,36 @@ export class ObstacleScheduler {
     return events;
   }
 
+  /**
+   * Starts an event right away, whether it's switched on or not (dev API, for testing);
+   * an effect still running ends first. Doesn't touch the seeded sequence of the normal schedule.
+   */
+  force(type: ObstacleType, options: Partial<Obstacle> = {}): void {
+    if (this.phase === 'start' && this.current!.duration > 0) this.forcedEnd = this.current;
+    const base = this.make(type, Math.random);
+    this.current = { ...base, ...options };
+    this.phase = 'warn';
+    this.forcedWarn = true;
+    this.left = OBSTACLE_WARNING_TIME / this.tempo;
+  }
+
   private next(): Obstacle {
-    const type = this.rng.pick(this.types);
+    return this.make(this.rng.pick(this.types), () => this.rng.next());
+  }
+
+  private make(type: ObstacleType, random: () => number): Obstacle {
     if (type === 'rain') return { type, duration: RAIN_DURATION / this.tempo };
     if (type === 'sun') return { type, duration: SUN_DURATION / this.tempo };
     if (type === 'wind') {
       return {
         type,
-        strength: this.rng.pick(this.windStrengths),
-        duration: this.rng.range(WIND_DURATION_MIN, WIND_DURATION_MAX) / this.tempo,
+        strength: this.windStrengths.length > 0 ? this.windStrengths[Math.floor(random() * this.windStrengths.length)] : 'light',
+        duration: (WIND_DURATION_MIN + random() * (WIND_DURATION_MAX - WIND_DURATION_MIN)) / this.tempo,
       };
     }
     if (type === 'friend') {
-      const jobs = FRIEND_JOBS_MIN + Math.floor(this.rng.next() * (FRIEND_JOBS_MAX - FRIEND_JOBS_MIN + 1));
-      return { type, duration: 0, jobs, look: Math.floor(this.rng.next() * 1000) };
+      const jobs = FRIEND_JOBS_MIN + Math.floor(random() * (FRIEND_JOBS_MAX - FRIEND_JOBS_MIN + 1));
+      return { type, duration: 0, jobs, look: Math.floor(random() * 1000) };
     }
     return { type, duration: 0 };
   }
