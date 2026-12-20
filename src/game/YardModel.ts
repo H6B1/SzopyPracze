@@ -22,6 +22,7 @@ import {
   type ClothesType,
 } from '../config';
 import type { Rng } from '../core/rng';
+import { Friend } from './Friend';
 
 export type ClothesState = 'dirty' | 'wet' | 'dry';
 
@@ -105,6 +106,10 @@ export class YardModel {
   wind: WindState = 'none';
   carrying: ClothesItem | null = null;
   score = 0;
+  /** A friend visiting and helping (null when nobody is there). */
+  friend: Friend | null = null;
+  /** Things the friend did since the last `takeEvents()` (for popups and sounds). */
+  private events: YardEvent[] = [];
 
   // helper
   helperPos: CellPos = { ...DOOR };
@@ -152,6 +157,10 @@ export class YardModel {
       if (this.incoming[i].left <= 0) this.dirtyBasket.push(this.incoming.splice(i, 1)[0].item);
     }
     this.updateHelper(dt);
+    if (this.friend) {
+      this.events.push(...this.friend.update(dt));
+      if (this.friend.phase === 'gone') this.friend = null;
+    }
     const dryRate = this.raining ? 0 : this.wind === 'light' ? WIND_LIGHT_DRY_SPEEDUP : 1;
     this.slots.forEach((s, i) => {
       if (!s.item) return;
@@ -208,9 +217,7 @@ export class YardModel {
       if (this.carrying?.state === 'wet' && (!slot.item || swappable)) {
         const item = this.carrying;
         this.carrying = slot.item;
-        slot.item = item;
-        slot.dryTotal = CLOTHES[item.type].dryTime / this.tempo;
-        slot.dryLeft = slot.dryTotal;
+        this.hangOn(slot, item);
         return event('hang', item, POINTS.hangOnLine);
       }
       // dry clothes go to the crate, dirty ones (splashed) back to the dirty basket
@@ -241,6 +248,27 @@ export class YardModel {
       return event('deliver', item, CLOTHES[item.type].points);
     }
     return null;
+  }
+
+  /** Puts wet clothes on a line slot; drying starts from the beginning. */
+  hangOn(slot: LineSlot, item: ClothesItem): void {
+    slot.item = item;
+    slot.dryTotal = CLOTHES[item.type].dryTime / this.tempo;
+    slot.dryLeft = slot.dryTotal;
+  }
+
+  /** Events of the friend's work since the last call. */
+  takeEvents(): YardEvent[] {
+    const out = this.events;
+    this.events = [];
+    return out;
+  }
+
+  // ---- helps ----
+
+  /** A friend (raccoon `look`) drops by and does `jobs` jobs; ignored while another one is still here. */
+  friendVisit(jobs: number, look: number): void {
+    if (!this.friend) this.friend = new Friend(this, this.tempo, jobs, look);
   }
 
   // ---- obstacles ----

@@ -1,5 +1,7 @@
 import {
   FIRST_OBSTACLE_DELAY,
+  FRIEND_JOBS_MAX,
+  FRIEND_JOBS_MIN,
   OBSTACLE_MAX_INTERVAL,
   OBSTACLE_MIN_INTERVAL,
   OBSTACLE_TYPES,
@@ -17,8 +19,11 @@ export interface Obstacle {
   type: ObstacleType;
   /** Only for wind. */
   strength?: 'light' | 'strong';
-  /** Seconds the effect lasts (rain and wind; 0 for one-off hits). */
+  /** Seconds the effect lasts (rain, wind and sun; 0 for one-off hits and the friend's visit). */
   duration: number;
+  /** Only for the friend: how many jobs they do, and a number to pick their look from. */
+  jobs?: number;
+  look?: number;
 }
 
 export type ObstaclePhase = 'warn' | 'start' | 'end';
@@ -84,6 +89,10 @@ export class ObstacleScheduler {
         strength: this.rng.pick(this.windStrengths),
         duration: this.rng.range(WIND_DURATION_MIN, WIND_DURATION_MAX) / this.tempo,
       };
+    }
+    if (type === 'friend') {
+      const jobs = FRIEND_JOBS_MIN + Math.floor(this.rng.next() * (FRIEND_JOBS_MAX - FRIEND_JOBS_MIN + 1));
+      return { type, duration: 0, jobs, look: Math.floor(this.rng.next() * 1000) };
     }
     return { type, duration: 0 };
   }

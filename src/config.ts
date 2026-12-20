@@ -36,6 +36,14 @@ export const DRY_CRATE_CELL = [4, 3] as const; // front right corner: dry clothe
 // ---- Helper (washes automatically) ----
 export const HELPER_SPEED = 2.5; // cells per second (multiplied by tempo)
 
+// ---- Friend (a help): another raccoon drops by, chats and does a few jobs for the player ----
+export const FRIEND_JOBS_MIN = 1; // jobs done per visit (hanging, handing in, returning dirty clothes)
+export const FRIEND_JOBS_MAX = 3;
+export const FRIEND_SPEED = 2.2; // cells per second (multiplied by tempo)
+export const FRIEND_CHAT_TIME = 1.6; // s of saying hello at the gate (not affected by tempo)
+export const FRIEND_ACT_PAUSE = 0.35; // s at each basket, slot or crate (divided by tempo)
+export const FRIEND_PATIENCE = 5; // s with nothing to do before going home (not affected by tempo)
+
 // ---- Player movement ----
 export const MOVE_TIME = 0.14; // s for one step animation (not affected by tempo)
 export const MOVE_REPEAT = 0.17; // s between steps while a direction key is held
@@ -66,11 +74,11 @@ export const POINTS = {
 /** Scheduled weather and events; besides the obstacles also the helps (sun, a visiting friend). */
 export type ObstacleType = 'ball' | 'bird' | 'rain' | 'wind' | 'sun' | 'friend';
 
-export const OBSTACLE_TYPES: readonly ObstacleType[] = ['ball', 'bird', 'rain', 'wind', 'sun'];
+export const OBSTACLE_TYPES: readonly ObstacleType[] = ['ball', 'bird', 'rain', 'wind', 'sun', 'friend'];
 /** Obstacles and helps that can be switched on/off in the menu (all on by default). */
 export type ObstacleOption = 'rain' | 'puddles' | 'bird' | 'ball' | 'windStrong' | 'windLight' | 'sun' | 'friend';
 export const OBSTACLE_OPTIONS: readonly ObstacleOption[] = ['rain', 'puddles', 'bird', 'ball', 'windStrong'];
-export const HELP_OPTIONS: readonly ObstacleOption[] = ['windLight', 'sun']; // things that make the game easier
+export const HELP_OPTIONS: readonly ObstacleOption[] = ['windLight', 'sun', 'friend']; // things that make the game easier
 export const OBSTACLE_MIN_INTERVAL = 10; // s between obstacles (divided by tempo)
 export const OBSTACLE_MAX_INTERVAL = 25;
 export const OBSTACLE_WARNING_TIME = 2; // s of warning before the effect (divided by tempo)

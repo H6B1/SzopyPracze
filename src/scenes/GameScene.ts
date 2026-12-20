@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, TOUCH_PAD_Y, type ObstacleType } from '../config';
+import { GAME_WIDTH, RACCOON_COLORS, RACCOON_COUNT, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, TOUCH_PAD_Y, type ObstacleType } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { session } from '../core/session';
 import { audio } from '../audio/AudioEngine';
@@ -153,6 +153,10 @@ export class GameScene extends Phaser.Scene {
         }
       }
       model.update(dt);
+      for (const event of model.takeEvents()) {
+        view.showEvent(event);
+        audio.play(event.kind);
+      }
       view.update(dt);
     }
     const before = Math.ceil(this.timeLeft);
@@ -176,7 +180,7 @@ export class GameScene extends Phaser.Scene {
       const all = this.players.map((_, i) => i);
       this.obstacleTargets = SAME_OBSTACLES_FOR_ALL ? all : [this.targetRng.pick(all)];
       const key = obstacle.type === 'wind' && obstacle.strength === 'light' ? 'obstacle.windLight' : WARNING_KEYS[obstacle.type];
-      this.showToast(t(key));
+      this.showToast(t(key, { name: obstacle.type === 'friend' ? t(`raccoon.${this.friendLook(obstacle.look!)}` as TranslationKey) : '' }));
       audio.play(obstacle.type === 'rain' ? 'thunder' : obstacle.type === 'sun' ? 'sun' : 'warning');
       this.obstacleFx.warn(obstacle, this.obstacleTargets);
       return;
@@ -193,6 +197,10 @@ export class GameScene extends Phaser.Scene {
         this.wind.start(obstacle.strength!, obstacle.duration);
         targets.forEach((m) => m.setWind(obstacle.strength!));
       }
+      if (obstacle.type === 'friend') {
+        const look = this.friendLook(obstacle.look!);
+        targets.forEach((m) => m.friendVisit(obstacle.jobs!, look));
+      }
       if (obstacle.type === 'sun') {
         this.sun.shine();
         targets.forEach((m) => m.setSun(true));
@@ -207,6 +215,13 @@ export class GameScene extends Phaser.Scene {
       this.sun.hide();
       targets.forEach((m) => m.setSun(false));
     }
+  }
+
+  /** The visiting friend is a raccoon none of the players chose. */
+  private friendLook(look: number): number {
+    const taken = new Set(session.players.slice(0, session.playerCount).map((p) => p.raccoon));
+    const free = [...Array(RACCOON_COUNT).keys()].filter((i) => !taken.has(i));
+    return free[look % free.length];
   }
 
   private showToast(message: string): void {

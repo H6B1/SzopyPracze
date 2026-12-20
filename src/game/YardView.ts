@@ -4,6 +4,7 @@ import { lineGroundY, type YardAnchors } from '../scene/drawYard';
 import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
 import { TEX, WET_TINT } from './textures';
+import type { Friend } from './Friend';
 import type { CellPos, ClothesItem, YardEvent, YardModel } from './YardModel';
 
 const BASKET_SHOWN_ITEMS = 3;
@@ -14,6 +15,8 @@ const TARGET_UNDERLAY_ALPHA = 0.7; // dark outline under the bright one, relativ
 const TARGET_COLOR = 0xff6a00; // vivid orange: the complement-ish of the green grass, unlike the pastel player colors
 const TARGET_FILL_ALPHA = 0.22; // soft glow inside the cell, relative to the pulse
 const TOSS_ARC = 90; // px the tossed laundry rises above the straight line
+const BUBBLE_Y = -150; // the friend's speech bubble above the head
+const BUBBLE_H = 56;
 const STEAM_EVERY = 0.12; // s between steam puffs from each wet item drying in the sun
 
 /** Clothes shown in a basket plus a round badge with the item count. */
@@ -55,6 +58,8 @@ export class YardView {
   private lastCell = { col: -1, row: -1 };
   private time = 0;
   private steamLeft = 0;
+  /** The visiting friend, while the model has one. */
+  private friend: { model: Friend; body: Phaser.GameObjects.Container; item: Phaser.GameObjects.Image; bubble: Phaser.GameObjects.Container } | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -150,6 +155,8 @@ export class YardView {
     this.helper.setPosition(hp.x, hp.y).setDepth(groundDepth(hp.y) + 0.1);
     setClothes(this.helperItem, m.helperItem);
 
+    this.syncFriend();
+
     // baskets
     this.syncBasket(this.dirtyBasket, m.dirtyBasket);
     this.syncBasket(this.cleanBasket, m.cleanBasket);
@@ -166,6 +173,51 @@ export class YardView {
     this.syncGround();
     this.drawOverlay();
     this.updateSteam(dt);
+  }
+
+  /** The friend appears when the model gets one, follows it and fades away when they leave. */
+  private syncFriend(): void {
+    const f = this.model.friend;
+    if (this.friend && this.friend.model !== f) {
+      const body = this.friend.body;
+      this.scene.tweens.add({ targets: body, alpha: 0, duration: 300, onComplete: () => body.destroy() });
+      this.friend = null;
+    }
+    if (f && !this.friend) {
+      const item = this.scene.add.image(0, CARRY_OFFSET_Y, TEX.clothes('shirt')).setOrigin(0.5, 1).setVisible(false);
+      const bubble = this.speechBubble();
+      const body = this.scene.add.container(0, 0, [
+        this.scene.add.image(0, 0, TEX.shadow),
+        this.scene.add.image(0, 4, TEX.raccoon(f.raccoon)).setOrigin(0.5, 0.95),
+        item,
+        bubble,
+      ]);
+      body.setAlpha(0);
+      this.scene.tweens.add({ targets: body, alpha: 1, duration: 300 });
+      this.friend = { model: f, body, item, bubble };
+    }
+    if (!f || !this.friend) return;
+    const at = this.cell(f.pos.col, f.pos.row);
+    this.friend.body.setPosition(at.x, at.y).setDepth(groundDepth(at.y) + 0.15);
+    setClothes(this.friend.item, f.carrying);
+    this.friend.bubble.setVisible(f.talking && !f.carrying);
+    // the dots in the bubble bounce one after another
+    this.friend.bubble.list.slice(1).forEach((dot, i) => ((dot as Phaser.GameObjects.Arc).y = BUBBLE_H / -2 - Math.max(0, Math.sin(this.time * 7 - i * 0.9)) * 6));
+  }
+
+  /** White speech bubble with three dots (chatting). */
+  private speechBubble(): Phaser.GameObjects.Container {
+    const g = this.scene.add.graphics();
+    const w = 92;
+    const h = BUBBLE_H;
+    g.fillStyle(UI.ink, UI.shadowAlpha).fillRoundedRect(-w / 2 + 3, -h + 5, w, h, 20);
+    g.fillStyle(0xffffff, 1).fillRoundedRect(-w / 2, -h, w, h, 20);
+    g.fillTriangle(-14, -4, 6, -4, -22, 16);
+    g.lineStyle(4, UI.ink, 1).strokeRoundedRect(-w / 2, -h, w, h, 20);
+    g.lineBetween(-14, -1, -22, 16).lineBetween(-22, 16, 6, -1);
+    g.fillStyle(0xffffff, 1).fillRect(-13, -6, 18, 6);
+    const dots = [-24, 0, 24].map((x) => this.scene.add.circle(x, -h / 2, 7, UI.ink));
+    return this.scene.add.container(34, BUBBLE_Y, [g, ...dots]);
   }
 
   /** In the sun, steam rises from the wet clothes on the line while they dry. */
