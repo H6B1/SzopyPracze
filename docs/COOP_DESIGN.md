@@ -58,12 +58,12 @@ Butelka sama wraca do szafki.
 ## Przeszkody i ułatwienia
 - Działają w ogrodzie tak jak teraz (deszcz, wiatr, ptak, piłka, kałuże; słońce, wiaterek).
 - Znajomy pomaga w ogrodzie (wiesza i zdejmuje), do domu nie wchodzi.
-- W domu na razie żadnych przeszkód.
+- W domu: kończący się proszek (patrz wyżej).
 
 ## Kolejność prac
 1. Model kooperacji (wspólna siatka, 2 graczy, stacje) i bot w symulacji balansu.
 2. Rysunek domu w przekroju i ogrodu na jednym ekranie.
-3. Widoki stacji (pralka z wsadem, stół, szafa, parapet), HUD, ekran końcowy z gwiazdkami.
+3. Widoki stacji (pralka z wsadem i dozownikiem, szafka z proszkiem, stół, kosz na gotowe, parapet), HUD, ekran końcowy z gwiazdkami.
 4. Menu kooperacji (zawsze 2 graczy) i odblokowanie trybu.
 
 ## Ustalone
