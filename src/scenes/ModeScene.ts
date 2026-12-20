@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH, type GameMode } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH, type ClothesType, type GameMode } from '../config';
 import { saveSession, session } from '../core/session';
-import { TEX, WET_TINT } from '../game/textures';
+import { RACCOONS } from '../game/raccoons';
+import { drawClothesAt, wetColor } from '../game/textures';
 import { t } from '../i18n';
-import { drawHills, drawSky } from '../scene/drawBackdrop';
-import { BACKDROPS, PAL } from '../scene/palette';
+import { drawCoopRoom, drawVersusGarden } from '../art/modeBackdrops';
+import { drawPosterRaccoon, POSES, POSTER_H, POSTER_W, posterSize, type PoseName } from '../art/posterRaccoon';
+import { PAL } from '../scene/palette';
 import { audio } from '../audio/AudioEngine';
 import { DISPLAY_FONT } from '../ui/fonts';
 import { LOGO_TEXTURE } from '../ui/logo';
@@ -16,24 +18,35 @@ const SLANT = 70; // the separator leans: x at the top = split + SLANT, at the b
 const EXPANDED = 0.8; // share of the screen for the chosen side
 const MOVE_TIME = 380; // ms to slide the separator
 const ENTER_TIME = 520; // ms to slide it off the screen when entering a mode
-const CONTENT_W = 1250; // natural width of a side's picture; scaled to the visible part
+const PARALLAX = 0.55; // a squeezed side's picture slides along, so its raccoons stay in view
 const SEPARATOR_W = 14;
+const CARD_TOP = 330;
+const CARD_BOTTOM = 790;
+const CARD_INSET = 36;
+const STRIDE_MS = 140; // running frames swap
+const TITLE_X: Record<GameMode, number> = { versus: W * 0.22, coop: W * 0.78 }; // clear of the logo in the middle
+const TITLE_Y = 165;
 
 const TEX_SWEAT = 'mode-sweat';
 const TEX_HEART = 'mode-heart';
 const INK = PAL.outline;
-
-const TITLE_COLORS: Record<GameMode, string> = { versus: '#e2674a', coop: '#4f95d6' };
+const TITLE_STROKE = '#7d7872';
 const PILL_COLORS: Record<GameMode, number> = { versus: PAL.mustard, coop: 0x6fb6ea };
+const CARD_COLORS: Record<GameMode, number> = { versus: 0xfbf3dc, coop: 0xeef6fc };
 
 interface Side {
-  mode: GameMode;
   panel: Phaser.GameObjects.Container;
-  content: Phaser.GameObjects.Container;
-  info: Phaser.GameObjects.Container;
+  content: Phaser.GameObjects.Container; // the raccoons; slide along when the side is squeezed
+  title: Phaser.GameObjects.Container;
 }
 
-/** First screen: choose versus or co-op. Hover (or a first tap) widens a side; a click (second tap) enters it. */
+/** x of the separator at height y. */
+const sepX = (split: number, y: number) => split + SLANT * (1 - (2 * y) / H);
+
+/**
+ * First screen: choose versus or co-op. Hover (or a first tap) widens a side to 80%, uncovering its description
+ * from under the other side; a click (or a second tap) slides it over the whole screen and enters the mode.
+ */
 export class ModeScene extends Phaser.Scene {
   private split = W / 2;
   private focused: GameMode | null = null;
@@ -54,18 +67,19 @@ export class ModeScene extends Phaser.Scene {
     this.entering = false;
     createModeTextures(this);
 
-    const versus = this.createSide('versus');
-    const coop = this.createSide('coop');
-    this.sides = { versus, coop };
-    this.drawVersus(versus.content);
-    this.drawCoop(coop.content);
+    this.sides = {
+      versus: this.createSide('versus', drawVersusGarden),
+      coop: this.createSide('coop', drawCoopRoom),
+    };
+    this.drawVersus(this.sides.versus.content);
+    this.drawCoop(this.sides.coop.content);
 
     // the right side is cut along the slanted separator; the left one lies underneath
     this.mask = this.make.graphics({}, false);
-    coop.panel.enableFilters();
-    coop.panel.filters!.external.addMask(this.mask);
+    this.sides.coop.panel.enableFilters();
+    this.sides.coop.panel.filters!.external.addMask(this.mask);
     this.separator = this.add.graphics().setDepth(10);
-    this.logo = this.add.image(W / 2, 6, LOGO_TEXTURE).setOrigin(0.5, 0).setScale(0.7).setDepth(20);
+    this.logo = this.add.image(W / 2, 6, LOGO_TEXTURE).setOrigin(0.5, 0).setScale(0.62).setDepth(20);
 
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (!p.wasTouch) this.focus(this.sideAt(p.x, p.y)); // mouse: hover widens; touch: the first tap does
@@ -91,7 +105,7 @@ export class ModeScene extends Phaser.Scene {
 
   /** Which side a point is on (left of the slanted separator = versus). */
   private sideAt(x: number, y: number): GameMode {
-    return x < this.split + SLANT * (1 - (2 * y) / H) ? 'versus' : 'coop';
+    return x < sepX(this.split, y) ? 'versus' : 'coop';
   }
 
   private slideTo(split: number, duration: number, onComplete?: () => void): void {
@@ -102,7 +116,7 @@ export class ModeScene extends Phaser.Scene {
   private focus(mode: GameMode): void {
     if (this.entering || this.focused === mode) return;
     this.focused = mode;
-    this.tweens.add({ targets: this.logo, alpha: 0, duration: MOVE_TIME }); // the side's big title takes its place
+    this.tweens.add({ targets: this.logo, alpha: 0, duration: MOVE_TIME });
     this.slideTo(mode === 'versus' ? W * EXPANDED : W * (1 - EXPANDED), MOVE_TIME);
   }
 
@@ -118,80 +132,85 @@ export class ModeScene extends Phaser.Scene {
     });
   }
 
-  /** Places both sides around the current separator: pictures centered and scaled to what is visible. */
+  /** Moves the separator; a squeezed side's raccoons and title slide along and its title shrinks. */
   private layout(): void {
     const s = this.split;
-    const top = s + SLANT;
-    const bottom = s - SLANT;
     this.mask.clear().fillStyle(0xffffff, 1).fillPoints(
-      [new Phaser.Math.Vector2(top, 0), new Phaser.Math.Vector2(W + SLANT, 0), new Phaser.Math.Vector2(W + SLANT, H), new Phaser.Math.Vector2(bottom, H)],
+      [new Phaser.Math.Vector2(sepX(s, 0), 0), new Phaser.Math.Vector2(W + SLANT, 0), new Phaser.Math.Vector2(W + SLANT, H), new Phaser.Math.Vector2(sepX(s, H), H)],
       true,
     );
     this.separator.clear();
-    this.separator.lineStyle(SEPARATOR_W, INK, 1).lineBetween(top, -10, bottom, H + 10);
-    this.separator.lineStyle(4, 0xffffff, 0.8).lineBetween(top, -10, bottom, H + 10);
+    this.separator.lineStyle(SEPARATOR_W, INK, 1).lineBetween(sepX(s, -10), -10, sepX(s, H + 10), H + 10);
+    this.separator.lineStyle(4, 0xffffff, 0.8).lineBetween(sepX(s, -10), -10, sepX(s, H + 10), H + 10);
 
-    const place = (side: Side, x0: number, x1: number) => {
-      const visible = Math.max(0, x1 - x0);
-      side.content.setPosition((x0 + x1) / 2, H / 2 + 20).setScale(Phaser.Math.Clamp(visible / CONTENT_W, 0.32, 1.05));
-      const shown = Phaser.Math.Clamp((visible - W * 0.55) / (W * 0.2), 0, 1);
-      side.info.setPosition((x0 + x1) / 2, H - 150).setAlpha(this.entering ? 0 : shown);
-    };
-    place(this.sides.versus, 0, s);
-    place(this.sides.coop, s, W);
+    const squeezeVersus = Math.min(0, s - W / 2);
+    const squeezeCoop = Math.max(0, s - W / 2);
+    this.sides.versus.content.x = squeezeVersus * PARALLAX;
+    this.sides.coop.content.x = squeezeCoop * PARALLAX;
+    const shrink = (squeeze: number) => 1 - 0.45 * Math.min(1, Math.abs(squeeze) / (W * (EXPANDED - 0.5)));
+    this.sides.versus.title.setScale(shrink(squeezeVersus)).setX(TITLE_X.versus + squeezeVersus * PARALLAX);
+    this.sides.coop.title.setScale(shrink(squeezeCoop)).setX(TITLE_X.coop + squeezeCoop * PARALLAX);
   }
 
-  private createSide(mode: GameMode): Side {
-    const backdrop = BACKDROPS[mode];
+  private createSide(mode: GameMode, drawBackdrop: (g: Phaser.GameObjects.Graphics) => void): Side {
     const g = this.make.graphics({}, false);
-    drawSky(g, backdrop);
-    drawHills(g, backdrop);
+    drawBackdrop(g);
     const rt = this.add.renderTexture(0, 0, W, H).setOrigin(0);
     rt.draw(g);
     (rt as unknown as { render?: () => void }).render?.();
     g.destroy();
 
+    // big white title with a grey border, over this side's half
+    const titleX = mode === 'versus' ? TITLE_X.versus : TITLE_X.coop;
+    const titleText = this.add
+      .text(0, 0, t(`mode.${mode}`), { fontFamily: DISPLAY_FONT, fontSize: '128px', color: '#ffffff', stroke: TITLE_STROKE, strokeThickness: 18 })
+      .setOrigin(0.5)
+      .setShadow(0, 7, 'rgba(36, 64, 30, 0.35)', 0, true, true);
+    const title = this.add.container(titleX, TITLE_Y, [titleText]);
+    if (mode === 'coop') title.add(this.inProgressBadge(titleText.width / 2 - 50, 85));
     const content = this.add.container(0, 0);
-    const info = this.add.container(0, 0);
-    const title = this.add
-      .text(0, -380, t(`mode.${mode}`), {
-        fontFamily: DISPLAY_FONT,
-        fontSize: '130px',
-        color: TITLE_COLORS[mode],
-        stroke: UI.inkCss,
-        strokeThickness: 14,
-      })
-      .setOrigin(0.5);
-    content.add(title);
-    if (mode === 'coop') content.add(this.inProgressBadge(title.width / 2 - 40, -300));
 
+    const panel = this.add.container(0, 0, [rt, content, title, this.descriptionCard(mode)]).setDepth(mode === 'versus' ? 0 : 1);
+    return { panel, content, title };
+  }
+
+  /**
+   * The mode's description on a card that lies in the strip uncovered when this side widens
+   * (under the other side until then), slanted like the separator.
+   */
+  private descriptionCard(mode: GameMode): Phaser.GameObjects.Container {
+    const [from, to] = mode === 'versus' ? [W / 2, W * EXPANDED] : [W * (1 - EXPANDED), W / 2];
+    const corners: [number, number][] = [
+      [sepX(from, CARD_TOP) + CARD_INSET, CARD_TOP],
+      [sepX(to, CARD_TOP) - CARD_INSET, CARD_TOP],
+      [sepX(to, CARD_BOTTOM) - CARD_INSET, CARD_BOTTOM],
+      [sepX(from, CARD_BOTTOM) + CARD_INSET, CARD_BOTTOM],
+    ];
+    const g = this.add.graphics();
+    g.fillStyle(INK, UI.shadowAlpha).fillPoints(corners.map(([x, y]) => new Phaser.Math.Vector2(x + 4, y + 8)), true);
+    g.fillStyle(CARD_COLORS[mode], 0.97).fillPoints(corners.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+    g.lineStyle(5, INK, 1).strokePoints(corners.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+
+    const midY = (CARD_TOP + CARD_BOTTOM) / 2;
+    const cx = (sepX(from, midY) + sepX(to, midY)) / 2;
     const text = this.add
-      .text(0, -30, t(`mode.${mode}Info`), {
+      .text(cx, midY - 50, t(`mode.${mode}Info`), {
         fontFamily: UI_FONT,
-        fontSize: '40px',
+        fontSize: '38px',
         color: UI.inkCss,
         fontStyle: 'bold',
         align: 'center',
-        wordWrap: { width: 1100 },
+        lineSpacing: 6,
+        wordWrap: { width: to - from - CARD_INSET * 2 - 90 },
       })
       .setOrigin(0.5);
-    const box = this.add.graphics();
-    const bw = Math.max(text.width, 700) + 80;
-    const bh = text.height + 50;
-    box.fillStyle(INK, UI.shadowAlpha).fillRoundedRect(-bw / 2, -30 - bh / 2 + 6, bw, bh, 26);
-    box.fillStyle(mode === 'coop' ? 0xeef6fc : 0xfbf3dc, 0.95).fillRoundedRect(-bw / 2, -30 - bh / 2, bw, bh, 26);
-    box.lineStyle(5, INK, 1).strokeRoundedRect(-bw / 2, -30 - bh / 2, bw, bh, 26);
-    const pillY = -30 + bh / 2 + 40;
-    box.fillStyle(PILL_COLORS[mode], 1).fillRoundedRect(-140, pillY - 36, 280, 72, 36);
-    box.lineStyle(5, INK, 1).strokeRoundedRect(-140, pillY - 36, 280, 72, 36);
-    const play = this.add
-      .text(0, pillY, t('mode.play'), { fontFamily: DISPLAY_FONT, fontSize: '52px', color: UI.inkCss })
-      .setOrigin(0.5);
+    const pillY = CARD_BOTTOM - 70;
+    const pillX = sepX((from + to) / 2, pillY);
+    g.fillStyle(PILL_COLORS[mode], 1).fillRoundedRect(pillX - 130, pillY - 36, 260, 72, 36);
+    g.lineStyle(5, INK, 1).strokeRoundedRect(pillX - 130, pillY - 36, 260, 72, 36);
+    const play = this.add.text(pillX, pillY, t('mode.play'), { fontFamily: DISPLAY_FONT, fontSize: '52px', color: UI.inkCss }).setOrigin(0.5);
     this.tweens.add({ targets: play, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    info.add([box, text, play]);
-
-    const panel = this.add.container(0, 0, [rt, content, info]).setDepth(mode === 'versus' ? 0 : 1);
-    return { mode, panel, content, info };
+    return this.add.container(0, 0, [g, text, play]);
   }
 
   /** Tilted "work in progress" tape next to a mode title. */
@@ -224,113 +243,163 @@ export class ModeScene extends Phaser.Scene {
     return badge;
   }
 
-  /** Versus: raccoons racing with dripping wet laundry above their heads, sweating like in a comic. */
+  /** Bakes a poster raccoon of a player in a pose (once per raccoon, pose and size). */
+  private poster(player: number, pose: PoseName, scale: number): string {
+    const raccoon = session.players[player].raccoon;
+    const key = `poster-${raccoon}-${pose}-${scale}`;
+    if (!this.textures.exists(key)) {
+      const g = this.make.graphics({}, false);
+      drawPosterRaccoon(g, RACCOONS[raccoon], POSES[pose], scale);
+      const { w, h } = posterSize(scale);
+      g.generateTexture(key, w, h);
+      g.destroy();
+    }
+    return key;
+  }
+
+  /** Big piece of clothing as its own texture (sharp at any size). */
+  private bigClothes(type: ClothesType, scale: number, wet: boolean): string {
+    const key = `mode-clothes-${type}-${scale}-${wet ? 'wet' : 'dry'}`;
+    if (!this.textures.exists(key)) {
+      const g = this.make.graphics({}, false);
+      const size = Math.ceil(76 * scale);
+      drawClothesAt(g, type, size / 2, size / 2, scale, 0, wet ? wetColor(type) : undefined);
+      g.generateTexture(key, size, size);
+      g.destroy();
+    }
+    return key;
+  }
+
+  /** Versus: raccoons running across the garden in a panic, holding dripping laundry, sweating. */
   private drawVersus(c: Phaser.GameObjects.Container): void {
-    const types = ['shirt', 'pants', 'socks'] as const;
-    [-360, 0, 360].forEach((x, i) => {
-      const y = 260 + (i === 1 ? -60 : 0);
-      const runner = this.add.container(x, y);
-      // speed lines and dust behind
-      const lines = this.add.graphics();
-      lines.lineStyle(8, 0xffffff, 0.85);
-      for (const [dy, len] of [[-150, 130], [-95, 170], [-40, 110]]) lines.lineBetween(-110 - len, dy, -110, dy);
-      runner.add(lines);
-      runner.add(this.add.ellipse(0, 0, 150, 30, INK, 0.25));
-      const raccoon = this.add.image(0, 0, TEX.raccoonBig(session.players[i].raccoon)).setOrigin(0.5, 1).setScale(1.5);
-      const clothes = this.add.image(0, -265, TEX.clothes(types[i])).setScale(1.9).setTint(WET_TINT);
-      runner.add([raccoon, clothes]);
-      runner.setRotation(0.12);
+    const runners: { player: number; x: number; feet: number; scale: number; poses: [PoseName, PoseName]; carry: ClothesType }[] = [
+      { player: 2, x: W * 0.43, feet: 800, scale: 1.05, poses: ['runUpA', 'runUpB'], carry: 'socks' },
+      { player: 1, x: W * 0.1, feet: 930, scale: 1.45, poses: ['runCarryA', 'runCarryB'], carry: 'pants' },
+      { player: 0, x: W * 0.3, feet: 1070, scale: 1.7, poses: ['runUpA', 'runUpB'], carry: 'shirt' },
+    ];
+    const trails = this.add.container(0, 0); // speed lines stay behind every runner
+    c.add(trails);
+    runners.slice(session.playerCount >= 3 ? 0 : 1).forEach((r, i) => {
+      const runner = this.add.container(r.x, r.feet).setRotation(0.08);
+      const s = r.scale;
+      const frames = r.poses.map((p) => this.poster(r.player, p, s));
+
+      const lines = this.add.graphics({ x: r.x, y: r.feet });
+      lines.lineStyle(9 * s, 0xffffff, 0.85);
+      for (const [dy, len] of [[-330, 120], [-250, 170], [-150, 110]]) lines.lineBetween(-150 * s - len * s, dy * s, -150 * s, dy * s);
+      trails.add(lines);
+      runner.add(this.add.ellipse(0, 6 * s, 200 * s, 34 * s, INK, 0.2));
+      const body = this.add.image(0, 0, frames[0]).setOrigin(0.5, 1);
+      runner.add(body);
+
+      // laundry: held up over the head, or carried as an armful in front
+      const up = r.poses[0] === 'runUpA';
+      const handY = -(POSTER_H - POSES[r.poses[0]].handL[1]) * s;
+      const clothes = this.add
+        .image(0, up ? handY - 40 * s : handY + 10 * s, this.bigClothes(r.carry, up ? 2.9 * s : 2 * s, true))
+        .setAngle(up ? 0 : 80);
+      runner.add(clothes);
       c.add(runner);
 
-      const phase = i * 110;
-      this.tweens.add({ targets: runner, y: y - 28, duration: 170, yoyo: true, repeat: -1, delay: phase, ease: 'Sine.easeOut' });
-      this.tweens.add({ targets: runner, rotation: 0.2, duration: 340, yoyo: true, repeat: -1, delay: phase, ease: 'Sine.easeInOut' });
-      this.tweens.add({ targets: clothes, angle: { from: -8, to: 8 }, duration: 260, yoyo: true, repeat: -1, delay: phase });
-      this.tweens.add({ targets: lines, alpha: { from: 1, to: 0.3 }, x: -30, duration: 300, yoyo: true, repeat: -1, delay: phase });
+      let frame = 0;
+      this.time.addEvent({ delay: STRIDE_MS, loop: true, callback: () => body.setTexture(frames[(frame = 1 - frame)]) });
+      const delay = i * 90;
+      this.tweens.add({ targets: runner, y: r.feet - 26 * s, duration: STRIDE_MS, yoyo: true, repeat: -1, delay, ease: 'Sine.easeOut' });
+      this.tweens.add({ targets: runner, rotation: 0.14, duration: STRIDE_MS * 2, yoyo: true, repeat: -1, delay, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: clothes, angle: clothes.angle + 7, duration: STRIDE_MS, yoyo: true, repeat: -1, delay });
+      this.tweens.add({ targets: lines, alpha: { from: 1, to: 0.35 }, x: r.x - 40 * s, duration: STRIDE_MS * 2, yoyo: true, repeat: -1, delay });
 
-      // comic sweat drops flying off the head, water dripping from the wet laundry
+      // comic sweat drops off the head, water dripping from the laundry, dust from the feet
+      const headX = (130 - POSTER_W / 2) * s;
+      const headY = -(POSTER_H - 100) * s;
       this.time.addEvent({
-        delay: 420,
-        startAt: phase * 2,
+        delay: 300,
+        startAt: delay * 2,
         loop: true,
         callback: () => {
-          const dir = Math.random() < 0.5 ? -1 : 1;
-          const drop = this.add.image(dir * 60, -215, TEX_SWEAT).setScale(1.7).setRotation(dir * 0.9);
+          const dir = Math.random() < 0.6 ? -1 : 1;
+          const drop = this.add.image(headX + dir * 80 * s, headY, TEX_SWEAT).setScale(1.5 * s).setRotation(dir * 0.9);
           runner.add(drop);
-          this.tweens.add({
-            targets: drop,
-            x: dir * 150,
-            y: -140,
-            alpha: 0,
-            duration: 650,
-            ease: 'Quad.easeIn',
-            onComplete: () => drop.destroy(),
-          });
-          const drip = this.add.image(Phaser.Math.Between(-50, 50), -225, TEX.drop).setTint(WET_TINT).setScale(0.9);
+          this.tweens.add({ targets: drop, x: headX + dir * 190 * s, y: headY + 70 * s, alpha: 0, duration: 650, ease: 'Quad.easeIn', onComplete: () => drop.destroy() });
+          const drip = this.add.circle(Phaser.Math.Between(-60, 60) * s, clothes.y + 50 * s, 7 * s, 0x7ec3ef).setStrokeStyle(2, INK);
           runner.addAt(drip, 1);
-          this.tweens.add({ targets: drip, y: -40, alpha: 0, duration: 600, ease: 'Quad.easeIn', onComplete: () => drip.destroy() });
+          this.tweens.add({ targets: drip, y: drip.y + 160 * s, alpha: 0, duration: 520, ease: 'Quad.easeIn', onComplete: () => drip.destroy() });
+          const dust = this.add.circle(-60 * s, 0, 22 * s, 0xf4ecd4, 0.9).setStrokeStyle(3, INK, 0.4);
+          runner.addAt(dust, 1);
+          this.tweens.add({ targets: dust, x: -220 * s, y: -30 * s, scale: 1.8, alpha: 0, duration: 600, onComplete: () => dust.destroy() });
         },
       });
     });
   }
 
-  /** Co-op: smiling raccoons carrying a basket together and handing laundry up to the line, with hearts. */
+  /** Co-op: smiling raccoons at home, folding a big towel together, hearts floating up. */
   private drawCoop(c: Phaser.GameObjects.Container): void {
-    // a short drying line with dry clothes on it
-    const line = this.add.graphics();
-    line.lineStyle(10, INK, 1).lineBetween(-560, -260, -560, 250).lineBetween(560, -260, 560, 250);
-    line.lineStyle(5, PAL.wire, 1).lineBetween(-560, -235, 560, -235);
-    c.add(line);
-    for (const [x, type] of [[-380, 'socks'], [380, 'shirt']] as const) {
-      c.add(this.add.image(x, -235, TEX.clothes(type)).setOrigin(0.5, 0.1).setScale(1.5));
+    const s = 1.7;
+    const feet = 1050;
+    const xs = [W * 0.545, W * 0.925];
+    const reach = (POSES.holdSheet.handR[0] - POSTER_W / 2) * s;
+    const handY = feet - (POSTER_H - POSES.holdSheet.handR[1]) * s;
+    const [x0, x1] = [xs[0] + reach, xs[1] - reach];
+
+    // the towel they hold between them, swaying a little
+    const towel = this.add.graphics();
+    const tw = x1 - x0;
+    const sag = 40;
+    const drop = 190;
+    const edge = (k: number) => handY + sag * Math.sin(Math.PI * k);
+    const outline: Phaser.Math.Vector2[] = [];
+    for (let k = 0; k <= 1.001; k += 0.05) outline.push(new Phaser.Math.Vector2(x0 + tw * k, edge(k)));
+    for (let k = 1; k >= -0.001; k -= 0.05) outline.push(new Phaser.Math.Vector2(x0 + tw * k, edge(k) + drop + 18 * Math.sin(k * Math.PI * 4)));
+    towel.fillStyle(0xf7f3ea, 1).fillPoints(outline, true);
+    for (const [dy, color] of [[60, PAL.coral], [90, PAL.coral], [drop - 45, 0x6fb6ea]] as const) {
+      towel.lineStyle(16, color, 1).beginPath();
+      for (let k = 0; k <= 1.001; k += 0.05) {
+        if (k === 0) towel.moveTo(x0 + tw * k, edge(k) + dy);
+        else towel.lineTo(x0 + tw * k, edge(k) + dy);
+      }
+      towel.strokePath();
     }
+    towel.lineStyle(5, INK, 1).strokePoints(outline, true);
+    this.tweens.add({ targets: towel, y: 10, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-    const raccoon = (i: number) => TEX.raccoonBig(session.players[i].raccoon);
-    const shadow = (x: number) => c.add(this.add.ellipse(x, 250, 150, 30, INK, 0.22));
-
-    // two of them carry a full basket between them
-    const pair = this.add.container(70, 250);
-    shadow(-60);
-    shadow(200);
-    const left = this.add.image(-130, 0, raccoon(0)).setOrigin(0.5, 1).setScale(1.5);
-    const right = this.add.image(130, 0, raccoon(1)).setOrigin(0.5, 1).setScale(1.5).setFlipX(true);
-    const basket = this.add.container(0, -95, [
-      this.add.image(-30, -40, TEX.clothes('pants')).setScale(1.2).setAngle(-12),
-      this.add.image(32, -38, TEX.clothes('shirt')).setScale(1.2).setAngle(10),
-      this.add.image(0, 0, TEX.basketClean).setScale(2.1),
+    // a basket of clean laundry at their feet
+    const basket = this.add.container((x0 + x1) / 2, feet - 20, [
+      this.add.image(-50, -120, this.bigClothes('shirt', 2.2, false)).setAngle(-14),
+      this.add.image(55, -110, this.bigClothes('socks', 2.2, false)).setAngle(18),
     ]);
-    pair.add([left, right, basket]);
-    c.add(pair);
-    this.tweens.add({ targets: pair, y: 236, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.tweens.add({ targets: basket, angle: { from: -3, to: 3 }, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const rim = [new Phaser.Math.Vector2(-130, -90), new Phaser.Math.Vector2(130, -90), new Phaser.Math.Vector2(105, 0), new Phaser.Math.Vector2(-105, 0)];
+    const wicker = this.add.graphics();
+    wicker.fillStyle(0xe8cf8a, 1).fillPoints(rim, true);
+    wicker.lineStyle(5, INK, 1).strokePoints(rim, true);
+    wicker.lineStyle(3, 0xb08f52, 1);
+    for (let y = -70; y < 0; y += 18) wicker.lineBetween(-125 + (y + 90) * 0.27, y, 125 - (y + 90) * 0.27, y);
+    basket.add(wicker);
+    if (session.playerCount >= 3) {
+      // the third friend peeks out of the basket, waving
+      const kid = this.add.image(0, -40, this.poster(2, 'holdSheet', 0.75)).setOrigin(0.5, 1);
+      basket.addAt(kid, 0);
+      this.tweens.add({ targets: kid, y: -60, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+    xs.forEach((x, i) => {
+      c.add(this.add.ellipse(x, feet + 6, 230, 40, INK, 0.2));
+      const friend = this.add.image(x, feet, this.poster(i, 'holdSheet', s)).setOrigin(0.5, 1).setFlipX(i === 1);
+      c.add(friend);
+      this.tweens.add({ targets: friend, scaleY: 1.025, duration: 900, yoyo: true, repeat: -1, delay: i * 450, ease: 'Sine.easeInOut' });
+    });
+    c.add(towel); // in front of the friends: they hold its top corners
+    c.add(basket);
 
-    // the third one hands a shirt up to the line
-    shadow(-380);
-    const helper = this.add.container(-380, 250, [
-      this.add.image(0, 0, raccoon(2)).setOrigin(0.5, 1).setScale(1.5),
-      this.add.image(10, -260, TEX.clothes('shirt')).setScale(1.6).setTint(WET_TINT),
-    ]);
-    c.add(helper);
-    this.tweens.add({ targets: helper, y: 226, duration: 420, yoyo: true, repeat: -1, delay: 300, ease: 'Sine.easeOut' });
-
-    // hearts float up between friends
+    // hearts float up between the friends
     this.time.addEvent({
-      delay: 700,
+      delay: 600,
       loop: true,
       callback: () => {
-        const x = Phaser.Math.Between(-420, 260);
-        const heart = this.add.image(x, -80, TEX_HEART).setScale(0.6).setAlpha(0);
+        const x = Phaser.Math.Between(x0 - 120, x1 + 120);
+        const heart = this.add.image(x, handY - 60, TEX_HEART).setScale(0.8).setAlpha(0);
         c.add(heart);
-        this.tweens.add({ targets: heart, alpha: 1, scale: 1, duration: 300 });
-        this.tweens.add({
-          targets: heart,
-          y: -360,
-          x: x + Phaser.Math.Between(-40, 40),
-          duration: 1800,
-          ease: 'Sine.easeOut',
-          onComplete: () => heart.destroy(),
-        });
-        this.tweens.add({ targets: heart, alpha: 0, delay: 1300, duration: 500 });
+        this.tweens.add({ targets: heart, alpha: 1, scale: 1.4, duration: 300 });
+        this.tweens.add({ targets: heart, y: handY - 380, x: x + Phaser.Math.Between(-60, 60), duration: 2000, ease: 'Sine.easeOut', onComplete: () => heart.destroy() });
+        this.tweens.add({ targets: heart, alpha: 0, delay: 1500, duration: 500 });
       },
     });
   }
