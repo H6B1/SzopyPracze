@@ -80,6 +80,17 @@ Każde ma **zapowiedź** (żeby można było się przygotować; baza pod późni
    Słaby wiatr przyspiesza schnięcie (`WIND_LIGHT_DRY_SPEEDUP`), silny zrzuca pranie z drutu
    (`WIND_STRONG_DROP_CHANCE`). Zapowiedź: komunikat na ekranie.
 
+## Ułatwienia
+Losowane razem z przeszkodami (jedno zdarzenie naraz, z komunikatem), każde można wyłączyć w menu.
+1. **Lekki wiaterek** – przyspiesza schnięcie (patrz wiatr wyżej).
+2. **Słońce** – zwykle dzień jest ładny, ale pochmurny: słońce w lewym górnym rogu chowa się za chmurą.
+   Czasem chmura się odsuwa, słońce rośnie, na całą scenę pada ciepłe światło, a mokre pranie na drucie
+   (także powieszone w tym czasie) schnie w mig (`SUN_DRY_TIME`), z unoszącą się parą. Trwa `SUN_DURATION` s.
+3. **Wizyta znajomego** – wpada inny szop (taki, którego nie wybrał żaden gracz; imię w komunikacie), wita się przy furtce
+   (dymek z kropkami) i wykonuje za gracza 1–3 zadania (`FRIEND_JOBS_MIN`–`MAX`): zdejmuje suche pranie i oddaje do skrzynki,
+   odnosi brudne do kosza, podnosi pranie z trawy albo bierze mokre z kosza i wiesza. Punkty dostaje gracz.
+   Każde zadanie sprawdza ponownie na miejscu (gracz mógł być szybszy). Gdy nie ma nic do roboty, chwilę gada i wraca do domu.
+
 Jak działają w grze (etap 7):
 - Ruch uliczny (`game/Traffic.ts`, seedowany): auto co `TRAFFIC_INTERVAL_MIN`–`MAX` s w każdym pasie. Kałuże leżą w czasie deszczu
   i `PUDDLE_TIME` s po nim; auto z pasa przy chodniku przejeżdżające przez kałużę przed ogrodem brudzi każde wiszące ubranie
@@ -93,7 +104,7 @@ Jak działają w grze (etap 7):
 - Jedna przeszkoda naraz; pierwsza po `FIRST_OBSTACLE_DELAY`. Gdy `SAME_OBSTACLES_FOR_ALL=false`, każda przeszkoda trafia w jedno losowe podwórko.
 
 Wybór przeszkód (menu, przycisk „Przeszkody”, okienko `ObstaclesScene`): przełącznik Wł./Wył. dla każdej przeszkody
-(deszcz, kałuże po deszczu, ptak, piłka ze szkolnym autobusem, silny wiatr) i ułatwienia (lekki wiaterek). Zapisywane w sesji
+(deszcz, kałuże po deszczu, ptak, piłka ze szkolnym autobusem, silny wiatr) i ułatwienia (lekki wiaterek, słońce, wizyta znajomego). Zapisywane w sesji
 (`session.obstacles`); harmonogram losuje tylko z włączonych, a gdy wszystko wyłączone – nic się nie dzieje.
 
 Reguły losowania:
@@ -142,4 +153,5 @@ Potwierdzone:
   Gracze z klawiaturą mają w tym miejscu podpowiedź klawiszy.
 
 ## Przyszłość (patrz `docs/TODO.md`)
-Podział ról w kooperacji, obrona przed przeszkodami, gra przez internet, tablica wyników.
+Pełna kooperacja (wspólny dom i ogród, szopy same piorą i wieszają, przechodzą między pomieszczeniami),
+obrona przed przeszkodami, gra przez internet, tablica wyników.
