@@ -26,6 +26,7 @@ export const ICON = {
   chevronLeft: 'icon-chevron-left',
   chevronRight: 'icon-chevron-right',
   arrowUp: 'icon-arrow-up', // rotate for the other directions
+  arrowBack: 'icon-arrow-back',
   keycap: 'icon-keycap',
   keycapWide: 'icon-keycap-wide',
   rain: 'icon-rain',
@@ -55,6 +56,11 @@ const ICONS: Record<string, IconDef> = {
     w: 24,
     h: 24,
     body: `<path d="M12 3 L21 13 H15 V21 H9 V13 H3 Z" fill="${INK}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`,
+  },
+  [ICON.arrowBack]: {
+    w: 56,
+    h: 48,
+    body: `<path d="M48 24 H14 M26 10 L11 24 L26 38" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`,
   },
   [ICON.keycap]: { w: KEYCAP_W, h: KEYCAP_H, body: keycap(KEYCAP_W) },
   [ICON.keycapWide]: { w: KEYCAP_WIDE_W, h: KEYCAP_H, body: keycap(KEYCAP_WIDE_W) },

@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import {
-  AVAILABLE_LANGUAGES,
   GAME_HEIGHT,
   GAME_WIDTH,
   MATCH_DURATIONS_MIN,
@@ -8,7 +7,7 @@ import {
   RACCOON_COLORS,
   TEMPO_OPTIONS,
 } from '../config';
-import { getLanguage, raccoonName, setLanguage, t } from '../i18n';
+import { raccoonName, t } from '../i18n';
 import type { TranslationKey } from '../i18n/en';
 import { TEX } from '../game/textures';
 import { saveSession, session } from '../core/session';
@@ -21,7 +20,8 @@ import { Clouds, type CloudState } from '../effects/Clouds';
 import { bakeStatic } from '../scene/bake';
 import { drawHills, drawSky } from '../scene/drawBackdrop';
 import { addSettingsButton } from '../ui/settingsButton';
-import { LOGO_TEXTURE } from '../ui/logo';
+import { logoTexture } from '../ui/logo';
+import { createTape } from '../ui/tape';
 
 const FONT = UI_FONT;
 const DARK = UI.inkCss;
@@ -39,19 +39,11 @@ export class MenuScene extends Phaser.Scene {
   create(): void {
     this.drawBackground();
 
-    this.add.image(GAME_WIDTH / 2, 4, LOGO_TEXTURE).setOrigin(0.5, 0).setScale(0.8).setDepth(5); // above the option card: the tail may overlap it
+    this.add.image(GAME_WIDTH / 2, 4, logoTexture(this)).setOrigin(0.5, 0).setScale(0.8).setDepth(5); // above the option card: the tail may overlap it
 
-    this.drawLanguageButtons();
-    // the chosen mode; tapping it goes back to the mode choice
-    createButton(this, {
-      x: 300,
-      y: 70,
-      width: 270,
-      height: 80,
-      label: t(`mode.${session.mode}`),
-      fontSize: 34,
-      onClick: () => this.scene.start('Mode'),
-    });
+    // back to the mode choice, and the chosen mode on a tape in the corner
+    createButton(this, { x: 200, y: 70, width: 110, height: 90, label: '', icon: ICON.arrowBack, onClick: () => this.scene.start('Mode') });
+    createTape(this, GAME_WIDTH - 230, 72, t(`mode.${session.mode}`), 40);
     // all options are sliders; the player count rebuilds the panels, so it applies on release
     this.sliderRow(t('menu.players'), 195, [1, 2, 3], (n) => t(`players.${n}` as TranslationKey), session.playerCount, (n) => {
       this.change(() => {
@@ -114,21 +106,6 @@ export class MenuScene extends Phaser.Scene {
     apply();
     saveSession();
     this.scene.restart();
-  }
-
-  private drawLanguageButtons(): void {
-    AVAILABLE_LANGUAGES.forEach((lang, i) => {
-      createButton(this, {
-        x: GAME_WIDTH - 220 + i * 120,
-        y: 70,
-        width: 100,
-        height: 80,
-        label: lang.toUpperCase(),
-        fontSize: 36,
-        selected: getLanguage() === lang,
-        onClick: () => this.change(() => setLanguage(lang)),
-      });
-    });
   }
 
   /** Fourth option row: opens the obstacle selector; shows how many obstacles and helps are on. */

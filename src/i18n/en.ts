@@ -16,6 +16,8 @@ export const en = {
   'difficulty.2': 'Hard',
   'difficulty.3': 'Expert',
   'menu.language': 'Language',
+  'lang.en': 'English',
+  'lang.pl': 'Polski',
   'menu.chooseRaccoon': 'Choose your raccoon',
   'menu.player': 'Player {n}',
   'menu.back': 'Back',

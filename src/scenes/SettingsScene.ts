@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { FPS_OPTIONS, GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { AVAILABLE_LANGUAGES, FPS_OPTIONS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { saveSession, session } from '../core/session';
-import { t } from '../i18n';
+import { getLanguage, setLanguage, t } from '../i18n';
+import type { TranslationKey } from '../i18n/en';
 import { audio } from '../audio/AudioEngine';
 import { createButton } from '../ui/Button';
 import { createStepSlider } from '../ui/StepSlider';
@@ -31,10 +32,10 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   create(): void {
-    const inGame = this.from !== 'Menu';
+    const inGame = this.from === 'Game';
     const cx = GAME_WIDTH / 2;
     const canFullscreen = this.sys.game.device.fullscreen.available;
-    const panelH = canFullscreen ? 730 : 630;
+    const panelH = canFullscreen ? 830 : 730;
     const top = (GAME_HEIGHT - panelH) / 2;
     const buttonsY = top + panelH - 85;
     // in game the two bottom buttons sit side by side, otherwise Close is centered
@@ -76,8 +77,24 @@ export class SettingsScene extends Phaser.Scene {
     const onOff = (current: boolean, set: (on: boolean) => void) =>
       [false, true].map((on) => ({ label: t(on ? 'settings.on' : 'settings.off'), selected: current === on, apply: () => set(on) }));
 
+    // language: the scene underneath is rebuilt in the new language (except a running game)
     row(
       top + 190,
+      t('menu.language'),
+      AVAILABLE_LANGUAGES.map((lang) => ({
+        label: t(`lang.${lang}` as TranslationKey),
+        selected: getLanguage() === lang,
+        apply: () => {
+          if (getLanguage() === lang) return;
+          setLanguage(lang);
+          if (!inGame) this.scene.get(this.from).scene.restart();
+          this.scene.restart({ from: this.from });
+        },
+      })),
+      true,
+    );
+    row(
+      top + 290,
       t('menu.fps'),
       FPS_OPTIONS.map((n) => ({
         label: `${n} FPS`,
@@ -88,17 +105,17 @@ export class SettingsScene extends Phaser.Scene {
         },
       })),
     );
-    row(top + 290, t('settings.music'), onOff(session.musicOn, (on) => {
+    row(top + 390, t('settings.music'), onOff(session.musicOn, (on) => {
       session.musicOn = on;
       audio.setMusic(on);
     }));
-    row(top + 390, t('settings.sounds'), onOff(session.soundsOn, (on) => {
+    row(top + 490, t('settings.sounds'), onOff(session.soundsOn, (on) => {
       session.soundsOn = on;
       audio.setSounds(on);
     }));
     if (canFullscreen) {
       // applied on release: browsers only allow fullscreen from a direct user gesture
-      row(top + 490, t('settings.fullscreen'), onOff(this.scale.isFullscreen, (on) => {
+      row(top + 590, t('settings.fullscreen'), onOff(this.scale.isFullscreen, (on) => {
         if (on) this.scale.startFullscreen();
         else this.scale.stopFullscreen();
       }), true);

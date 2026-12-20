@@ -18,6 +18,8 @@ export const pl: Record<TranslationKey, string> = {
   'difficulty.2': 'Trudny',
   'difficulty.3': 'Ekspert',
   'menu.language': 'Język',
+  'lang.en': 'English',
+  'lang.pl': 'Polski',
   'menu.chooseRaccoon': 'Wybierz szopa',
   'menu.player': 'Gracz {n}',
   'menu.back': 'Wstecz',
