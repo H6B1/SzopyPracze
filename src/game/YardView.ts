@@ -8,9 +8,11 @@ import type { CellPos, ClothesItem, YardEvent, YardModel } from './YardModel';
 
 const BASKET_SHOWN_ITEMS = 3;
 const TARGET_WIDTH = 6; // px of the pulsing outline of useful cells
-const TARGET_ALPHA_MID = 0.55; // pulsing alpha: mid +- swing
-const TARGET_ALPHA_SWING = 0.35;
-const TARGET_UNDERLAY_ALPHA = 0.35; // dark outline under the yellow one, relative to it
+const TARGET_ALPHA_MID = 0.75; // pulsing alpha: mid +- swing
+const TARGET_ALPHA_SWING = 0.25;
+const TARGET_UNDERLAY_ALPHA = 0.7; // dark outline under the bright one, relative to it
+const TARGET_COLOR = 0xfff04a; // bright lemon: stands out on the green grass
+const TARGET_FILL_ALPHA = 0.22; // soft glow inside the cell, relative to the pulse
 const TOSS_ARC = 90; // px the tossed laundry rises above the straight line
 
 /** Clothes shown in a basket plus a round badge with the item count. */
@@ -226,8 +228,10 @@ export class YardView {
     // targets: the next useful station pulses; a dark underlay keeps the yellow readable on the grass
     const pulse = TARGET_ALPHA_MID + TARGET_ALPHA_SWING * Math.sin(this.time * 5);
     for (const target of this.targets()) {
+      const pts = grid.cellCorners(target.col, target.row).map((p) => new Phaser.Math.Vector2(p.x, p.y));
+      g.fillStyle(TARGET_COLOR, pulse * TARGET_FILL_ALPHA).fillPoints(pts, true);
       outlineCell(target, PAL.outline, pulse * TARGET_UNDERLAY_ALPHA, TARGET_WIDTH + 4);
-      outlineCell(target, PAL.mustard, pulse, TARGET_WIDTH);
+      outlineCell(target, TARGET_COLOR, pulse, TARGET_WIDTH);
     }
     outlineCell(m.player, this.color, 0.9, 4);
 
