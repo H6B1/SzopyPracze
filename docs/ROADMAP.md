@@ -18,4 +18,5 @@ Każdy etap = wiele małych commitów.
     kosze i skrzynka używane z sąsiedniego pola (dzieciom łatwiej niż wchodzenie na nie); wybór przeszkód i ułatwień w menu; trzy miejsca na drucie, wyraźniejsze (pomarańczowe) podświetlenia celów, wybór przeszkód jako wiersz pod opcjami;
     nowe logo (Chewy, ogon szopa), ekran wyboru trybu rywalizacja / kooperacja (kooperacja w budowie i zablokowana);
     nowe ilustracje trybów i nowe ubrania, język w ustawieniach, żywsza muzyka w rywalizacji;
-    przełączniki wł./wył. zmieniają się przy każdym stuknięciu; nowe ułatwienia: słońce (pranie schnie w mig) i wizyta znajomego – inne zwierzę – (1–3 zadania za gracza); przewijane okno przeszkód; testowe API `window.szopy` w trybie deweloperskim.
+    przełączniki wł./wył. zmieniają się przy każdym stuknięciu; nowe ułatwienia: słońce (pranie schnie w mig) i wizyta znajomego – inne zwierzę – (1–3 zadania za gracza); przewijane okno przeszkód; testowe API `window.szopy` w trybie deweloperskim;
+    słońce w stylu ryciny, każdy gracz ma innego znajomego; trzy style muzyki (ambient w menu, wyścig w rywalizacji, spotkanie przyjaciół w kooperacji).

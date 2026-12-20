@@ -46,9 +46,17 @@ Dzięki temu naturalnie wychodzi podział: jeden szop pierze i składa w domu, d
 Pralka na 3 rzeczy nagradza zgranie (pełny wsad = mniej czekania). **Okno** między pralnią a ogrodem: tak.
 
 ## Przeszkoda w domu: proszek
-Pralka ma dozownik, który wystarcza na kilka prań (np. 3, w configu). Gdy się skończy, nad pralką miga ikona butelki
+Pralka ma dozownik, który wystarcza na kilka prań: przy każdym dolaniu losuje się, na ile (3–7, w configu). Gdy się skończy, nad pralką miga ikona butelki
 i pralka nie ruszy, dopóki ktoś nie weźmie **proszku/płynu z szafki obok** i nie wleje go do pralki (akcja przy pralce).
 Butelka sama wraca do szafki.
+
+## Skąd się biorą brudy (propozycje, do wyboru)
+Na start w pokoju leży kilka kupek. W trakcie gry pranie może dochodzić z widocznego źródła, tak jak okno jest widocznym skrótem:
+1. **Zsyp na pranie** z piętra: rura w ścianie pokoju. Co jakiś czas słychać szuranie, zsyp się trzęsie
+   i wypada z niego 2–3 brudne rzeczy na kupkę pod spodem. Prosty, przewidywalny rytm (*polecam jako podstawę*).
+2. **Dzieci wracają z zabawy**: szkolny autobus (już jest w grze) przywozi małe szopy, które wbiegają drzwiami frontowymi
+   w ubłoconych ubraniach i zostawiają po drodze ślad z kilku rzeczy. Okazjonalne zdarzenie z zapowiedzią, jak przeszkody.
+3. **Pranie z ogrodu**: rzeczy zrzucone na trawę (piłka, wiatr, ptak) i tak trzeba odnieść do pralki – to już samo dokłada pracy.
 
 ## Tempo i punkty
 - Nowe brudne pranie rzadziej niż w rywalizacji (np. co 9 s zamiast co 4 s; w configu).
@@ -72,4 +80,4 @@ Butelka sama wraca do szafki.
 
 ## Do ustalenia później
 - Czy brudne pranie leży od początku w kupkach (i czy w trakcie coś dochodzi), czy pojawia się stopniowo.
-- Na ile prań wystarcza dozownik.
+- Skąd dochodzą brudy: zsyp, dzieci z autobusu, czy oba (propozycje wyżej).

@@ -3,7 +3,7 @@
 Webowa gra w przeglądarce w stylu **Overcooked, ale o praniu**. 1–3 graczy na jednym ekranie
 (jedno urządzenie, duży ekran dotykowy lub klawiatura). Bohaterowie: szopy pracze.
 Krótkie rozgrywki (2/3/5 min) w dwóch trybach wybieranych na pierwszym ekranie:
-- **Rywalizacja**: każdy szop zbiera punkty dla siebie, wygrywa najlepszy (kolory jak dotąd, muzyka nieco żywsza: szybsze tempo, delikatna perkusja, ruchliwy bas).
+- **Rywalizacja**: każdy szop zbiera punkty dla siebie, wygrywa najlepszy (kolory jak dotąd, muzyka jak do wyścigów).
 - **Kooperacja** (*w budowie*: na razie zablokowana – taśma „W budowie”, strona się rozsuwa i pokazuje opis, ale przycisk „Graj!” jest szary z kłódką; `LOCKED_MODES` w configu): punkty wszystkich szopów sumują się we wspólny wynik drużyny (pod zegarem i w podsumowaniu); motyw bardziej niebieski.
 
 Ekran wyboru trybu: dwie ilustracje rozdzielone ukośną linią, z dużymi rysunkowymi szopami (ok. 60% wysokości ekranu):
@@ -63,9 +63,12 @@ Kolejność ubrań generowana z jednego ziarna (seed) – każdy gracz dostaje t
   (Wartości są konfigurowalne; niższe tempo = wolniejsza gra dla młodszych graczy.)
 
 ## Dźwięk
-Wszystko syntetyzowane w kodzie (Web Audio, `src/audio/`), bez plików. Muzyka generatywna: spokojna pentatonika w C-dur,
-akordy I–vi–IV–V, pad, bas i melodia z echem; co dwa powtórzenia nowa fraza. Efekty cartoon: kroki, wzięcie, klamerka przy wieszaniu,
-„ta-da” przy oddaniu, klakson i chlapnięcie, ćwierkanie, „boing” piłki, grzmot przed deszczem, szum deszczu i wiatru,
+Wszystko syntetyzowane w kodzie (Web Audio, `src/audio/`), bez plików. Muzyka generatywna w trzech stylach (`src/audio/Music.ts`, tempo w `MUSIC_BPM`):
+- **menu i wybór trybu** – spokojny ambient: długie, miękkie pady (Cmaj7–Am7–Fmaj7–G6), głęboki bas i rzadkie dzwoneczki z echem, bez perkusji;
+- **rywalizacja** – jak do wyścigów: szybkie tempo, pulsujący bas ósemkami, stopa na każdą ćwierćnutę, klaśnięcia, krótkie akordy i arpeggio (Am–F–C–G);
+- **kooperacja** – miła, jak na spotkaniu przyjaciół: kołysząca (swing), miękkie „brzdąknięcia” akordów, spacerujący bas, miotełki (Cmaj7–Am7–Dm7–G7).
+Co dwa powtórzenia nowa fraza melodii; przy zmianie stylu muzyka na chwilę przycicha. Efekty cartoon: kroki, wzięcie, klamerka przy wieszaniu,
+„ta-da” przy oddaniu, klakson i chlapnięcie, ćwierkanie, „boing” piłki, grzmot przed deszczem, ciepły akord przy słońcu, szum deszczu i wiatru,
 tykanie w ostatnich 10 s, fanfara na koniec. Muzykę i efekty włącza się osobno w ustawieniach (zębatka). Głośności w `src/config.ts`.
 
 ## Utrudnienia
@@ -84,9 +87,10 @@ Każde ma **zapowiedź** (żeby można było się przygotować; baza pod późni
 Losowane razem z przeszkodami (jedno zdarzenie naraz, z komunikatem), każde można wyłączyć w menu.
 1. **Lekki wiaterek** – przyspiesza schnięcie (patrz wiatr wyżej).
 2. **Słońce** – zwykle dzień jest ładny, ale pochmurny: słońce w lewym górnym rogu chowa się za chmurą.
-   Czasem chmura się odsuwa, słońce rośnie, na całą scenę pada ciepłe światło, a mokre pranie na drucie
+   Słońce narysowane jak chmury (poziome kreski ryciny, cienkie promienie). Czasem chmura się odsuwa, słońce rośnie, na całą scenę pada ciepłe światło, a mokre pranie na drucie
    (także powieszone w tym czasie) schnie w mig (`SUN_DRY_TIME`), z unoszącą się parą. Trwa `SUN_DURATION` s.
-3. **Wizyta znajomego** – wpada inne zwierzę (lisica, królik, miś, kotka albo jeżyk, z imieniem w komunikacie; `src/game/animals.ts`), wita się przy furtce
+3. **Wizyta znajomego** – wpada inne zwierzę (lis, królik, miś, kot albo jeż; `src/game/animals.ts`), każdy gracz dostaje innego;
+   komunikat tylko „Wpada kumpel z pomocą!” (bez imienia). Znajomy wita się przy furtce
    (dymek z kropkami) i wykonuje za gracza 1–3 zadania (`FRIEND_JOBS_MIN`–`MAX`): zdejmuje suche pranie i oddaje do skrzynki,
    odnosi brudne do kosza, podnosi pranie z trawy albo bierze mokre z kosza i wiesza. Punkty dostaje gracz.
    Każde zadanie sprawdza ponownie na miejscu (gracz mógł być szybszy). Gdy nie ma nic do roboty, chwilę gada i wraca do domu.
