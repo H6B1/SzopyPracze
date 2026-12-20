@@ -79,6 +79,3 @@ Na start w pokoju leży kilka kupek. W trakcie gry pranie może dochodzić z wid
   pięć etapów: uprać, wywiesić, zebrać, złożyć, schować (do kosza na gotowe pranie).
 - Proszek: każde dolanie losuje zapas na 3–7 prań.
 - Brudy: kupki na start, zsyp z piętra, dzieci z autobusu, pranie zrzucone na trawę.
-
-## Do ustalenia później
-- Czy brudne pranie leży od początku w kupkach (i czy w trakcie coś dochodzi), czy pojawia się stopniowo.
