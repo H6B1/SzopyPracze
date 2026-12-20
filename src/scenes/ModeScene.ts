@@ -9,7 +9,9 @@ import { drawPosterRaccoon, POSES, POSTER_H, POSTER_W, posterSize, type PoseName
 import { PAL } from '../scene/palette';
 import { audio } from '../audio/AudioEngine';
 import { DISPLAY_FONT } from '../ui/fonts';
-import { LOGO_TEXTURE } from '../ui/logo';
+import { logoTexture } from '../ui/logo';
+import { createTape } from '../ui/tape';
+import { addSettingsButton } from '../ui/settingsButton';
 import { applyModeTheme, UI, UI_FONT } from '../ui/theme';
 
 const W = GAME_WIDTH;
@@ -79,12 +81,14 @@ export class ModeScene extends Phaser.Scene {
     this.sides.coop.panel.enableFilters();
     this.sides.coop.panel.filters!.external.addMask(this.mask);
     this.separator = this.add.graphics().setDepth(10);
-    this.logo = this.add.image(W / 2, 6, LOGO_TEXTURE).setOrigin(0.5, 0).setScale(0.62).setDepth(20);
+    addSettingsButton(this);
+    this.logo = this.add.image(W / 2, 6, logoTexture(this)).setOrigin(0.5, 0).setScale(0.62).setDepth(20);
 
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (!p.wasTouch) this.focus(this.sideAt(p.x, p.y)); // mouse: hover widens; touch: the first tap does
     });
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      if (over.length > 0) return; // the settings gear
       const mode = this.sideAt(p.x, p.y);
       if (this.focused === mode) this.enter(mode);
       else this.focus(mode);
@@ -167,7 +171,7 @@ export class ModeScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setShadow(0, 7, 'rgba(36, 64, 30, 0.35)', 0, true, true);
     const title = this.add.container(titleX, TITLE_Y, [titleText]);
-    if (mode === 'coop') title.add(this.inProgressBadge(titleText.width / 2 - 50, 85));
+    if (mode === 'coop') title.add(createTape(this, titleText.width / 2 - 50, 85, t('mode.inProgress')));
     const content = this.add.container(0, 0);
 
     const panel = this.add.container(0, 0, [rt, content, title, this.descriptionCard(mode)]).setDepth(mode === 'versus' ? 0 : 1);
@@ -211,36 +215,6 @@ export class ModeScene extends Phaser.Scene {
     const play = this.add.text(pillX, pillY, t('mode.play'), { fontFamily: DISPLAY_FONT, fontSize: '52px', color: UI.inkCss }).setOrigin(0.5);
     this.tweens.add({ targets: play, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     return this.add.container(0, 0, [g, text, play]);
-  }
-
-  /** Tilted "work in progress" tape next to a mode title. */
-  private inProgressBadge(x: number, y: number): Phaser.GameObjects.Container {
-    const label = this.add.text(0, 0, t('mode.inProgress'), { fontFamily: DISPLAY_FONT, fontSize: '46px', color: UI.inkCss }).setOrigin(0.5);
-    const w = label.width + 70;
-    const h = 70;
-    const g = this.add.graphics();
-    g.fillStyle(INK, UI.shadowAlpha).fillRoundedRect(-w / 2, -h / 2 + 6, w, h, 14);
-    g.fillStyle(0xffc44a, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 14);
-    // hazard stripes at both ends, like a construction tape
-    g.fillStyle(INK, 0.85);
-    for (const side of [-1, 1]) {
-      const x0 = side < 0 ? -w / 2 + 6 : w / 2 - 30;
-      for (let k = 0; k < 2; k++) {
-        g.fillPoints(
-          [
-            new Phaser.Math.Vector2(x0 + k * 12, -h / 2 + 4),
-            new Phaser.Math.Vector2(x0 + k * 12 + 7, -h / 2 + 4),
-            new Phaser.Math.Vector2(x0 + k * 12 - 5, h / 2 - 4),
-            new Phaser.Math.Vector2(x0 + k * 12 - 12, h / 2 - 4),
-          ],
-          true,
-        );
-      }
-    }
-    g.lineStyle(5, INK, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 14);
-    const badge = this.add.container(x, y, [g, label]).setAngle(-8);
-    this.tweens.add({ targets: badge, angle: -4, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    return badge;
   }
 
   /** Bakes a poster raccoon of a player in a pose (once per raccoon, pose and size). */

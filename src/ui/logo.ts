@@ -1,8 +1,7 @@
 import Phaser from 'phaser';
-import { t } from '../i18n';
+import { getLanguage, t } from '../i18n';
 import { DISPLAY_FONT } from './fonts';
 
-export const LOGO_TEXTURE = 'logo';
 
 const SIZE = 132; // font size in px
 const PAD = 24;
@@ -59,8 +58,9 @@ function drawTail(ctx: CanvasRenderingContext2D, pts: TailPoint[], pass: 'outlin
  * Game title drawn once into a texture: grey letters with a dark outline; the descender of the
  * first "y" is replaced by a striped raccoon tail. Needs the display font loaded first.
  */
-export function createLogoTexture(scene: Phaser.Scene): void {
-  if (scene.textures.exists(LOGO_TEXTURE)) scene.textures.remove(LOGO_TEXTURE);
+export function logoTexture(scene: Phaser.Scene): string {
+  const key = `logo-${getLanguage()}`; // the title is translated
+  if (scene.textures.exists(key)) return key;
   const title = t('game.title');
   const font = `${SIZE}px ${DISPLAY_FONT}, sans-serif`;
   const measure = document.createElement('canvas').getContext('2d')!;
@@ -130,5 +130,6 @@ export function createLogoTexture(scene: Phaser.Scene): void {
   ctx.restore();
   drawTail(ctx, tail, 'fill');
 
-  scene.textures.addCanvas(LOGO_TEXTURE, canvas);
+  scene.textures.addCanvas(key, canvas);
+  return key;
 }

@@ -4,7 +4,7 @@ import { createLeafTexture } from '../effects/Wind';
 import { createGameTextures } from '../game/textures';
 import { loadFonts } from '../ui/fonts';
 import { loadIcons } from '../ui/icons';
-import { createLogoTexture } from '../ui/logo';
+import { logoTexture } from '../ui/logo';
 import { createGearTexture } from '../ui/settingsButton';
 import { applyModeTheme } from '../ui/theme';
 import { session } from '../core/session';
@@ -22,7 +22,7 @@ export class BootScene extends Phaser.Scene {
     createGearTexture(this);
     createGameTextures(this);
     // SVG icons and the display font load asynchronously; the logo is drawn with that font
-    const logo = loadFonts().then(() => createLogoTexture(this));
+    const logo = loadFonts().then(() => logoTexture(this));
     void Promise.all([loadIcons(this), logo]).then(() => this.scene.start('Mode'));
   }
 }
