@@ -7,11 +7,11 @@ import { TEX, WET_TINT } from './textures';
 import type { CellPos, ClothesItem, YardEvent, YardModel } from './YardModel';
 
 const BASKET_SHOWN_ITEMS = 3;
-const TARGET_WIDTH = 6; // px of the pulsing outline of useful cells
+const TARGET_WIDTH = 5; // px of the pulsing outline of useful cells
 const TARGET_ALPHA_MID = 0.75; // pulsing alpha: mid +- swing
 const TARGET_ALPHA_SWING = 0.25;
 const TARGET_UNDERLAY_ALPHA = 0.7; // dark outline under the bright one, relative to it
-const TARGET_COLOR = 0xfff04a; // bright lemon: stands out on the green grass
+const TARGET_COLOR = 0xff6a00; // vivid orange: the complement-ish of the green grass, unlike the pastel player colors
 const TARGET_FILL_ALPHA = 0.22; // soft glow inside the cell, relative to the pulse
 const TOSS_ARC = 90; // px the tossed laundry rises above the straight line
 
