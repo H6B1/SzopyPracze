@@ -86,7 +86,7 @@ Losowane razem z przeszkodami (jedno zdarzenie naraz, z komunikatem), każde mo�
 2. **Słońce** – zwykle dzień jest ładny, ale pochmurny: słońce w lewym górnym rogu chowa się za chmurą.
    Czasem chmura się odsuwa, słońce rośnie, na całą scenę pada ciepłe światło, a mokre pranie na drucie
    (także powieszone w tym czasie) schnie w mig (`SUN_DRY_TIME`), z unoszącą się parą. Trwa `SUN_DURATION` s.
-3. **Wizyta znajomego** – wpada inny szop (taki, którego nie wybrał żaden gracz; imię w komunikacie), wita się przy furtce
+3. **Wizyta znajomego** – wpada inne zwierzę (lisica, królik, miś, kotka albo jeżyk, z imieniem w komunikacie; `src/game/animals.ts`), wita się przy furtce
    (dymek z kropkami) i wykonuje za gracza 1–3 zadania (`FRIEND_JOBS_MIN`–`MAX`): zdejmuje suche pranie i oddaje do skrzynki,
    odnosi brudne do kosza, podnosi pranie z trawy albo bierze mokre z kosza i wiesza. Punkty dostaje gracz.
    Każde zadanie sprawdza ponownie na miejscu (gracz mógł być szybszy). Gdy nie ma nic do roboty, chwilę gada i wraca do domu.
@@ -152,6 +152,12 @@ Potwierdzone:
   przesunięcie palca zmienia kierunek.
   Gracze z klawiaturą mają w tym miejscu podpowiedź klawiszy.
 
+## Testowanie (tylko w trybie deweloperskim)
+Na serwerze deweloperskim (`npm run dev`) w konsoli przeglądarki jest `window.szopy` (`src/dev/devApi.ts`); do buildu produkcyjnego nie trafia.
+`szopy.help()` wypisuje komendy: `start('Game')` (mecz od razu), `event('sun' | 'friend' | 'rain' | ..., { animal, jobs })`,
+`hang(gracz, miejsce, 'shirt', 'dry')`, `basket(gracz, 2)`, `speed(4)`, `time(30)`, `state()`.
+
+Okno przeszkód ma przewijaną listę (palec albo kółko myszy).
+
 ## Przyszłość (patrz `docs/TODO.md`)
-Pełna kooperacja (wspólny dom i ogród, szopy same piorą i wieszają, przechodzą między pomieszczeniami),
-obrona przed przeszkodami, gra przez internet, tablica wyników.
+Pełna kooperacja (`docs/COOP_DESIGN.md`), gra przez internet (host i kod), tablica wyników.

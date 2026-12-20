@@ -1,10 +1,14 @@
 # TODO / pomysły na później
 
-- [ ] **Obrona przed przeszkodami** (przykrycie prania, odgonienie ptaka, zdjęcie przed deszczem). Zapowiedzi zdarzeń już w MVP, żeby to umożliwić.
-- [ ] **Kooperacja – w budowie** (wspólny wynik już jest, tryb zablokowany). Plan: jeden wspólny widok domu (wnętrze z pralką
-  i pomieszczeniami) i ogrodu; szopy same robią wszystko – zbierają brudne, piorą, wynoszą, wieszają, zdejmują, oddają –
-  i przechodzą między pomieszczeniami a ogrodem. Do ustalenia: jakie pomieszczenia, czy zostaje pomocnik, jak dzielić role.
-- [ ] **Gra przez internet** z ID/kodem gry (np. WebRTC peer-to-peer, żeby działało na GitHub Pages bez własnego serwera).
+- [ ] **Kooperacja – w budowie** (tryb zablokowany): 2 graczy, bez pomocnika, wspólny dom w przekroju i ogród,
+  mniej prania, ale więcej kroków. Projekt do oceny: `docs/COOP_DESIGN.md`.
+- [ ] **Gra przez internet: host i dołączanie kodem.** GitHub Pages to tylko statyczne pliki, więc gra łączy się bezpośrednio
+  między przeglądarkami (WebRTC). Do zestawienia połączenia potrzebny jest mały pośrednik (signaling) – np. darmowy serwer PeerJS
+  albo darmowy plan Firebase/Supabase; kod gry (np. 5 liter) to ID hosta. Host liczy całą grę, gość wysyła tylko ruchy i akcje,
+  a dostaje stan. W części sieci (ok. 10–20%) bezpośrednie połączenie się nie uda bez serwera przekaźnikowego (TURN).
 - [ ] **Rekordy / tablica wyników** – autor musi jeszcze zdecydować, jak to ma działać.
-- [ ] Więcej miejsc na drutach / ulepszenia (po testach balansu).
 - [ ] Opcjonalnie PWA (offline).
+
+Odrzucone (gra ma zostać prosta):
+- Obrona przed przeszkodami (przykrywanie prania, odganianie ptaka) – za dużo zasad.
+- Więcej miejsc na drucie – 3 są w sam raz.
