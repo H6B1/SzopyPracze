@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { TOUCH_ACTION_SIZE, TOUCH_BUTTON_SIZE, type ClothesType } from '../config';
 import { PAL, shade } from '../scene/palette';
+import { drawClothesArt } from '../art/clothes';
 import { drawRaccoon, HELPER_SPEC, KID_SPECS, RACCOON_H, RACCOON_W, RACCOONS } from './raccoons';
 
 const BIG_SCALE = 1.35;
@@ -60,73 +61,27 @@ function fillOutlined(g: G, pts: number[][], fill: number, lw = 3): void {
   g.lineStyle(lw, INK, 1).strokePoints(v, true);
 }
 
-function mud(g: G, spots: number[][]): void {
-  g.fillStyle(0x6b4a2a, 0.85);
-  for (const [x, y, r] of spots) g.fillCircle(x, y, r);
-}
+// ---- clothes (hanging point = top center of the texture); drawn like the illustrations (art/clothes) ----
 
-// ---- clothes (hanging point = top center of the texture) ----
-
-/** Outline width of the clothes drawings (thinner, relative to their size, when drawn big). */
-let clothesLine = 3;
-
-function drawSocks(g: G, color: number, dirty: boolean): void {
-  const sock = (ox: number, c: number) => {
-    fillOutlined(g, [[ox, 4], [ox + 16, 4], [ox + 16, 34], [ox + 24, 40], [ox + 22, 50], [ox + 2, 50], [ox, 44]], c, clothesLine);
-    g.fillStyle(0xffffff, 0.7).fillRect(ox + 2, 8, 12, 5); // cuff stripe
-  };
-  sock(4, color);
-  sock(28, shade(color, 0.85));
-  if (dirty) mud(g, [[12, 30, 5], [36, 42, 6], [20, 46, 3]]);
-}
-
-function drawShirt(g: G, color: number, dirty: boolean): void {
-  fillOutlined(g, [[20, 4], [26, 10], [38, 10], [44, 4], [62, 16], [56, 28], [50, 24], [50, 58], [14, 58], [14, 24], [8, 28], [2, 16]], color, clothesLine);
-  g.fillStyle(shade(color, 0.8), 1).fillRect(36, 26, 12, 30); // shaded right side
-  g.lineStyle(clothesLine, INK, 1).strokeRect(14, 24, 36, 34);
-  g.fillStyle(0xffffff, 0.6).fillRect(18, 30, 6, 6);
-  if (dirty) mud(g, [[24, 44, 6], [42, 36, 5], [30, 52, 3]]);
-}
-
-function drawPants(g: G, color: number, dirty: boolean): void {
-  fillOutlined(g, [[6, 4], [48, 4], [50, 68], [32, 68], [27, 26], [22, 68], [4, 68]], color, clothesLine);
-  g.fillStyle(shade(color, 0.78), 1).fillPoints(
-    [new Phaser.Math.Vector2(36, 10), new Phaser.Math.Vector2(46, 10), new Phaser.Math.Vector2(47, 64), new Phaser.Math.Vector2(36, 64)],
-    true,
-  );
-  g.lineStyle(clothesLine, INK, 1).lineBetween(6, 12, 48, 12); // waistband
-  if (dirty) mud(g, [[14, 50, 6], [40, 40, 5], [16, 26, 4]]);
-}
-
-const CLOTHES_DRAW: Record<ClothesType, { w: number; h: number; draw: (g: G, c: number, dirty: boolean) => void }> = {
-  socks: { w: 54, h: 54, draw: drawSocks },
-  shirt: { w: 64, h: 62, draw: drawShirt },
-  pants: { w: 54, h: 72, draw: drawPants },
+const CLOTHES_SIZE: Record<ClothesType, { w: number; h: number }> = {
+  socks: { w: 54, h: 54 },
+  shirt: { w: 64, h: 62 },
+  pants: { w: 54, h: 72 },
 };
+const CLOTHES_LINE = 2.5; // outline width in the game textures
+
+function drawClothesTexture(g: G, type: ClothesType, color: number, dirty: boolean): void {
+  const { w, h } = CLOTHES_SIZE[type];
+  drawClothesArt(g, type, { x: w / 2, y: h / 2, sx: (w - 4) / 100, sy: (h - 4) / 100, line: CLOTHES_LINE }, { color, dirty });
+}
 
 /**
- * Draws a piece of clothing centered at (x, y) at any size and angle (vector, so it stays sharp);
- * used by the illustrations. `color` overrides the usual color (e.g. a wet tint).
+ * Draws a piece of clothing centered at (x, y), `scale` times its game size, at an angle (vector, so it
+ * stays sharp; the outline keeps a fixed width). Used by the illustrations.
  */
-export function drawClothesAt(g: G, type: ClothesType, x: number, y: number, scale: number, angle = 0, color?: number): void {
-  const { w, h, draw } = CLOTHES_DRAW[type];
-  clothesLine = Math.min(3, 7 / scale); // about 7 px on screen however big
-  g.save();
-  g.translateCanvas(x, y);
-  g.rotateCanvas(angle);
-  g.scaleCanvas(scale, scale);
-  g.translateCanvas(-w / 2, -h / 2);
-  draw(g, color ?? CLOTHES_COLORS[type], false);
-  g.restore();
-  clothesLine = 3;
-}
-
-/** Wet version of a clothing color (like the WET_TINT on the textures). */
-export function wetColor(type: ClothesType): number {
-  const c = CLOTHES_COLORS[type];
-  const t = WET_TINT;
-  const ch = (s: number) => Math.round((((c >> s) & 255) * ((t >> s) & 255)) / 255) << s;
-  return ch(16) | ch(8) | ch(0);
+export function drawClothesAt(g: G, type: ClothesType, x: number, y: number, scale: number, angle = 0, wet = false): void {
+  const { w, h } = CLOTHES_SIZE[type];
+  drawClothesArt(g, type, { x, y, sx: (w * scale) / 100, sy: (h * scale) / 100, angle, line: 5 }, { color: CLOTHES_COLORS[type], wet });
 }
 
 // ---- stations ----
@@ -256,10 +211,10 @@ function drawBird(g: G, wingsUp: boolean): void {
 }
 
 export function createGameTextures(scene: Phaser.Scene): void {
-  for (const type of Object.keys(CLOTHES_DRAW) as ClothesType[]) {
-    const { w, h, draw } = CLOTHES_DRAW[type];
-    bake(scene, TEX.clothes(type), w, h, (g) => draw(g, CLOTHES_COLORS[type], false));
-    bake(scene, TEX.clothes(type, true), w, h, (g) => draw(g, shade(CLOTHES_COLORS[type], 0.8), true));
+  for (const type of Object.keys(CLOTHES_SIZE) as ClothesType[]) {
+    const { w, h } = CLOTHES_SIZE[type];
+    bake(scene, TEX.clothes(type), w, h, (g) => drawClothesTexture(g, type, CLOTHES_COLORS[type], false));
+    bake(scene, TEX.clothes(type, true), w, h, (g) => drawClothesTexture(g, type, shade(CLOTHES_COLORS[type], 0.8), true));
   }
   RACCOONS.forEach((spec, i) => {
     bake(scene, TEX.raccoon(i), RACCOON_W, RACCOON_H, (g) => drawRaccoon(g, spec, 1));

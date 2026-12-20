@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { drawClothesAt, wetColor } from '../game/textures';
+import { drawClothesAt } from '../game/textures';
 import { BACKDROPS, PAL, shade } from '../scene/palette';
 
 type G = Phaser.GameObjects.Graphics;
@@ -99,7 +99,7 @@ export function drawVersusGarden(g: G): void {
   for (let x = 70; x <= W - 70; x += 20) g.lineTo(x, wireY(x));
   g.strokePath();
   for (const [x, type, a] of [[560, 'socks', 0.1], [1180, 'shirt', -0.08], [1560, 'pants', 0.05]] as const) {
-    drawClothesAt(g, type, x, wireY(x) + 70, 2.4, a, wetColor(type));
+    drawClothesAt(g, type, x, wireY(x) + 70, 2.4, a, true);
     g.fillStyle(PAL.mustard, 1).fillRect(x - 6, wireY(x) - 14, 12, 26);
     g.lineStyle(3, INK, 1).strokeRect(x - 6, wireY(x) - 14, 12, 26);
   }
