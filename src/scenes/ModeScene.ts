@@ -18,17 +18,17 @@ import { applyModeTheme, UI, UI_FONT } from '../ui/theme';
 
 const W = GAME_WIDTH;
 const H = GAME_HEIGHT;
-const SLANT = 70; // the separator leans: x at the top = split + SLANT, at the bottom = split - SLANT
-const EXPANDED = 0.8; // share of the screen for the chosen side
+const SLANT = 119; // the separator leans ~12 deg: x at the top = split + SLANT, at the bottom = split - SLANT
+const EXPANDED = 0.85; // share of the screen for the chosen side
 const MOVE_TIME = 380; // ms to slide the separator
 const ENTER_TIME = 520; // ms to slide it off the screen when entering a mode
-const GREY_MAX = 0.42; // a fully squeezed side is washed with grey this much
+const GREY_MAX = 0.5; // a fully squeezed side is washed with grey this much
 const GREY_LOCKED = 0.3; // a locked mode always is
 const GREY = 0x8d8f8c;
 const SEPARATOR_W = 14;
 const CARD_TOP = 330;
 const CARD_BOTTOM = 790;
-const CARD_INSET = 64; // clear of the zigzag
+const CARD_INSET = 76; // clear of the zigzag
 const STRIDE_MS = 140; // running frames swap
 const TITLE_X: Record<GameMode, number> = { versus: W * 0.22, coop: W * 0.78 }; // clear of the logo in the middle
 const TITLE_Y = 165;
@@ -49,9 +49,11 @@ interface Side {
 
 /** Irregular zigzag of the separator: [y, x offset] corners around the slanted line. */
 const ZIGZAG: [number, number][] = [
-  [-20, 0], [70, 26], [150, -14], [250, 34], [330, -8], [420, 22], [500, -30], [590, 12],
-  [660, -18], [760, 30], [840, -6], [930, 24], [1010, -20], [1100, 0],
+  [-20, 0], [38, 22], [70, -6], [128, 40], [160, 12], [188, 30], [262, -34], [300, -10], [338, 46],
+  [372, 18], [430, 28], [468, -40], [540, 8], [566, -12], [622, 44], [650, 26], [700, 52], [762, -28],
+  [800, -6], [828, -44], [890, 20], [922, -2], [980, 38], [1030, -22], [1100, 0],
 ];
+const ZIGZAG_MAX = 52; // largest offset, to slide the separator fully off the screen
 const zigzag = (y: number): number => {
   for (let i = 1; i < ZIGZAG.length; i++) {
     const [y1, d1] = ZIGZAG[i];
@@ -160,7 +162,7 @@ export class ModeScene extends Phaser.Scene {
     if (this.entering) return;
     this.entering = true;
     audio.play('click');
-    this.slideTo(mode === 'versus' ? W + SLANT + SEPARATOR_W : -SLANT - SEPARATOR_W, ENTER_TIME, () => {
+    this.slideTo(mode === 'versus' ? W + SLANT + ZIGZAG_MAX + SEPARATOR_W : -SLANT - ZIGZAG_MAX - SEPARATOR_W, ENTER_TIME, () => {
       session.mode = mode;
       saveSession();
       applyModeTheme(mode);
