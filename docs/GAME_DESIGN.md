@@ -81,6 +81,10 @@ Jak działają w grze (etap 7):
 - Deszcz: niebo ciemnieje, wszystko na drucie znów mokre, a w czasie deszczu (`RAIN_DURATION`) nic nie schnie (szary pasek).
 - Jedna przeszkoda naraz; pierwsza po `FIRST_OBSTACLE_DELAY`. Gdy `SAME_OBSTACLES_FOR_ALL=false`, każda przeszkoda trafia w jedno losowe podwórko.
 
+Wybór przeszkód (menu, przycisk „Przeszkody”, okienko `ObstaclesScene`): przełącznik Wł./Wył. dla każdej przeszkody
+(deszcz, kałuże po deszczu, ptak, piłka ze szkolnym autobusem, silny wiatr) i ułatwienia (lekki wiaterek). Zapisywane w sesji
+(`session.obstacles`); harmonogram losuje tylko z włączonych, a gdy wszystko wyłączone – nic się nie dzieje.
+
 Reguły losowania:
 - Odstęp między zdarzeniami losowy, domyślnie **10–25 s** (dzielony przez tempo), konfigurowalny.
 - Zdarzenia **bez obrony**, losowe (na start).
