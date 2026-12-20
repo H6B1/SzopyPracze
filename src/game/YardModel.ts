@@ -197,11 +197,6 @@ export class YardModel {
       }
     }
 
-    if (!this.carrying && at(CLEAN_BASKET_CELL) && this.cleanBasket.length > 0) {
-      this.carrying = this.cleanBasket.shift()!;
-      return event('take', this.carrying, POINTS.takeFromBasket);
-    }
-
     const slot = this.slots.find((s) => s.col === col && s.row === row);
     if (slot) {
       // hanging wet clothes; a dry or dirty item already there is swapped into the paws,
@@ -222,6 +217,12 @@ export class YardModel {
         this.carrying = item;
         return event('unhang', item, POINTS.collectDry);
       }
+    }
+
+    // next to the clean basket; under the line the line comes first (a cell can be next to both)
+    if (!this.carrying && at(CLEAN_BASKET_CELL) && this.cleanBasket.length > 0) {
+      this.carrying = this.cleanBasket.shift()!;
+      return event('take', this.carrying, POINTS.takeFromBasket);
     }
 
     if (this.carrying?.state === 'dirty' && at(DIRTY_BASKET_CELL)) {

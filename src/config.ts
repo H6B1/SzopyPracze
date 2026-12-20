@@ -16,7 +16,7 @@ export const AVAILABLE_LANGUAGES = ['en', 'pl'] as const;
 export const DEFAULT_LANGUAGE = 'en';
 
 // ---- Garden / laundry ----
-export const LINE_SLOTS = 2; // clothespin places on the drying line per player
+export const LINE_SLOTS = 3; // clothespin places on the drying line per player
 export const WASH_TIME = 5; // helper's constant washing time
 export const BASKET_SPAWN_INTERVAL = 4; // new dirty item appears in the basket every N s
 export const BASKET_MAX_ITEMS = 4; // dirty basket capacity
