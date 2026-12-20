@@ -11,7 +11,7 @@ import { SettingsScene } from './scenes/SettingsScene';
 import { ObstaclesScene } from './scenes/ObstaclesScene';
 import { ModeScene } from './scenes/ModeScene';
 
-new Phaser.Game({
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   width: GAME_WIDTH,
@@ -29,3 +29,6 @@ new Phaser.Game({
 
 setMusicForMode(session.mode);
 audio.init(session.musicOn, session.soundsOn, backgroundMusic);
+
+// test API (window.szopy) only on the dev server; left out of the production build
+if (import.meta.env.DEV) void import('./dev/devApi').then((m) => m.installDevApi(game));
