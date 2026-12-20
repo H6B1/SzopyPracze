@@ -59,6 +59,7 @@ export class MenuScene extends Phaser.Scene {
       saveSession();
     });
 
+    this.drawObstaclesButton();
     this.drawPlayerPanels();
     addSettingsButton(this);
     this.add
@@ -118,6 +119,23 @@ export class MenuScene extends Phaser.Scene {
         selected: getLanguage() === lang,
         onClick: () => this.change(() => setLanguage(lang)),
       });
+    });
+  }
+
+  /** Opens the obstacle selector; shows how many obstacles and helps are on. */
+  private drawObstaclesButton(): void {
+    const all = Object.values(session.obstacles);
+    createButton(this, {
+      x: 1575,
+      y: 250,
+      width: 250,
+      height: 140,
+      label: `${t('menu.obstacles')}\n${t('menu.obstaclesCount', { n: all.filter(Boolean).length, total: all.length })}`,
+      fontSize: 34,
+      onClick: () => {
+        this.scene.pause();
+        this.scene.launch('Obstacles');
+      },
     });
   }
 
