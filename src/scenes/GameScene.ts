@@ -91,6 +91,7 @@ export class GameScene extends Phaser.Scene {
     this.hud = new Hud(
       this,
       this.yards.map((y, i) => ({ x: y.grid.corner(y.grid.cols / 2, y.grid.rows / 2).x, raccoon: session.players[i].raccoon })),
+      session.mode === 'coop',
     );
     this.obstacles = new ObstacleScheduler(new Rng(obstacleSeed + 1), session.tempo, session.obstacles);
     this.targetRng = new Rng(obstacleSeed + 2);

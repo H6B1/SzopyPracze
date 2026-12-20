@@ -42,6 +42,16 @@ export class MenuScene extends Phaser.Scene {
     this.add.image(GAME_WIDTH / 2, 4, LOGO_TEXTURE).setOrigin(0.5, 0).setScale(0.8).setDepth(5); // above the option card: the tail may overlap it
 
     this.drawLanguageButtons();
+    // the chosen mode; tapping it goes back to the mode choice
+    createButton(this, {
+      x: 300,
+      y: 70,
+      width: 270,
+      height: 80,
+      label: t(`mode.${session.mode}`),
+      fontSize: 34,
+      onClick: () => this.scene.start('Mode'),
+    });
     // all options are sliders; the player count rebuilds the panels, so it applies on release
     this.sliderRow(t('menu.players'), 195, [1, 2, 3], (n) => t(`players.${n}` as TranslationKey), session.playerCount, (n) => {
       this.change(() => {
