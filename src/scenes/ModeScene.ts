@@ -163,6 +163,7 @@ export class ModeScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     content.add(title);
+    if (mode === 'coop') content.add(this.inProgressBadge(title.width / 2 - 40, -300));
 
     const text = this.add
       .text(0, -30, t(`mode.${mode}Info`), {
@@ -191,6 +192,36 @@ export class ModeScene extends Phaser.Scene {
 
     const panel = this.add.container(0, 0, [rt, content, info]).setDepth(mode === 'versus' ? 0 : 1);
     return { mode, panel, content, info };
+  }
+
+  /** Tilted "work in progress" tape next to a mode title. */
+  private inProgressBadge(x: number, y: number): Phaser.GameObjects.Container {
+    const label = this.add.text(0, 0, t('mode.inProgress'), { fontFamily: DISPLAY_FONT, fontSize: '46px', color: UI.inkCss }).setOrigin(0.5);
+    const w = label.width + 70;
+    const h = 70;
+    const g = this.add.graphics();
+    g.fillStyle(INK, UI.shadowAlpha).fillRoundedRect(-w / 2, -h / 2 + 6, w, h, 14);
+    g.fillStyle(0xffc44a, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 14);
+    // hazard stripes at both ends, like a construction tape
+    g.fillStyle(INK, 0.85);
+    for (const side of [-1, 1]) {
+      const x0 = side < 0 ? -w / 2 + 6 : w / 2 - 30;
+      for (let k = 0; k < 2; k++) {
+        g.fillPoints(
+          [
+            new Phaser.Math.Vector2(x0 + k * 12, -h / 2 + 4),
+            new Phaser.Math.Vector2(x0 + k * 12 + 7, -h / 2 + 4),
+            new Phaser.Math.Vector2(x0 + k * 12 - 5, h / 2 - 4),
+            new Phaser.Math.Vector2(x0 + k * 12 - 12, h / 2 - 4),
+          ],
+          true,
+        );
+      }
+    }
+    g.lineStyle(5, INK, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 14);
+    const badge = this.add.container(x, y, [g, label]).setAngle(-8);
+    this.tweens.add({ targets: badge, angle: -4, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    return badge;
   }
 
   /** Versus: raccoons racing with dripping wet laundry above their heads, sweating like in a comic. */
