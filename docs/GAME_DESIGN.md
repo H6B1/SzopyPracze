@@ -6,9 +6,11 @@ Krótkie rozgrywki (2/3/5 min) w dwóch trybach wybieranych na pierwszym ekranie
 - **Rywalizacja**: każdy szop zbiera punkty dla siebie, wygrywa najlepszy (kolory jak dotąd).
 - **Kooperacja** (*w budowie*, oznaczona taśmą „W budowie” na ekranie wyboru): punkty wszystkich szopów sumują się we wspólny wynik drużyny (pod zegarem i w podsumowaniu); motyw bardziej niebieski.
 
-Ekran wyboru trybu: dwa obrazki rozdzielone ukośną linią (rywalizacja: zdyszane szopy biegną z mokrym praniem,
-kooperacja: uśmiechnięte szopy niosą razem kosz). Najechanie myszką (albo pierwsze dotknięcie) poszerza stronę do 80% ekranu
-i pokazuje opis; kliknięcie (drugie dotknięcie) rozsuwa ją na cały ekran i przechodzi do menu wybranego trybu.
+Ekran wyboru trybu: dwie ilustracje rozdzielone ukośną linią, z dużymi rysunkowymi szopami (ok. 60% wysokości ekranu):
+rywalizacja – spanikowane, spocone szopy biegną przez ogród z mokrym praniem, ubrania porozrzucane na trawie;
+kooperacja – uśmiechnięte szopy w niebieskim pokoju składają razem ręcznik nad koszem. Tytuły białe z szarą obwódką.
+Najechanie myszką (albo pierwsze dotknięcie) poszerza stronę do 80% ekranu i odsłania kartę z opisem leżącą pod drugą stroną;
+kliknięcie (drugie dotknięcie) rozsuwa ją na cały ekran i przechodzi do menu wybranego trybu.
 Logo: font Chewy (dołączony do buildu przez `@fontsource/chewy`), szary napis, ogonek litery „y” to pasiasty ogon szopa.
 
 ## Założenia
