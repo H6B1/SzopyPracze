@@ -44,7 +44,7 @@ export class Hud {
         .setDepth(DEPTH);
     });
 
-    const cx = GAME_WIDTH - 120;
+    const cx = GAME_WIDTH - 250; // left of the settings gear in the corner
     g.fillStyle(UI.ink, UI.shadowAlpha).fillRoundedRect(cx - 90, 50 - 32 + 5, 180, 64, 24);
     g.fillStyle(UI.panel, 0.95).fillRoundedRect(cx - 90, 50 - 32, 180, 64, 24);
     g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - 90, 50 - 32, 180, 64, 24);

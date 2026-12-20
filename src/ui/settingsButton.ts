@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { GAME_WIDTH } from '../config';
 import { audio } from '../audio/AudioEngine';
 import { UI } from './theme';
 
@@ -35,7 +36,7 @@ export function createGearTexture(scene: Phaser.Scene): void {
   g.destroy();
 }
 
-/** Gear button in the top-left corner that opens the settings overlay over the given scene. */
+/** Gear button in the top-right corner that opens the settings overlay over the given scene. */
 export function addSettingsButton(scene: Phaser.Scene): void {
   const open = () => {
     if (scene.scene.isActive('Settings')) return;
@@ -44,7 +45,7 @@ export function addSettingsButton(scene: Phaser.Scene): void {
     scene.scene.launch('Settings', { from: scene.scene.key });
   };
   const icon = scene.add
-    .image(70, 70, GEAR_TEXTURE)
+    .image(GAME_WIDTH - 70, 70, GEAR_TEXTURE) // top-right corner
     .setDepth(1000)
     .setInteractive({ useHandCursor: true });
   icon.on('pointerdown', () => {

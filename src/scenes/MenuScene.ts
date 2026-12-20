@@ -39,11 +39,13 @@ export class MenuScene extends Phaser.Scene {
   create(): void {
     this.drawBackground();
 
-    this.add.image(GAME_WIDTH / 2, 4, logoTexture(this)).setOrigin(0.5, 0).setScale(0.8).setDepth(5); // above the option card: the tail may overlap it
+    const logo = this.add.image(GAME_WIDTH / 2, 4, logoTexture(this)).setOrigin(0.5, 0).setScale(0.8).setDepth(5); // above the option card: the tail may overlap it
 
     // back to the mode choice, and the chosen mode on a tape in the corner
-    createButton(this, { x: 200, y: 70, width: 110, height: 90, label: '', icon: ICON.arrowBack, onClick: () => this.scene.start('Mode') });
-    createTape(this, GAME_WIDTH - 230, 72, t(`mode.${session.mode}`), 40);
+    createButton(this, { x: 75, y: 70, width: 110, height: 90, label: '', icon: ICON.arrowBack, onClick: () => this.scene.start('Mode') });
+    // the mode on a tape stuck to the end of the logo (like "in progress" on the mode screen)
+    const tape = createTape(this, 0, 0, t(`mode.${session.mode}`), 36).setDepth(6);
+    tape.setPosition(logo.x + logo.displayWidth / 2 + tape.getBounds().width / 2 - 60, 112);
     // all options are sliders; the player count rebuilds the panels, so it applies on release
     this.sliderRow(t('menu.players'), 195, [1, 2, 3], (n) => t(`players.${n}` as TranslationKey), session.playerCount, (n) => {
       this.change(() => {
