@@ -4,7 +4,7 @@ Webowa gra w przeglądarce w stylu **Overcooked, ale o praniu**. 1–3 graczy na
 (jedno urządzenie, duży ekran dotykowy lub klawiatura). Bohaterowie: szopy pracze.
 Krótkie rozgrywki (2/3/5 min) w dwóch trybach wybieranych na pierwszym ekranie:
 - **Rywalizacja**: każdy szop zbiera punkty dla siebie, wygrywa najlepszy (kolory jak dotąd, muzyka nieco żywsza: szybsze tempo, delikatna perkusja, ruchliwy bas).
-- **Kooperacja** (*w budowie*: na razie zablokowana – kłódka i taśma „W budowie” na ekranie wyboru, `LOCKED_MODES` w configu): punkty wszystkich szopów sumują się we wspólny wynik drużyny (pod zegarem i w podsumowaniu); motyw bardziej niebieski.
+- **Kooperacja** (*w budowie*: na razie zablokowana – taśma „W budowie”, strona się rozsuwa i pokazuje opis, ale przycisk „Graj!” jest szary z kłódką; `LOCKED_MODES` w configu): punkty wszystkich szopów sumują się we wspólny wynik drużyny (pod zegarem i w podsumowaniu); motyw bardziej niebieski.
 
 Ekran wyboru trybu: dwie ilustracje rozdzielone ukośną linią, z dużymi rysunkowymi szopami (ok. 60% wysokości ekranu):
 rywalizacja – spanikowane, spocone szopy biegną przez ogród z mokrym praniem, ubrania porozrzucane na trawie;
