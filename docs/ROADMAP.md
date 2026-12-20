@@ -16,4 +16,4 @@ Każdy etap = wiele małych commitów.
     Zrobione w trakcie: ruch uliczny i kałuże po deszczu zamiast przeszkody „samochód”, szkolny autobus z małymi szopami przy piłce; kałuże przed domami, widoczna kupa ptaka, brudne pranie wylatuje z okna,
     oznaczone kosze, metalowy drut w ogrodzie, większy pad z całym krzyżakiem jako strefą dotyku;
     kosze i skrzynka używane z sąsiedniego pola (dzieciom łatwiej niż wchodzenie na nie); wybór przeszkód i ułatwień w menu; trzy miejsca na drucie, wyraźniejsze (pomarańczowe) podświetlenia celów, wybór przeszkód jako wiersz pod opcjami;
-    nowe logo (Chewy, ogon szopa), ekran wyboru trybu rywalizacja / kooperacja (wspólny wynik, niebieski motyw).
+    nowe logo (Chewy, ogon szopa), ekran wyboru trybu rywalizacja / kooperacja (kooperacja w budowie: na razie wspólny wynik i niebieski motyw).
