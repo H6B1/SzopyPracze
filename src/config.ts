@@ -88,11 +88,11 @@ export const KEY_BINDINGS = [
 
 // ---- Touch controls (one pad per touch player, over the street below their yard) ----
 export const TOUCH_PAD_Y = 954; // center of the pad
-export const TOUCH_BUTTON_SIZE = 92; // direction buttons (diameter)
-export const TOUCH_BUTTON_SPACING = 80; // distance of a direction button from the pad center
+export const TOUCH_BUTTON_SIZE = 100; // direction buttons (diameter)
+export const TOUCH_BUTTON_SPACING = 74; // distance of a direction button from the pad center
 export const TOUCH_DEAD_ZONE = 18; // px around the cross center that press no direction (the whole cross is one touch area)
 export const TOUCH_ACTION_SLOP = 24; // px of extra touch area around the action button
-export const TOUCH_ACTION_SIZE = 176; // action button (diameter)
+export const TOUCH_ACTION_SIZE = 164; // action button (diameter)
 export const TOUCH_PAD_ALPHA = 0.8;
 
 // ---- Raccoons ----
