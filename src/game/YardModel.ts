@@ -72,6 +72,13 @@ type HelperPhase = 'idle' | 'toDirty' | 'toDoorLoaded' | 'washing' | 'toClean' |
 const CLOTHES_TYPES = Object.keys(CLOTHES) as ClothesType[];
 const DOOR: CellPos = { col: GATE_COL, row: -0.35 };
 
+/** Cells taken by the baskets and the crate: the player can't walk onto them, only stand next to them. */
+const STATION_CELLS = [DIRTY_BASKET_CELL, CLEAN_BASKET_CELL, DRY_CRATE_CELL];
+
+export function isStationCell(col: number, row: number): boolean {
+  return STATION_CELLS.some(([c, r]) => c === col && r === row);
+}
+
 /** Spot next to a basket where the helper stands (on the door side of the basket). */
 function besideBasket([col, row]: readonly [number, number]): CellPos {
   return { col: col + (col < GATE_COL ? 0.45 : -0.45), row };
@@ -163,6 +170,7 @@ export class YardModel {
     const col = this.player.col + dc;
     const row = this.player.row + dr;
     if (col < 0 || col >= GARDEN_COLS || row < 0 || row >= GARDEN_ROWS) return false;
+    if (isStationCell(col, row)) return false;
     this.player.col = col;
     this.player.row = row;
     return true;
@@ -171,7 +179,8 @@ export class YardModel {
   /** The single context action: take / hang / take down / hand in. */
   action(): YardEvent | null {
     const { col, row } = this.player;
-    const at = (cell: readonly [number, number]) => cell[0] === col && cell[1] === row;
+    // stations are used from a cell next to them (sharing a side)
+    const at = (cell: readonly [number, number]) => Math.abs(cell[0] - col) + Math.abs(cell[1] - row) === 1;
     const event = (kind: YardEvent['kind'], item: ClothesItem, points: number): YardEvent => {
       this.score += points;
       return { kind, item, points, col, row };

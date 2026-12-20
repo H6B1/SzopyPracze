@@ -7,6 +7,7 @@ import {
   DIRTY_BASKET_CELL,
   DRY_CRATE_CELL,
   GARDEN_COLS,
+  GARDEN_ROWS,
   MATCH_DURATIONS_MIN,
   TEMPO_OPTIONS,
   WIRE_ROW,
@@ -14,7 +15,7 @@ import {
 import { Rng } from '../src/core/rng';
 import { ObstacleScheduler } from '../src/game/ObstacleScheduler';
 import { Traffic } from '../src/game/Traffic';
-import { YardModel, type CellPos, type Dir } from '../src/game/YardModel';
+import { isStationCell, YardModel, type CellPos, type Dir } from '../src/game/YardModel';
 import { lineSlotCols } from '../src/scene/gardenGrid';
 
 const DT = 1 / 30;
@@ -32,12 +33,37 @@ const PACES: Pace[] = [
 ];
 
 const cell = ([col, row]: readonly [number, number]): CellPos => ({ col, row });
-const dist = (a: CellPos, b: CellPos) => Math.abs(a.col - b.col) + Math.abs(a.row - b.row);
+const key = (c: CellPos) => `${c.col},${c.row}`;
+const STEPS: [Dir, number, number][] = [['up', 0, -1], ['down', 0, 1], ['left', -1, 0], ['right', 1, 0]];
+const inside = (c: CellPos) => c.col >= 0 && c.col < GARDEN_COLS && c.row >= 0 && c.row < GARDEN_ROWS;
 
-/** Where the bot wants to stand next, or null to wait. */
-function chooseTarget(m: YardModel): CellPos | null {
-  const p = m.player;
-  const nearest = (cells: CellPos[]) => cells.sort((a, b) => dist(p, a) - dist(p, b))[0] ?? null;
+/** Walking distance and first step from the player to every reachable cell (stations block the way). */
+function paths(from: CellPos): Map<string, { dist: number; first: Dir | null }> {
+  const out = new Map([[key(from), { dist: 0, first: null as Dir | null }]]);
+  const queue = [from];
+  while (queue.length) {
+    const c = queue.shift()!;
+    const here = out.get(key(c))!;
+    for (const [dir, dc, dr] of STEPS) {
+      const n = { col: c.col + dc, row: c.row + dr };
+      if (!inside(n) || isStationCell(n.col, n.row) || out.has(key(n))) continue;
+      out.set(key(n), { dist: here.dist + 1, first: here.first ?? dir });
+      queue.push(n);
+    }
+  }
+  return out;
+}
+
+/** Cells to stand in to use a target: next to a station, or the cell itself. */
+function standCells(t: CellPos): CellPos[] {
+  if (!isStationCell(t.col, t.row)) return [t];
+  return STEPS.map(([, dc, dr]) => ({ col: t.col + dc, row: t.row + dr })).filter((n) => inside(n) && !isStationCell(n.col, n.row));
+}
+
+/** Where the bot wants to go next (a station, slot or ground cell), or null to wait. */
+function chooseTarget(m: YardModel, reach: Map<string, { dist: number }>): CellPos | null {
+  const distTo = (t: CellPos) => Math.min(...standCells(t).map((c) => reach.get(key(c))?.dist ?? Infinity));
+  const nearest = (cells: CellPos[]) => cells.sort((a, b) => distTo(a) - distTo(b))[0] ?? null;
   const c = m.carrying;
   if (c) {
     if (c.state === 'dry') return cell(DRY_CRATE_CELL);
@@ -54,15 +80,6 @@ function chooseTarget(m: YardModel): CellPos | null {
   // idle: wait next to the line slot that dries first, or by the clean basket
   const wet = m.slots.filter((s) => s.item).sort((a, b) => a.dryLeft - b.dryLeft)[0];
   return wet ? { col: wet.col, row: wet.row } : cell(CLEAN_BASKET_CELL);
-}
-
-function stepToward(m: YardModel, t: CellPos): Dir {
-  const p = m.player;
-  if (p.row !== t.row) {
-    // can't cross the line's row anywhere: all cells are walkable, so just go straight
-    return t.row < p.row ? 'up' : 'down';
-  }
-  return t.col < p.col ? 'left' : 'right';
 }
 
 interface Result {
@@ -104,15 +121,19 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace): Result 
 
     busy -= DT;
     if (busy > 0) continue;
-    const target = chooseTarget(m);
+    const reach = paths(m.player);
+    const target = chooseTarget(m, reach);
     if (!target) continue;
-    if (dist(m.player, target) === 0) {
+    const goals = standCells(target);
+    if (goals.some((g) => g.col === m.player.col && g.row === m.player.row)) {
       const e = m.action();
       if (e?.kind === 'deliver') delivered++;
       if (!e) idle += 0.1;
       busy = e ? pace.act : 0.1;
     } else {
-      m.move(stepToward(m, target));
+      const best = goals.map((g) => reach.get(key(g))).filter((r) => r !== undefined).sort((a, b) => a.dist - b.dist)[0];
+      if (!best?.first) continue;
+      m.move(best.first);
       busy = pace.step;
     }
   }
