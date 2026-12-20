@@ -23,6 +23,6 @@ export class BootScene extends Phaser.Scene {
     createGameTextures(this);
     // SVG icons and the display font load asynchronously; the logo is drawn with that font
     const logo = loadFonts().then(() => createLogoTexture(this));
-    void Promise.all([loadIcons(this), logo]).then(() => this.scene.start('Menu'));
+    void Promise.all([loadIcons(this), logo]).then(() => this.scene.start('Mode'));
   }
 }
