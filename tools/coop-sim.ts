@@ -49,7 +49,7 @@ function paths(from: CellPos): Map<string, { dist: number; first: Dir | null }> 
     const here = out.get(key(c))!;
     for (const [dir, dc, dr] of STEPS) {
       const n = { col: c.col + dc, row: c.row + dr };
-      if (!inside(n) || isCoopStation(n.col, n.row) || isCoopStairs(n.col) || coopWallBetween(c, n) || out.has(key(n))) continue;
+      if (!inside(n) || isCoopStation(n.col, n.row) || isCoopStairs(n.col, n.row) || coopWallBetween(c, n) || out.has(key(n))) continue;
       out.set(key(n), { dist: here.dist + 1, first: here.first ?? dir });
       queue.push(n);
     }
@@ -60,7 +60,7 @@ function paths(from: CellPos): Map<string, { dist: number; first: Dir | null }> 
 /** Cells to stand in to use a station (next to it, no wall between). */
 function standNext([col, row]: readonly [number, number]): CellPos[] {
   return STEPS.map(([, dc, dr]) => ({ col: col + dc, row: row + dr })).filter(
-    (n) => inside(n) && !isCoopStation(n.col, n.row) && !isCoopStairs(n.col) && !coopWallBetween(n, { col, row }),
+    (n) => inside(n) && !isCoopStation(n.col, n.row) && !isCoopStairs(n.col, n.row) && !coopWallBetween(n, { col, row }),
   );
 }
 

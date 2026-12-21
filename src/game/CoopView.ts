@@ -298,7 +298,7 @@ export class CoopView {
     const part = (from: number, to: number) => Phaser.Math.Clamp((t - from) / (to - from), 0, 1);
     const lerp = (p: { x: number; y: number }, q: { x: number; y: number }, k: number) => ({ x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k });
     const bottom = this.anchors.stairs(0);
-    const stopX = bottom.x + 60 - BUS_DOOR_DX;
+    const stopX = this.anchors.stairsDoor.x + 60 - BUS_DOOR_DX;
     const busX =
       t < BUS_IN
         ? -BUS_W + (stopX + BUS_W) * Phaser.Math.Easing.Cubic.Out(part(0, BUS_IN))
@@ -308,23 +308,25 @@ export class CoopView {
       this.kidsOut = true;
       audio.play('kids');
     }
-    const door = { x: stopX + BUS_DOOR_DX, y: LANE_Y.near - 40 };
+    const busDoor = { x: stopX + BUS_DOOR_DX, y: LANE_Y.near - 40 };
     this.kids.forEach((kid, i) => {
       const d = i * KID_GAP;
       const visible = i < a.kids && t >= KID_HOP[0] + d && t < KID_CLIMB[1] + d + KID_FADE;
       kid.setVisible(visible);
       if (!visible) return;
-      const curb = { x: bottom.x + 60 + i * 24, y: KID_Y };
+      const curb = { x: this.anchors.stairsDoor.x + 60 + i * 24, y: KID_Y };
       let at: { x: number; y: number };
       let ground: number;
       if (t < KID_WALK[0] + d) {
         const k = part(KID_HOP[0] + d, KID_HOP[1] + d);
-        at = lerp(door, curb, k);
+        at = lerp(busDoor, curb, k);
         at.y -= Math.abs(Math.sin(Math.PI * 3 * k)) * 20;
         ground = k < 0.5 ? BUS_DEPTH - 1 : KID_Y;
       } else if (t < KID_CLIMB[0] + d) {
+        // along the sidewalk to the front of the house, then in to the bottom step
         const k = part(KID_WALK[0] + d, KID_WALK[1] + d);
-        at = lerp(curb, bottom, k);
+        const door = this.anchors.stairsDoor;
+        at = k < 0.6 ? lerp(curb, door, k / 0.6) : lerp(door, bottom, (k - 0.6) / 0.4);
         at.y -= Math.abs(Math.sin(Math.PI * 4 * k)) * 8;
         ground = at.y;
       } else {

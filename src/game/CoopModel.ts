@@ -20,6 +20,7 @@ import {
   COOP_ROWS,
   COOP_START,
   COOP_START_PILES,
+  COOP_STAIRS_BOTTOM_ROW,
   COOP_STAIRS_COL,
   COOP_TABLE_CELL,
   COOP_WASH_TIME,
@@ -75,9 +76,9 @@ export function isCoopStation(col: number, row: number): boolean {
   return STATIONS.some(([c, r]) => c === col && r === row);
 }
 
-/** The stairs column of the room (with the corner behind the top step): nobody walks there. */
-export function isCoopStairs(col: number): boolean {
-  return col === COOP_STAIRS_COL;
+/** The cells of the stairs: nobody walks there. */
+export function isCoopStairs(col: number, row: number): boolean {
+  return col === COOP_STAIRS_COL && row <= COOP_STAIRS_BOTTOM_ROW;
 }
 
 /** Whether a wall stands between two neighbouring cells (walls run between the room, the laundry room and the garden). */
@@ -191,7 +192,7 @@ export class CoopModel {
       row: p.row + (dir === 'up' ? -1 : dir === 'down' ? 1 : 0),
     };
     if (to.col < 0 || to.col >= COOP_COLS || to.row < 0 || to.row >= COOP_ROWS) return false;
-    if (isCoopStation(to.col, to.row) || isCoopStairs(to.col) || coopWallBetween(p, to)) return false;
+    if (isCoopStation(to.col, to.row) || isCoopStairs(to.col, to.row) || coopWallBetween(p, to)) return false;
     p.col = to.col;
     p.row = to.row;
     return true;

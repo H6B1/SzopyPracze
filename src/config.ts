@@ -58,8 +58,9 @@ export const COOP_READY_BASKET_CELL = [1, 3] as const; // folded clothes go in h
 export const COOP_CABINET_CELL = [3, 0] as const; // detergent
 export const COOP_WASHER_CELL = [4, 0] as const;
 export const COOP_TABLE_CELL = [4, 3] as const; // dry clothes fold here
-export const COOP_STAIRS_COL = 0; // the stairs up run along the left wall of the room, from the open front to row 1
-export const COOP_STAIRS_TOP_ROW = 1;
+export const COOP_STAIRS_COL = 0; // the stairs up run along the left wall of the room
+export const COOP_STAIRS_TOP_ROW = 0; // ... from the back wall
+export const COOP_STAIRS_BOTTOM_ROW = 2; // ... to the bottom step in this row (the cell in front of it is free floor)
 // Dirty clothes lie in piles on the floor of the room (walk onto a pile and take one at a time)
 export const COOP_CHUTE_CELL = [1, 0] as const; // the laundry chute from upstairs drops onto this pile
 export const COOP_START_PILES = [[1, 0, 2], [2, 1, 3]] as const; // [col, row, items] at the start
