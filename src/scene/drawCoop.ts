@@ -205,6 +205,55 @@ function frontEdge(g: G, grid: GardenGrid): void {
   poly(g, toPts([{ x: a.x - WALL_T, y: a.y }, b, { x: b.x, y: b.y + 8 }, { x: a.x - WALL_T, y: a.y + 8 }]), SECTION, PAL.outline, 2);
 }
 
+/** A small potted plant standing at (x, y) (bottom of the pot). */
+function pottedPlant(g: G, x: number, y: number, k: number): void {
+  for (const [dx, dy, r] of [[-9, -30, 10], [8, -34, 11], [0, -44, 10], [-2, -26, 9]]) {
+    g.fillStyle(PAL.grass, 1).fillCircle(x + dx * k, y + dy * k, r * k);
+    g.lineStyle(2, PAL.outline, 1).strokeCircle(x + dx * k, y + dy * k, r * k);
+  }
+  poly(g, [[x - 12 * k, y - 20 * k], [x + 12 * k, y - 20 * k], [x + 9 * k, y], [x - 9 * k, y]], PAL.coral, PAL.outline, 2);
+}
+
+/** An oval rug lying on the floor, centered on the grid point (c, r), `w` x `d` cells. */
+function rug(g: G, grid: GardenGrid, c: number, r: number, w: number, d: number, colors: number[]): void {
+  colors.forEach((color, k) => {
+    const s = 1 - k * 0.16;
+    const pts = Array.from({ length: 32 }, (_, i) => {
+      const a = (i / 32) * Math.PI * 2;
+      return grid.corner(c + Math.cos(a) * (w / 2) * s, r + Math.sin(a) * (d / 2) * s);
+    });
+    poly(g, toPts(pts), color, k === 0 ? PAL.outline : null, 2);
+  });
+}
+
+/** A striped bath mat on the floor between the grid points (c0, r0) and (c1, r1). */
+function mat(g: G, grid: GardenGrid, c0: number, r0: number, c1: number, r1: number, color: number): void {
+  poly(g, toPts([grid.corner(c0, r0), grid.corner(c1, r0), grid.corner(c1, r1), grid.corner(c0, r1)]), color, PAL.outline, 2);
+  for (let k = 1; k < 4; k++) {
+    const c = c0 + ((c1 - c0) * k) / 4;
+    const p = grid.corner(c, r0 + 0.05);
+    const q = grid.corner(c, r1 - 0.05);
+    line(g, p.x, p.y, q.x, q.y, 3, 0xffffff, 0.6);
+  }
+}
+
+/** A round wall clock on the back wall. */
+function wallClock(g: G, x: number, y: number): void {
+  g.fillStyle(PAL.woodDark, 1).fillCircle(x, y, 20);
+  g.fillStyle(0xffffff, 1).fillCircle(x, y, 15);
+  g.lineStyle(3, PAL.outline, 1).strokeCircle(x, y, 20);
+  line(g, x, y, x, y - 10, 3, PAL.outline);
+  line(g, x, y, x + 8, y + 3, 3, PAL.outline);
+}
+
+/** Things that make the house cozy: rugs, a plant, a clock (none of them on a cell that matters). */
+function houseDecor(g: G, grid: GardenGrid): void {
+  rug(g, grid, 1, 2.75, 1.6, 1.2, [PAL.coral, PAL.mustard, PAL.coral]);
+  mat(g, grid, 3.15, 1.15, 3.85, 1.55, PAL.teal);
+  const clock = grid.corner(2.55, 0);
+  wallClock(g, clock.x, clock.y - 150);
+}
+
 /** Wooden floorboards of a cell range. */
 function woodFloor(g: G, grid: GardenGrid, c0: number, c1: number): void {
   poly(g, toPts([grid.corner(c0, 0), grid.corner(c1, 0), grid.corner(c1, COOP_ROWS), grid.corner(c0, COOP_ROWS)]), FLOOR_WOOD, null);
@@ -312,6 +361,8 @@ function backWall(g: G, grid: GardenGrid): Point {
   poly(g, [[wx - 50, wy - 52], [wx - 26, wy - 52], [wx - 34, wy + 50], [wx - 54, wy + 50]], PAL.coral, PAL.outline, 3);
   poly(g, [[wx + 26, wy - 52], [wx + 50, wy - 52], [wx + 54, wy + 50], [wx + 34, wy + 50]], PAL.coral, PAL.outline, 3);
   line(g, wx - 56, wy - 54, wx + 56, wy - 54, 5, PAL.woodDark);
+  poly(g, [[wx - 46, wy + 40], [wx + 46, wy + 40], [wx + 46, wy + 47], [wx - 46, wy + 47]], PAL.wood, PAL.outline, 2); // window sill
+  pottedPlant(g, wx + 18, wy + 40, 0.8);
 
   // shelf with towels in the laundry room
   const sx = grid.corner(4.2, 0).x;
@@ -358,6 +409,7 @@ export function drawCoopScene(layers: { ground: G; line: G; front: G }): CoopAnc
   floorCells(g, grid, COOP_LAUNDRY_COL, COOP_GARDEN_COL, LAUNDRY_TILE_LINE);
   const chute = backWall(g, grid);
   leftWall(g, grid);
+  houseDecor(g, grid);
   frontEdge(g, grid);
   const sillBack = grid.corner(COOP_GARDEN_COL, COOP_WINDOW_ROW);
   const sillFront = grid.corner(COOP_GARDEN_COL, COOP_WINDOW_ROW + 1);
