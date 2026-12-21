@@ -129,6 +129,7 @@ export class GameScene extends Phaser.Scene {
       birdHit: (i, slot) => this.lineOf(i).birdHit(slot),
       slotTaken: (i, slot) => this.lineOf(i).slots[slot].item !== null,
       ballHit: (i) => this.lineOf(i).ballHit(),
+      kick: (_, from) => this.coop?.model.kidsToss(from),
     });
     this.timeLeft = session.durationMin * 60;
     this.ended = false;
