@@ -43,27 +43,32 @@ export const COOP_PLAYERS = 2;
 export const COOP_OPTIONS_OFF: readonly ObstacleOption[] = ['friend'];
 /** Team points per minute of the match for 1, 2 and 3 stars at the end. */
 export const COOP_STARS_PER_MIN = [40, 70, 100] as const;
-export const COOP_COLS = 10;
+export const COOP_COLS = 12; // room 3, laundry room 3, garden 6 (the line keeps clear of the side fence)
 export const COOP_ROWS = 4;
-export const COOP_LAUNDRY_COL = 2; // first column of the laundry room (room: columns before it)
-export const COOP_GARDEN_COL = 5; // first column of the garden (house: columns before it)
+export const COOP_LAUNDRY_COL = 3; // first column of the laundry room (room: columns before it)
+export const COOP_GARDEN_COL = 6; // first column of the garden (house: columns before it)
 export const COOP_ROOM_DOOR_ROW = 2; // door between the room and the laundry room
 export const COOP_GARDEN_DOOR_ROW = 3; // door between the laundry room and the garden
 export const COOP_WINDOW_ROW = 1; // window sill between the laundry room and the garden: put clothes down on one side, take them on the other
 export const COOP_WIRE_ROW = 1;
-export const COOP_LINE_COLS = [6, 7, 8, 9]; // clothespin places on the line
-export const COOP_START = [[3, 2], [6, 3]] as const; // where the two raccoons start
+export const COOP_LINE_COLS = [7, 8, 9, 10]; // clothespin places on the line
+export const COOP_START = [[4, 2], [7, 3]] as const; // where the two raccoons start
 // Stations: [col, row]. Players can't step on them, they use them from a cell next to them.
-export const COOP_READY_BASKET_CELL = [0, 3] as const; // folded clothes go in here for points
-export const COOP_CABINET_CELL = [2, 0] as const; // detergent
-export const COOP_WASHER_CELL = [3, 0] as const;
-export const COOP_TABLE_CELL = [3, 3] as const; // dry clothes fold here
+export const COOP_READY_BASKET_CELL = [1, 3] as const; // folded clothes go in here for points
+export const COOP_CABINET_CELL = [3, 0] as const; // detergent
+export const COOP_WASHER_CELL = [4, 0] as const;
+export const COOP_TABLE_CELL = [4, 3] as const; // dry clothes fold here
+export const COOP_STAIRS_COL = 0; // the stairs up run along the left wall of the room, from the open front to row 1
+export const COOP_STAIRS_TOP_ROW = 1;
 // Dirty clothes lie in piles on the floor of the room (walk onto a pile and take one at a time)
-export const COOP_CHUTE_CELL = [0, 0] as const; // the laundry chute from upstairs drops onto this pile
-export const COOP_START_PILES = [[0, 0, 2], [1, 1, 3]] as const; // [col, row, items] at the start
-export const COOP_CHUTE_INTERVAL = 16; // s between drops from the chute (divided by tempo)
-export const COOP_CHUTE_ITEMS = [2, 3] as const; // items per drop (min, max)
-export const COOP_DIRTY_MAX = 9; // the chute waits while this many dirty clothes lie on the floor
+export const COOP_CHUTE_CELL = [1, 0] as const; // the laundry chute from upstairs drops onto this pile
+export const COOP_START_PILES = [[1, 0, 2], [2, 1, 3]] as const; // [col, row, items] at the start
+// The kids come home on the school bus, run up the stairs and send their dirty clothes down the chute
+export const COOP_KIDS_INTERVAL = 22; // s between the kids coming home (divided by tempo)
+export const COOP_KIDS_COUNT = [2, 3] as const; // kids getting off the bus (min, max)
+export const COOP_KIDS_ITEMS = [1, 2] as const; // dirty clothes per kid (min, max)
+export const COOP_KIDS_TIME = 8; // s from the bus arriving to the clothes falling out of the chute (not affected by tempo)
+export const COOP_DIRTY_MAX = 9; // the kids don't come home while this many dirty clothes lie on the floor
 export const COOP_WASHER_CAPACITY = 3;
 export const COOP_WASHER_START_DELAY = 3; // s after the last item went in, the washer starts (at once when full; not affected by tempo)
 export const COOP_WASH_TIME = 8; // s (divided by tempo)

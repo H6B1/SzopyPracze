@@ -6,7 +6,9 @@ import {
   COOP_CABINET_CELL,
   COOP_COLS,
   COOP_GARDEN_COL,
+  COOP_LAUNDRY_COL,
   COOP_READY_BASKET_CELL,
+  COOP_ROOM_DOOR_ROW,
   COOP_ROWS,
   COOP_TABLE_CELL,
   COOP_WASHER_CAPACITY,
@@ -18,7 +20,7 @@ import {
   type ObstacleOption,
 } from '../src/config';
 import { Rng } from '../src/core/rng';
-import { coopWallBetween, CoopModel, isCoopStation, SILL_CELLS } from '../src/game/CoopModel';
+import { coopWallBetween, CoopModel, isCoopStairs, isCoopStation, SILL_CELLS } from '../src/game/CoopModel';
 import { ObstacleScheduler } from '../src/game/ObstacleScheduler';
 import type { CellPos, Dir } from '../src/game/YardModel';
 
@@ -47,7 +49,7 @@ function paths(from: CellPos): Map<string, { dist: number; first: Dir | null }> 
     const here = out.get(key(c))!;
     for (const [dir, dc, dr] of STEPS) {
       const n = { col: c.col + dc, row: c.row + dr };
-      if (!inside(n) || isCoopStation(n.col, n.row) || coopWallBetween(c, n) || out.has(key(n))) continue;
+      if (!inside(n) || isCoopStation(n.col, n.row) || isCoopStairs(n.col) || coopWallBetween(c, n) || out.has(key(n))) continue;
       out.set(key(n), { dist: here.dist + 1, first: here.first ?? dir });
       queue.push(n);
     }
@@ -58,7 +60,7 @@ function paths(from: CellPos): Map<string, { dist: number; first: Dir | null }> 
 /** Cells to stand in to use a station (next to it, no wall between). */
 function standNext([col, row]: readonly [number, number]): CellPos[] {
   return STEPS.map(([, dc, dr]) => ({ col: col + dc, row: row + dr })).filter(
-    (n) => inside(n) && !isCoopStation(n.col, n.row) && !coopWallBetween(n, { col, row }),
+    (n) => inside(n) && !isCoopStation(n.col, n.row) && !isCoopStairs(n.col) && !coopWallBetween(n, { col, row }),
   );
 }
 
@@ -71,7 +73,7 @@ function goals(m: CoopModel, i: number, garden: boolean): CellPos[] | null {
   const mySill = sill.filter((s) => inGarden(s) === garden);
   if (c === 'detergent') return standNext(m.doses <= 0 ? COOP_WASHER_CELL : COOP_CABINET_CELL);
   if (c) {
-    if (c.state === 'dirty') return m.washerState === 'open' ? standNext(COOP_WASHER_CELL) : [{ col: 1, row: 2 }]; // put it down by the door and help
+    if (c.state === 'dirty') return m.washerState === 'open' ? standNext(COOP_WASHER_CELL) : [{ col: COOP_LAUNDRY_COL - 1, row: COOP_ROOM_DOOR_ROW }]; // put it down by the door and help
     if (c.state === 'dry') return inGarden(m.players[i].pos) && !m.sill ? mySill : standNext(COOP_TABLE_CELL);
     if (c.state === 'folded') return standNext(COOP_READY_BASKET_CELL);
     // wet: the house bot hands it through the window when it can

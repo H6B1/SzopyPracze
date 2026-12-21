@@ -2,14 +2,16 @@ import {
   CLOTHES,
   COOP_CABINET_CELL,
   COOP_CHUTE_CELL,
-  COOP_CHUTE_INTERVAL,
-  COOP_CHUTE_ITEMS,
   COOP_COLS,
   COOP_DETERGENT_DOSES,
   COOP_DIRTY_MAX,
   COOP_FOLD_TIME,
   COOP_GARDEN_COL,
   COOP_GARDEN_DOOR_ROW,
+  COOP_KIDS_COUNT,
+  COOP_KIDS_INTERVAL,
+  COOP_KIDS_ITEMS,
+  COOP_KIDS_TIME,
   COOP_LAUNDRY_COL,
   COOP_LINE_COLS,
   COOP_POINTS_MULTIPLIER,
@@ -18,6 +20,7 @@ import {
   COOP_ROWS,
   COOP_START,
   COOP_START_PILES,
+  COOP_STAIRS_COL,
   COOP_TABLE_CELL,
   COOP_WASH_TIME,
   COOP_WASHER_CAPACITY,
@@ -72,6 +75,11 @@ export function isCoopStation(col: number, row: number): boolean {
   return STATIONS.some(([c, r]) => c === col && r === row);
 }
 
+/** The stairs column of the room (with the corner behind the top step): nobody walks there. */
+export function isCoopStairs(col: number): boolean {
+  return col === COOP_STAIRS_COL;
+}
+
 /** Whether a wall stands between two neighbouring cells (walls run between the room, the laundry room and the garden). */
 export function coopWallBetween(a: CellPos, b: CellPos): boolean {
   if (a.row !== b.row) return false;
@@ -83,7 +91,7 @@ export function coopWallBetween(a: CellPos, b: CellPos): boolean {
 
 /**
  * Game state of the co-op mode: two raccoons share one house and garden and do all the work themselves.
- * Dirty clothes lie in piles in the room (more fall out of the laundry chute); they go into the washer
+ * Dirty clothes lie in piles in the room (more fall out of the laundry chute when the kids come home); they go into the washer
  * (3 at a time, needs detergent from the cabinet), then onto the line in the garden (or through the window sill),
  * then, dry, onto the table to fold, and folded into the ready basket for points.
  * Anything in the paws can be put down on the floor when the action has nothing else to do (so nobody gets stuck).
@@ -114,7 +122,11 @@ export class CoopModel {
 
   /** Counts the drops from the chute (the view shakes the chute when it changes). */
   chuteDrops = 0;
-  private chuteLeft: number;
+  /** The kids coming home: off the bus, up the stairs; at the end their clothes fall out of the chute. */
+  arrival: { kids: number; items: number; left: number; total: number } | null = null;
+  /** Counts the arrivals (each one is a new bus for the view). */
+  arrivals = 0;
+  private kidsLeft: number;
   private nextId = 1;
   private events: CoopEvent[] = [];
 
@@ -139,7 +151,7 @@ export class CoopModel {
     this.doses = this.randomDoses();
     this.washTotal = COOP_WASH_TIME / tempo;
     this.foldTotal = COOP_FOLD_TIME / tempo;
-    this.chuteLeft = COOP_CHUTE_INTERVAL / tempo;
+    this.kidsLeft = COOP_KIDS_INTERVAL / tempo;
   }
 
   /** Dirty clothes lying on the floor. */
@@ -154,7 +166,7 @@ export class CoopModel {
 
   update(dt: number): void {
     this.line.update(dt);
-    this.updateChute(dt);
+    this.updateKids(dt);
     this.updateWasher(dt);
     if (this.table?.state === 'dry') {
       this.foldLeft -= dt;
@@ -179,7 +191,7 @@ export class CoopModel {
       row: p.row + (dir === 'up' ? -1 : dir === 'down' ? 1 : 0),
     };
     if (to.col < 0 || to.col >= COOP_COLS || to.row < 0 || to.row >= COOP_ROWS) return false;
-    if (isCoopStation(to.col, to.row) || coopWallBetween(p, to)) return false;
+    if (isCoopStation(to.col, to.row) || isCoopStairs(to.col) || coopWallBetween(p, to)) return false;
     p.col = to.col;
     p.row = to.row;
     return true;
@@ -319,18 +331,29 @@ export class CoopModel {
     pile.items.push(item);
   }
 
-  private updateChute(dt: number): void {
-    this.chuteLeft -= dt;
-    if (this.chuteLeft > 0) return;
-    if (this.dirtyCount >= COOP_DIRTY_MAX) {
-      this.chuteLeft = 0; // waits for room
+  /** The kids come home now and then (not while the floor is full); their clothes fall out of the chute at the end. */
+  private updateKids(dt: number): void {
+    if (this.arrival) {
+      this.arrival.left -= dt;
+      if (this.arrival.left > 0) return;
+      for (let i = 0; i < this.arrival.items; i++) this.addDirty(COOP_CHUTE_CELL[0], COOP_CHUTE_CELL[1]);
+      this.chuteDrops++;
+      this.arrival = null;
       return;
     }
-    const [min, max] = COOP_CHUTE_ITEMS;
-    const count = min + Math.floor(this.rng.next() * (max - min + 1));
-    for (let i = 0; i < count; i++) this.addDirty(COOP_CHUTE_CELL[0], COOP_CHUTE_CELL[1]);
-    this.chuteDrops++;
-    this.chuteLeft += COOP_CHUTE_INTERVAL / this.tempo;
+    this.kidsLeft -= dt;
+    if (this.kidsLeft > 0) return;
+    if (this.dirtyCount >= COOP_DIRTY_MAX) {
+      this.kidsLeft = 0; // they come once there is room
+      return;
+    }
+    const between = (range: readonly [number, number]) => range[0] + Math.floor(this.rng.next() * (range[1] - range[0] + 1));
+    const kids = between(COOP_KIDS_COUNT);
+    let items = 0;
+    for (let k = 0; k < kids; k++) items += between(COOP_KIDS_ITEMS);
+    this.arrival = { kids, items, left: COOP_KIDS_TIME, total: COOP_KIDS_TIME };
+    this.arrivals++;
+    this.kidsLeft += COOP_KIDS_INTERVAL / this.tempo;
   }
 
   private updateWasher(dt: number): void {
