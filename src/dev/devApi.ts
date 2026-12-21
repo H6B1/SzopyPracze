@@ -81,7 +81,6 @@ export function installDevApi(game: Phaser.Game): void {
     },
     mode: (mode) => {
       session.mode = mode;
-      if (mode === 'coop') session.playerCount = 2;
       saveSession();
     },
     act: (player, move) => {

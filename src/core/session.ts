@@ -4,6 +4,8 @@ import {
   FPS_OPTIONS,
   GAME_MODES,
   LOCKED_MODES,
+  COOP_OPTIONS_OFF,
+  COOP_PLAYERS,
   DEFAULT_TEMPO,
   MATCH_DURATIONS_MIN,
   HELP_OPTIONS,
@@ -87,6 +89,16 @@ function load(): SessionSettings {
 
 /** Settings chosen on the start screen; shared with the game scene. */
 export const session: SessionSettings = load();
+
+/** How many raccoons play: co-op is always for two. */
+export function activePlayerCount(): number {
+  return session.mode === 'coop' ? COOP_PLAYERS : session.playerCount;
+}
+
+/** Whether an obstacle or help can happen in the session's mode. */
+export function optionAvailable(option: ObstacleOption): boolean {
+  return session.mode !== 'coop' || !COOP_OPTIONS_OFF.includes(option);
+}
 
 export function saveSession(): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(session));

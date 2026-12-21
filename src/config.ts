@@ -39,6 +39,10 @@ export const HELPER_SPEED = 2.5; // cells per second (multiplied by tempo)
 // ---- Co-op: 2 players share one house (cut away, seen from above) and its garden; no helper ----
 // One grid of COOP_COLS x COOP_ROWS cells: the room, the laundry room, then the garden (row 0 at the back).
 export const COOP_PLAYERS = 2;
+/** Options that don't exist in co-op (the friend: the two raccoons have each other). */
+export const COOP_OPTIONS_OFF: readonly ObstacleOption[] = ['friend'];
+/** Team points per minute of the match for 1, 2 and 3 stars at the end. */
+export const COOP_STARS_PER_MIN = [40, 70, 100] as const;
 export const COOP_COLS = 10;
 export const COOP_ROWS = 4;
 export const COOP_LAUNDRY_COL = 2; // first column of the laundry room (room: columns before it)

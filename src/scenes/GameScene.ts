@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { COOP_COLS, COOP_GARDEN_COL, COOP_ROWS, GAME_WIDTH, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, TOUCH_PAD_Y, type ObstacleType } from '../config';
+import { COOP_COLS, COOP_GARDEN_COL, COOP_ROWS, GAME_WIDTH, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, TOUCH_PAD_Y, type ObstacleOption, type ObstacleType } from '../config';
 import { randomSeed, Rng } from '../core/rng';
-import { session } from '../core/session';
+import { optionAvailable, session } from '../core/session';
 import { audio } from '../audio/AudioEngine';
 import { setMusicForMode } from '../audio/Music';
 import { Clouds } from '../effects/Clouds';
@@ -117,8 +117,8 @@ export class GameScene extends Phaser.Scene {
     if (session.mode === 'coop') this.createCoop(seed, obstacleSeed);
     else this.createVersus(styles, seed, obstacleSeed);
     this.wind = new Wind(this);
-    // the friend comes to the versus yards only (in co-op the two raccoons have each other)
-    const options = session.mode === 'coop' ? { ...session.obstacles, friend: false } : session.obstacles;
+    // some options don't exist in co-op (the friend)
+    const options = Object.fromEntries(Object.entries(session.obstacles).map(([o, on]) => [o, on && optionAvailable(o as ObstacleOption)])) as typeof session.obstacles;
     this.obstacles = new ObstacleScheduler(new Rng(obstacleSeed + 1), session.tempo, options);
     this.targetRng = new Rng(obstacleSeed + 2);
     this.traffic = new Traffic(new Rng(obstacleSeed + 3), CAR_PAINTS.length);
