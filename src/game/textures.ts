@@ -43,13 +43,13 @@ export const CAR_PAINTS = [PAL.mustard, PAL.teal, PAL.coral, 0x8f86b8, 0xf2efe6]
 export const WET_TINT = 0x8db4d6;
 
 const INK = PAL.outline;
-const CLOTHES_COLORS: Record<ClothesType, number> = {
+export const CLOTHES_COLORS: Record<ClothesType, number> = {
   socks: PAL.coral,
   shirt: PAL.teal,
   pants: PAL.mustard,
 };
 
-function bake(scene: Phaser.Scene, key: string, w: number, h: number, draw: (g: G) => void): void {
+export function bake(scene: Phaser.Scene, key: string, w: number, h: number, draw: (g: G) => void): void {
   if (scene.textures.exists(key)) return;
   const g = scene.make.graphics({}, false);
   draw(g);
@@ -57,7 +57,7 @@ function bake(scene: Phaser.Scene, key: string, w: number, h: number, draw: (g: 
   g.destroy();
 }
 
-function fillOutlined(g: G, pts: number[][], fill: number, lw = 3): void {
+export function fillOutlined(g: G, pts: number[][], fill: number, lw = 3): void {
   const v = pts.map(([x, y]) => new Phaser.Math.Vector2(x, y));
   g.fillStyle(fill, 1).fillPoints(v, true);
   g.lineStyle(lw, INK, 1).strokePoints(v, true);
@@ -88,11 +88,27 @@ export function drawClothesAt(g: G, type: ClothesType, x: number, y: number, sca
 
 // ---- stations ----
 
+/** Tag on the front of a basket: dirty laundry, washed laundry, or (co-op) ready laundry. */
+export type BasketKind = 'dirty' | 'clean' | 'ready';
+
+/** Five-pointed mustard star (= "hand in here for points"). */
+export function drawStar(g: G, cx: number, cy: number, r: number, inner: number): void {
+  const star: number[][] = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const k = i % 2 ? inner : r;
+    star.push([cx + Math.cos(a) * k, cy + Math.sin(a) * k]);
+  }
+  fillOutlined(g, star, PAL.mustard, 2);
+}
+
 /** Small tag on the front of a basket: mud blots for dirty laundry, water drops for washed (wet) laundry. */
-function drawBasketTag(g: G, cx: number, cy: number, kind: 'dirty' | 'clean'): void {
+function drawBasketTag(g: G, cx: number, cy: number, kind: BasketKind): void {
   g.fillStyle(0xfbf3dc, 1).fillRoundedRect(cx - 21, cy - 15, 42, 30, 7);
   g.lineStyle(3, INK, 1).strokeRoundedRect(cx - 21, cy - 15, 42, 30, 7);
-  if (kind === 'dirty') {
+  if (kind === 'ready') {
+    drawStar(g, cx, cy + 1, 12, 5);
+  } else if (kind === 'dirty') {
     g.fillStyle(0x7a5a3a, 1).fillCircle(cx - 8, cy - 2, 6).fillCircle(cx + 7, cy + 3, 7).fillCircle(cx + 9, cy - 7, 3).fillCircle(cx - 4, cy + 8, 3);
   } else {
     for (const dx of [-8, 8]) {
@@ -102,7 +118,7 @@ function drawBasketTag(g: G, cx: number, cy: number, kind: 'dirty' | 'clean'): v
   }
 }
 
-function drawBasket(g: G, wicker: number, kind: 'dirty' | 'clean'): void {
+export function drawBasket(g: G, wicker: number, kind: BasketKind): void {
   const w = 110;
   fillOutlined(g, [[6, 26], [w - 6, 26], [w - 16, 74], [16, 74]], wicker);
   g.lineStyle(2, shade(wicker, 0.6), 1);
@@ -120,14 +136,7 @@ function drawCrate(g: G): void {
   fillOutlined(g, [[6, 22], [24, 6], [112, 6], [94, 22]], shade(wood, 1.25)); // top
   fillOutlined(g, [[94, 22], [112, 6], [112, 58], [94, 74]], shade(wood, 0.7)); // side
   g.lineStyle(3, PAL.woodDark, 1).lineBetween(8, 40, 92, 40).lineBetween(8, 57, 92, 57);
-  // star = "hand in here for points"
-  const star: number[][] = [];
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    const r = i % 2 ? 7 : 15;
-    star.push([50 + Math.cos(a) * r, 48 + Math.sin(a) * r]);
-  }
-  fillOutlined(g, star, PAL.mustard, 2);
+  drawStar(g, 50, 48, 15, 7); // "hand in here for points"
 }
 
 // ---- touch pad (white base; the ring is tinted with the player's color) ----
