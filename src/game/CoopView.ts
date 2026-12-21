@@ -3,14 +3,19 @@ import {
   COOP_CABINET_CELL,
   COOP_CHUTE_CELL,
   COOP_GARDEN_COL,
+  COOP_KIDS_COUNT,
   COOP_READY_BASKET_CELL,
   COOP_TABLE_CELL,
   COOP_WASHER_CAPACITY,
   COOP_WASHER_CELL,
   COOP_WINDOW_ROW,
   MOVE_TIME,
+  GAME_WIDTH,
   RACCOON_COLORS,
 } from '../config';
+import { LANE_Y } from '../scene/drawStreet';
+import { FENCE_Y } from '../scene/layout';
+import { KID_SPECS } from './raccoons';
 import { audio } from '../audio/AudioEngine';
 import { coopLineGroundY, coopWallDepth, floorDepth, type CoopAnchors } from '../scene/drawCoop';
 import { PAL } from '../scene/palette';
@@ -18,7 +23,7 @@ import { UI, UI_FONT } from '../ui/theme';
 import type { ClothesItem } from './ClothesLine';
 import { CABINET_SIZE, COOP_TEX, TABLE_SIZE, WASHER_SIZE } from './coopTextures';
 import { SILL_CELLS, type Carry, type CoopEvent, type CoopModel } from './CoopModel';
-import { TEX, WET_TINT } from './textures';
+import { BUS_DOOR_DX, BUS_W, TEX, WET_TINT } from './textures';
 import type { CellPos } from './YardModel';
 
 type Cell = readonly [number, number];
@@ -36,6 +41,16 @@ const PILE_OFFSETS = [
 ];
 const STEAM_EVERY = 0.12;
 const RING_R = 30; // washing progress ring above the washer
+const BUS_DEPTH = 1302; // like the school bus of the ball obstacle: in the near lane, below the touch pads
+const KID_Y = FENCE_Y + 22; // feet on the sidewalk
+const KID_GAP = 0.06; // part of the arrival between two kids
+// parts of the arrival (0..1, see CoopModel.arrival): the bus pulls up, each kid hops out, walks to the stairs, climbs, vanishes upstairs
+const BUS_IN = 0.15;
+const BUS_OUT = 0.78;
+const KID_HOP = [0.17, 0.27] as const;
+const KID_WALK = [0.27, 0.36] as const;
+const KID_CLIMB = [0.36, 0.62] as const;
+const KID_FADE = 0.05;
 const BADGE_DEPTH = 880; // count badges stay readable over the walls (below the progress bars)
 
 
@@ -81,6 +96,10 @@ export class CoopView {
   private readonly tableItem: Phaser.GameObjects.Image;
   private readonly tableTop: { x: number; y: number };
   private readonly sillItem: Phaser.GameObjects.Image;
+  private readonly bus: Phaser.GameObjects.Image;
+  private readonly kids: Phaser.GameObjects.Image[];
+  private arrivalsSeen = 0;
+  private kidsOut = false;
   private chuteDrops = 0;
   private washerWas = 'open';
   private time = 0;
@@ -123,6 +142,10 @@ export class CoopView {
     this.slotItems = anchors.lineSlots.map((s) =>
       scene.add.image(s.pegX, s.pegY + 6, TEX.clothes('shirt')).setOrigin(0.5, 0).setVisible(false).setDepth(coopLineGroundY(anchors.grid) + 0.5),
     );
+
+    // the kids coming home on the school bus (shown while the model has an arrival)
+    this.bus = scene.add.image(0, LANE_Y.near, TEX.bus).setOrigin(0.5, 0.81).setDepth(BUS_DEPTH).setVisible(false);
+    this.kids = Array.from({ length: COOP_KIDS_COUNT[1] }, (_, i) => scene.add.image(0, 0, TEX.kid(i % KID_SPECS.length)).setOrigin(0.5, 1).setVisible(false));
 
     // the two raccoons
     this.players = model.players.map((p, i) => {
@@ -184,6 +207,7 @@ export class CoopView {
     this.syncWasher();
     setCarry(this.tableItem, m.table);
     setCarry(this.sillItem, m.sill);
+    this.syncKids();
     this.syncChute();
     this.drawOverlay();
     this.updateSteam(dt);
@@ -255,6 +279,63 @@ export class CoopView {
     const need = m.doses <= 0;
     this.needBottle.setVisible(need && (m.needsDetergent || Math.sin(this.time * 3) > 0));
     this.needBottle.setY(this.washerTop.y - 44 + Math.sin(this.time * 6) * 5);
+  }
+
+  /** The bus pulls up in front of the house, the kids hop out, run up the stairs and vanish upstairs; then the bus leaves. */
+  private syncKids(): void {
+    const a = this.model.arrival;
+    this.bus.setVisible(!!a);
+    if (!a) {
+      this.kids.forEach((k) => k.setVisible(false));
+      return;
+    }
+    if (this.model.arrivals !== this.arrivalsSeen) {
+      this.arrivalsSeen = this.model.arrivals;
+      this.kidsOut = false;
+      audio.play('busHorn');
+    }
+    const t = 1 - a.left / a.total;
+    const part = (from: number, to: number) => Phaser.Math.Clamp((t - from) / (to - from), 0, 1);
+    const lerp = (p: { x: number; y: number }, q: { x: number; y: number }, k: number) => ({ x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k });
+    const bottom = this.anchors.stairs(0);
+    const stopX = bottom.x + 60 - BUS_DOOR_DX;
+    const busX =
+      t < BUS_IN
+        ? -BUS_W + (stopX + BUS_W) * Phaser.Math.Easing.Cubic.Out(part(0, BUS_IN))
+        : stopX + (GAME_WIDTH + BUS_W - stopX) * Phaser.Math.Easing.Cubic.In(part(BUS_OUT, 1));
+    this.bus.setX(busX);
+    if (!this.kidsOut && t >= KID_HOP[0]) {
+      this.kidsOut = true;
+      audio.play('kids');
+    }
+    const door = { x: stopX + BUS_DOOR_DX, y: LANE_Y.near - 40 };
+    this.kids.forEach((kid, i) => {
+      const d = i * KID_GAP;
+      const visible = i < a.kids && t >= KID_HOP[0] + d && t < KID_CLIMB[1] + d + KID_FADE;
+      kid.setVisible(visible);
+      if (!visible) return;
+      const curb = { x: bottom.x + 60 + i * 24, y: KID_Y };
+      let at: { x: number; y: number };
+      let ground: number;
+      if (t < KID_WALK[0] + d) {
+        const k = part(KID_HOP[0] + d, KID_HOP[1] + d);
+        at = lerp(door, curb, k);
+        at.y -= Math.abs(Math.sin(Math.PI * 3 * k)) * 20;
+        ground = k < 0.5 ? BUS_DEPTH - 1 : KID_Y;
+      } else if (t < KID_CLIMB[0] + d) {
+        const k = part(KID_WALK[0] + d, KID_WALK[1] + d);
+        at = lerp(curb, bottom, k);
+        at.y -= Math.abs(Math.sin(Math.PI * 4 * k)) * 8;
+        ground = at.y;
+      } else {
+        const u = part(KID_CLIMB[0] + d, KID_CLIMB[1] + d);
+        const step = this.anchors.stairs(u);
+        at = { x: step.x, y: step.y - Math.abs(Math.sin(Math.PI * 10 * u)) * 6 }; // a little hop on each step
+        ground = step.groundY;
+      }
+      kid.setPosition(at.x, at.y).setDepth(ground > 1000 ? ground : floorDepth(at.x, ground, 0.2));
+      kid.setAlpha(1 - part(KID_CLIMB[1] + d, KID_CLIMB[1] + d + KID_FADE));
+    });
   }
 
   /** A puff at the chute mouth whenever clothes fall out of it. */

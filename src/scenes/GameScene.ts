@@ -203,7 +203,7 @@ export class GameScene extends Phaser.Scene {
 
     const dt = (Math.min(delta, 100) / 1000) * this.timeScale;
     for (const e of this.obstacles.update(dt)) this.handleObstacle(e);
-    this.traffic.paused = this.obstacleFx.roadBlocked;
+    this.traffic.paused = this.obstacleFx.roadBlocked || !!this.coop?.model.arrival; // a school bus stands in the street
     for (const car of this.traffic.update(dt)) this.obstacleFx.addCar(car);
     this.obstacleFx.update(dt);
     if (this.coop) this.updateCoop(dt, this.coop);
