@@ -20,7 +20,7 @@ import {
   type ObstacleOption,
 } from '../src/config';
 import { Rng } from '../src/core/rng';
-import { coopWallBetween, CoopModel, isCoopStairs, isCoopStation, SILL_CELLS } from '../src/game/CoopModel';
+import { coopWallBetween, CoopModel, isCoopStairs, isCoopStation } from '../src/game/CoopModel';
 import { ObstacleScheduler } from '../src/game/ObstacleScheduler';
 import type { CellPos, Dir } from '../src/game/YardModel';
 
@@ -69,15 +69,11 @@ const inGarden = (c: CellPos) => c.col >= COOP_GARDEN_COL;
 /** Where a bot wants to stand next (a set of cells: any of them will do), or null to wait. */
 function goals(m: CoopModel, i: number, garden: boolean): CellPos[] | null {
   const c = m.players[i].carrying;
-  const sill = SILL_CELLS.map(([col, row]) => ({ col, row }));
-  const mySill = sill.filter((s) => inGarden(s) === garden);
   if (c === 'detergent') return standNext(m.doses <= 0 ? COOP_WASHER_CELL : COOP_CABINET_CELL);
   if (c) {
     if (c.state === 'dirty') return m.washerState === 'open' ? standNext(COOP_WASHER_CELL) : [{ col: COOP_LAUNDRY_COL - 1, row: COOP_ROOM_DOOR_ROW }]; // put it down by the door and help
-    if (c.state === 'dry') return inGarden(m.players[i].pos) && !m.sill ? mySill : standNext(COOP_TABLE_CELL);
+    if (c.state === 'dry') return standNext(COOP_TABLE_CELL);
     if (c.state === 'folded') return standNext(COOP_READY_BASKET_CELL);
-    // wet: the house bot hands it through the window when it can
-    if (!garden && !m.sill) return mySill;
     const free = m.line.slots.filter((s) => !s.item || s.item.state !== 'wet');
     return free.length ? free : null;
   }
@@ -92,11 +88,6 @@ function goals(m: CoopModel, i: number, garden: boolean): CellPos[] | null {
   houseTasks.push(...m.piles.filter((p) => p.items.some((it) => it.state !== 'dirty')).map((p) => ({ col: p.col, row: p.row })));
   gardenTasks.push(...m.line.slots.filter((s) => s.item && s.item.state !== 'wet'));
   gardenTasks.push(...m.line.ground.map((g) => ({ col: g.col, row: g.row })));
-  if (m.sill) {
-    // take from the sill on the side where it's useful: wet clothes to the garden, the rest into the house
-    const wantGarden = m.sill.state === 'wet';
-    (wantGarden ? gardenTasks : houseTasks).push(...sill.filter((s) => inGarden(s) === wantGarden));
-  }
   tasks.push(...(garden ? gardenTasks : houseTasks));
   if (tasks.length === 0) tasks.push(...(garden ? houseTasks : gardenTasks));
   return tasks.length ? tasks : null;

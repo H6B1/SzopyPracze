@@ -49,7 +49,6 @@ export const COOP_LAUNDRY_COL = 3; // first column of the laundry room (room: co
 export const COOP_GARDEN_COL = 6; // first column of the garden (house: columns before it)
 export const COOP_ROOM_DOOR_ROW = 2; // door between the room and the laundry room
 export const COOP_GARDEN_DOOR_ROW = 3; // door between the laundry room and the garden
-export const COOP_WINDOW_ROW = 1; // window sill between the laundry room and the garden: put clothes down on one side, take them on the other
 export const COOP_WIRE_ROW = 1;
 export const COOP_LINE_COLS = [7, 8, 9, 10]; // clothespin places on the line
 export const COOP_START = [[4, 2], [7, 3]] as const; // where the two raccoons start

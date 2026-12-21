@@ -15,7 +15,6 @@ import {
   COOP_STAIRS_COL,
   COOP_STAIRS_TOP_ROW,
   COOP_WASHER_CELL,
-  COOP_WINDOW_ROW,
   COOP_WIRE_ROW,
   GAME_WIDTH,
 } from '../config';
@@ -39,8 +38,6 @@ export interface CoopAnchors {
   lineSlots: { col: number; row: number; pegX: number; pegY: number }[];
   /** Mouth of the laundry chute on the back wall of the room (clothes fall out of it). */
   chute: Point;
-  /** The window sill between the laundry room and the garden (clothes lie on it). */
-  sill: Point;
   /** The garden seen as one versus yard (garden-relative columns), for the obstacle effects. */
   fx: YardAnchors;
   /** Where the kids step into the house from the sidewalk, in front of the stairs. */
@@ -54,9 +51,7 @@ export interface CoopAnchors {
 const BACK_WALL_H = 190; // outer walls of the house (back and left), full height
 const HALF_WALL_H = 40; // the inner walls are half walls, so the raccoons behind them stay visible
 const POST_H = 58; // posts at the doorways
-const SILL_H = 26; // the window sill (lower than the half walls)
 const WALL_T = 12; // wall thickness
-const WINDOW_FRAME_H = 118; // height of the window frame above the floor
 const SECTION = 0x6b4a33; // the cut edge of walls and floor (doll's house front)
 const OUTER_WALL = 0xf4e4b8;
 const SLAB_H = 18; // the upper floor's slab over the cut walls
@@ -129,20 +124,11 @@ function post(g: G, p: Point, h: number): void {
   poly(g, toPts([{ x: p.x - WALL_T - 3, y: p.y - h }, { x: p.x + 7, y: p.y - h }, { x: p.x + 5, y: p.y - h - 8 }, { x: p.x - WALL_T - 1, y: p.y - h - 8 }]), shade(PAL.wood, 1.2), PAL.outline, 2);
 }
 
-/** The window between the laundry room and the garden: a low wall with a wide sill, two posts and a lintel. */
-function windowPiece(g: G, a: Point, b: Point, color: number): void {
-  halfWall(g, a, b, SILL_H, color);
-  poly(g, toPts([up(a, SILL_H + 8), up(b, SILL_H + 8), { x: b.x + 20, y: b.y - SILL_H - 8 }, { x: a.x + 20, y: a.y - SILL_H - 8 }]), shade(PAL.wood, 1.15), PAL.outline, 2);
-  for (const p of [a, b]) post(g, p, WINDOW_FRAME_H);
-  poly(g, toPts([{ x: a.x - WALL_T, y: a.y - WINDOW_FRAME_H }, { x: b.x - WALL_T, y: b.y - WINDOW_FRAME_H }, up(b, WINDOW_FRAME_H), up(a, WINDOW_FRAME_H)]), PAL.wood, PAL.outline, 2);
-  poly(g, toPts([{ x: a.x - WALL_T, y: a.y - WINDOW_FRAME_H - 10 }, { x: b.x - WALL_T, y: b.y - WINDOW_FRAME_H - 10 }, { x: b.x + 6, y: b.y - WINDOW_FRAME_H - 10 }, { x: a.x + 6, y: a.y - WINDOW_FRAME_H - 10 }, { x: a.x + 6, y: a.y - WINDOW_FRAME_H }, { x: b.x + 6, y: b.y - WINDOW_FRAME_H }]), PAL.woodDark, PAL.outline, 2);
-}
-
 /** The inner walls (room | laundry room | garden) split into one piece per row, each sorted on its own. */
 function wallPieces(grid: GardenGrid): WallPiece[] {
   const walls = [
-    { c: COOP_LAUNDRY_COL, door: COOP_ROOM_DOOR_ROW, window: -1, color: WALLPAPER },
-    { c: COOP_GARDEN_COL, door: COOP_GARDEN_DOOR_ROW, window: COOP_WINDOW_ROW, color: OUTER_WALL },
+    { c: COOP_LAUNDRY_COL, door: COOP_ROOM_DOOR_ROW, color: WALLPAPER },
+    { c: COOP_GARDEN_COL, door: COOP_GARDEN_DOOR_ROW, color: OUTER_WALL },
   ];
   const pieces: WallPiece[] = [];
   for (const w of walls) {
@@ -153,15 +139,13 @@ function wallPieces(grid: GardenGrid): WallPiece[] {
         if (r === w.door) {
           post(g, a, POST_H);
           post(g, b, POST_H);
-        } else if (r === w.window) {
-          windowPiece(g, a, b, w.color);
         } else {
           halfWall(g, a, b, HALF_WALL_H, w.color, r === COOP_ROWS - 1);
         }
       };
       const x0 = Math.min(a.x, b.x) - WALL_T - 8;
       const x1 = Math.max(a.x, b.x) + 30;
-      const y0 = Math.min(a.y, b.y) - WINDOW_FRAME_H - 16;
+      const y0 = Math.min(a.y, b.y) - POST_H - 20;
       const y1 = Math.max(a.y, b.y) + 4;
       pieces.push({ key: `coop-wall-${w.c}-${r}`, depth: coopWallDepth(grid, w.c, r), bounds: { x: Math.floor(x0), y: Math.floor(y0), w: Math.ceil(x1 - x0), h: Math.ceil(y1 - y0) }, draw });
     }
@@ -403,8 +387,7 @@ function houseShadows(g: G, grid: GardenGrid): void {
   for (const [c, door] of [[COOP_LAUNDRY_COL, COOP_ROOM_DOOR_ROW], [COOP_GARDEN_COL, COOP_GARDEN_DOOR_ROW]]) {
     for (let r = 0; r < COOP_ROWS; r++) {
       if (r === door) continue;
-      const w = r === COOP_WINDOW_ROW && c === COOP_GARDEN_COL ? 0.12 : 0.2;
-      softPoly(g, (k) => [at(c, r), at(c + w * k, r + 0.08 * k), at(c + w * k, r + 1), at(c, r + 1)], ink, 0.18);
+      softPoly(g, (k) => [at(c, r), at(c + 0.2 * k, r + 0.08 * k), at(c + 0.2 * k, r + 1), at(c, r + 1)], ink, 0.18);
     }
   }
   // under the stations: a soft blot falling to the front right of their footprint
@@ -518,9 +501,7 @@ export function drawCoopScene(layers: { ground: G; line: G; front: G }): CoopAnc
   houseDecor(g, grid);
   stairs(g, grid);
   frontEdge(g, grid);
-  const sillBack = grid.corner(COOP_GARDEN_COL, COOP_WINDOW_ROW);
-  const sillFront = grid.corner(COOP_GARDEN_COL, COOP_WINDOW_ROW + 1);
-  const sill = { x: (sillBack.x + sillFront.x) / 2 + 6, y: (sillBack.y + sillFront.y) / 2 - SILL_H - 8 };
+  const gardenDoor = grid.corner(COOP_GARDEN_COL, COOP_GARDEN_DOOR_ROW + 0.5);
 
   // drying line in the garden
   const lineG = layers.line;
@@ -557,10 +538,10 @@ export function drawCoopScene(layers: { ground: G; line: G; front: G }): CoopAnc
 
   const fx: YardAnchors = {
     grid: garden,
-    door: { x: sill.x, y: sill.y, w: 0, h: 0 },
-    window: sill,
+    door: { x: gardenDoor.x, y: gardenDoor.y - 60, w: 0, h: 0 },
+    window: { x: gardenDoor.x, y: gardenDoor.y - 60 },
     houseX: garden.corner(garden.cols / 2, COOP_ROWS).x,
     lineSlots: lineSlots.map((s) => ({ ...s, col: s.col - COOP_GARDEN_COL })),
   };
-  return { grid, gardenGrid: garden, lineSlots, chute, sill, fx, stairsDoor: grid.corner(STAIRS_PATH_C, COOP_ROWS), stairs: (u) => stairsAt(grid, u), walls: wallPieces(grid) };
+  return { grid, gardenGrid: garden, lineSlots, chute, fx, stairsDoor: grid.corner(STAIRS_PATH_C, COOP_ROWS), stairs: (u) => stairsAt(grid, u), walls: wallPieces(grid) };
 }

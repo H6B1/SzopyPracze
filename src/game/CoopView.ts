@@ -2,13 +2,11 @@ import Phaser from 'phaser';
 import {
   COOP_CABINET_CELL,
   COOP_CHUTE_CELL,
-  COOP_GARDEN_COL,
   COOP_KIDS_COUNT,
   COOP_READY_BASKET_CELL,
   COOP_TABLE_CELL,
   COOP_WASHER_CAPACITY,
   COOP_WASHER_CELL,
-  COOP_WINDOW_ROW,
   MOVE_TIME,
   GAME_WIDTH,
   RACCOON_COLORS,
@@ -17,12 +15,12 @@ import { LANE_Y } from '../scene/drawStreet';
 import { FENCE_Y } from '../scene/layout';
 import { KID_SPECS } from './raccoons';
 import { audio } from '../audio/AudioEngine';
-import { coopLineGroundY, coopWallDepth, floorDepth, type CoopAnchors } from '../scene/drawCoop';
+import { coopLineGroundY, floorDepth, type CoopAnchors } from '../scene/drawCoop';
 import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
 import type { ClothesItem } from './ClothesLine';
 import { CABINET_SIZE, COOP_TEX, TABLE_SIZE, WASHER_SIZE } from './coopTextures';
-import { SILL_CELLS, type Carry, type CoopEvent, type CoopModel } from './CoopModel';
+import { type Carry, type CoopEvent, type CoopModel } from './CoopModel';
 import { BUS_DOOR_DX, BUS_W, TEX, WET_TINT } from './textures';
 import type { CellPos } from './YardModel';
 
@@ -95,7 +93,6 @@ export class CoopView {
   private readonly needBottle: Phaser.GameObjects.Image;
   private readonly tableItem: Phaser.GameObjects.Image;
   private readonly tableTop: { x: number; y: number };
-  private readonly sillItem: Phaser.GameObjects.Image;
   private readonly bus: Phaser.GameObjects.Image;
   private readonly kids: Phaser.GameObjects.Image[];
   private arrivalsSeen = 0;
@@ -133,10 +130,9 @@ export class CoopView {
       .setDepth(floorDepth(washer.x, washer.y, 0.2));
     this.needBottle = scene.add.image(this.washerTop.x, this.washerTop.y - 40, COOP_TEX.detergent).setVisible(false).setDepth(902);
 
-    // table and window sill
+    // table
     this.tableTop = { x: table.x + TABLE_SIZE.top.x - TABLE_SIZE.foot.x, y: table.y + TABLE_SIZE.top.y - TABLE_SIZE.foot.y };
     this.tableItem = scene.add.image(this.tableTop.x, this.tableTop.y + 6, TEX.clothes('shirt')).setOrigin(0.5, 0.8).setVisible(false).setDepth(floorDepth(table.x, table.y, 0.1));
-    this.sillItem = scene.add.image(anchors.sill.x, anchors.sill.y + 4, TEX.clothes('shirt')).setOrigin(0.5, 0.8).setScale(0.8).setVisible(false).setDepth(coopWallDepth(anchors.grid, COOP_GARDEN_COL, COOP_WINDOW_ROW) + 0.0001); // on the window piece
 
     // clothes on the line
     this.slotItems = anchors.lineSlots.map((s) =>
@@ -206,7 +202,6 @@ export class CoopView {
     this.syncGround();
     this.syncWasher();
     setCarry(this.tableItem, m.table);
-    setCarry(this.sillItem, m.sill);
     this.syncKids();
     this.syncChute();
     this.drawOverlay();
@@ -407,8 +402,6 @@ export class CoopView {
     const m = this.model;
     const p = m.players[player];
     const cellOf = ([col, row]: Cell): CellPos => ({ col, row });
-    const inHouse = p.pos.col < COOP_GARDEN_COL;
-    const sillSide = cellOf(SILL_CELLS[inHouse ? 0 : 1]);
     const c = p.carrying;
     if (c === 'detergent') return [cellOf(m.doses <= 0 ? COOP_WASHER_CELL : COOP_CABINET_CELL)];
     if (c) {
@@ -416,19 +409,16 @@ export class CoopView {
       if (c.state === 'wet') {
         const free = m.line.slots.filter((s) => !s.item);
         out.push(...(free.length > 0 ? free : m.line.slots.filter((s) => s.item?.state !== 'wet')));
-        if (inHouse && !m.sill) out.push(sillSide);
       }
       if (c.state === 'dirty' && m.washerState === 'open' && m.washer.length < COOP_WASHER_CAPACITY) out.push(cellOf(COOP_WASHER_CELL));
       if (c.state === 'dry') {
         if (!m.table || m.table.state === 'folded') out.push(cellOf(COOP_TABLE_CELL));
-        if (!inHouse && !m.sill) out.push(sillSide);
       }
       if (c.state === 'folded') out.push(cellOf(COOP_READY_BASKET_CELL));
       return out;
     }
     const out: CellPos[] = m.line.slots.filter((s) => s.item && s.item.state !== 'wet');
     out.push(...m.line.ground);
-    if (m.sill) out.push(sillSide);
     if (m.washerState === 'done') out.push(cellOf(COOP_WASHER_CELL));
     if (m.table?.state === 'folded') out.push(cellOf(COOP_TABLE_CELL));
     if (m.doses <= 0) out.push(cellOf(COOP_CABINET_CELL));

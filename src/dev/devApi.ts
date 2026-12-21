@@ -122,7 +122,6 @@ export function installDevApi(game: Phaser.Game): void {
           piles: coop.piles.map((p) => ({ col: p.col, row: p.row, items: p.items.map(item) })),
           washer: { state: coop.washerState, items: coop.washer.map(item), doses: coop.doses },
           table: item(coop.table),
-          sill: item(coop.sill),
           slots: coop.line.slots.map((s) => item(s.item)),
           ground: coop.line.ground.length,
         };

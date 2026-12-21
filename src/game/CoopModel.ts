@@ -27,7 +27,6 @@ import {
   COOP_WASHER_CAPACITY,
   COOP_WASHER_CELL,
   COOP_WASHER_START_DELAY,
-  COOP_WINDOW_ROW,
   COOP_WIRE_ROW,
   type ClothesType,
 } from '../config';
@@ -57,7 +56,7 @@ export interface Pile {
 /** Something to show and play: which player, what happened, where, and the points. */
 export interface CoopEvent {
   player: number;
-  kind: 'take' | 'pickUp' | 'putDown' | 'hang' | 'unhang' | 'load' | 'unload' | 'detergent' | 'pour' | 'fold' | 'unfold' | 'sill' | 'deliver';
+  kind: 'take' | 'pickUp' | 'putDown' | 'hang' | 'unhang' | 'load' | 'unload' | 'detergent' | 'pour' | 'fold' | 'unfold' | 'deliver';
   item: ClothesItem | null;
   points: number;
   col: number;
@@ -66,11 +65,6 @@ export interface CoopEvent {
 
 const CLOTHES_TYPES = Object.keys(CLOTHES) as ClothesType[];
 const STATIONS: Cell[] = [COOP_READY_BASKET_CELL, COOP_CABINET_CELL, COOP_WASHER_CELL, COOP_TABLE_CELL];
-/** The two cells on both sides of the window sill. */
-export const SILL_CELLS: Cell[] = [
-  [COOP_GARDEN_COL - 1, COOP_WINDOW_ROW],
-  [COOP_GARDEN_COL, COOP_WINDOW_ROW],
-];
 
 export function isCoopStation(col: number, row: number): boolean {
   return STATIONS.some(([c, r]) => c === col && r === row);
@@ -93,7 +87,7 @@ export function coopWallBetween(a: CellPos, b: CellPos): boolean {
 /**
  * Game state of the co-op mode: two raccoons share one house and garden and do all the work themselves.
  * Dirty clothes lie in piles in the room (more fall out of the laundry chute when the kids come home); they go into the washer
- * (3 at a time, needs detergent from the cabinet), then onto the line in the garden (or through the window sill),
+ * (3 at a time, needs detergent from the cabinet), then onto the line in the garden,
  * then, dry, onto the table to fold, and folded into the ready basket for points.
  * Anything in the paws can be put down on the floor when the action has nothing else to do (so nobody gets stuck).
  * Pure logic driven by `update(dt)`.
@@ -115,11 +109,10 @@ export class CoopModel {
   /** s until a partly loaded washer starts by itself. */
   startLeft = 0;
 
-  // table and window sill
+  // table
   table: ClothesItem | null = null;
   foldLeft = 0;
   readonly foldTotal: number;
-  sill: ClothesItem | null = null;
 
   /** Counts the drops from the chute (the view shakes the chute when it changes). */
   chuteDrops = 0;
@@ -204,11 +197,6 @@ export class CoopModel {
     return Math.abs(col - p.col) + Math.abs(row - p.row) === 1 && !coopWallBetween(p, { col, row });
   }
 
-  atSill(player: number): boolean {
-    const p = this.players[player].pos;
-    return SILL_CELLS.some(([c, r]) => c === p.col && r === p.row);
-  }
-
   /** The single context action of a player. */
   action(player: number): CoopEvent | null {
     const pl = this.players[player];
@@ -242,11 +230,6 @@ export class CoopModel {
         const item = slot.item;
         slot.item = null;
         return take(item, 'unhang');
-      }
-      if (this.atSill(player) && this.sill) {
-        const item = this.sill;
-        this.sill = null;
-        return take(item, 'sill');
       }
       if (this.isNext(player, COOP_WASHER_CELL) && this.washerState === 'done') {
         const item = this.washer.shift()!;
@@ -301,14 +284,9 @@ export class CoopModel {
       put();
       return event('deliver', c, CLOTHES[c.type].points * COOP_POINTS_MULTIPLIER);
     }
-    if (this.atSill(player) && !this.sill) {
-      put();
-      this.sill = c;
-      return event('sill', c);
-    }
     // nothing else to do here: put it down on the floor (it can be picked up again);
-    // not next to a station or at the sill, where the action already has a job
-    if (this.atSill(player) || STATIONS.some((cell) => this.isNext(player, cell))) return null;
+    // not next to a station, where the action already has a job
+    if (STATIONS.some((cell) => this.isNext(player, cell))) return null;
     put();
     this.addToPile(col, row, c);
     return event('putDown', c);
