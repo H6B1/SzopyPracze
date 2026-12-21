@@ -3,6 +3,8 @@ import { type ClothesType } from '../config';
 import { PAL, shade } from '../scene/palette';
 import { bake, CLOTHES_COLORS, drawBasket, fillOutlined } from './textures';
 
+export const STAR_SIZE = 120;
+
 type G = Phaser.GameObjects.Graphics;
 
 const INK = PAL.outline;
@@ -20,6 +22,7 @@ export const COOP_TEX = {
   readyBasket: 'coop-ready-basket',
   detergent: 'coop-detergent',
   folded: (type: ClothesType) => `coop-folded-${type}`,
+  star: (on: boolean) => `coop-star-${on ? 'on' : 'off'}`,
 } as const;
 
 export const WASHER_SIZE = { w: 130, h: 150, foot: { x: 52, y: 144 }, porthole: { x: 52, y: 98, r: 30 } };
@@ -108,7 +111,21 @@ function drawFolded(g: G, type: ClothesType): void {
   }
 }
 
+/** Big result star: mustard when earned, pale when not. */
+function drawResultStar(g: G, on: boolean): void {
+  const c = STAR_SIZE / 2;
+  const pts: number[][] = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 ? c * 0.42 : c - 6;
+    pts.push([c + Math.cos(a) * r, c + 4 + Math.sin(a) * r]);
+  }
+  fillOutlined(g, pts, on ? PAL.mustard : 0xe9e2cf, 5);
+  if (on) g.fillStyle(0xffffff, 0.5).fillEllipse(c - 14, c - 8, 14, 22);
+}
+
 export function createCoopTextures(scene: Phaser.Scene): void {
+  for (const on of [true, false]) bake(scene, COOP_TEX.star(on), STAR_SIZE, STAR_SIZE, (g) => drawResultStar(g, on));
   bake(scene, COOP_TEX.washer, WASHER_SIZE.w, WASHER_SIZE.h, drawWasher);
   bake(scene, COOP_TEX.cabinet, CABINET_SIZE.w, CABINET_SIZE.h, drawCabinet);
   bake(scene, COOP_TEX.table, TABLE_SIZE.w, TABLE_SIZE.h, drawTable);
