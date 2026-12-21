@@ -1,7 +1,9 @@
 import type Phaser from 'phaser';
-import { type ClothesType, type ObstacleType } from '../config';
+import { type ClothesType, type GameMode, type ObstacleType } from '../config';
+import { session, saveSession } from '../core/session';
 import { FRIEND_ANIMALS, type FriendAnimal } from '../game/animals';
 import type { ClothesState } from '../game/YardModel';
+import type { Dir } from '../game/YardModel';
 import type { GameScene } from '../scenes/GameScene';
 
 /**
@@ -17,6 +19,10 @@ export interface DevApi {
   scene(): string;
   /** Opens a scene right away, e.g. start('Game') skips the menus (uses the saved session). */
   start(key: string): void;
+  /** Sets the game mode of the session ('versus' | 'coop'); start('Game') then opens a match of it. */
+  mode(mode: GameMode): void;
+  /** Co-op only: a raccoon (0 or 1) does its action, or steps ('up' | 'down' | 'left' | 'right'). */
+  act(player: number, move?: Dir): void;
   /** Game speed multiplier for the match (1 = normal; e.g. 4 for slow test browsers). */
   speed(k: number): void;
   /** Starts an event now, whether switched on or not (`animal`: the same friend for everybody): 'rain' | 'sun' | 'friend' | 'bird' | 'ball' | 'windLight' | 'windStrong'. */
@@ -58,6 +64,8 @@ export function installDevApi(game: Phaser.Game): void {
       [
         'szopy.scene()                          current scene',
         'szopy.start("Game")                    open a scene (Game: a match with the saved session)',
+        'szopy.mode("coop")                     game mode for the next start("Game")',
+        'szopy.act(0) / szopy.act(1, "right")   co-op: action or a step of a raccoon',
         'szopy.speed(4)                         match speed multiplier',
         'szopy.event("sun" | "friend" | "rain" | "bird" | "ball" | "windLight" | "windStrong", { duration, jobs, animal })',
         `                                       animals: ${FRIEND_ANIMALS.join(', ')}`,
@@ -70,6 +78,17 @@ export function installDevApi(game: Phaser.Game): void {
     start: (key) => {
       game.scene.getScenes(true).forEach((s) => s.scene.stop());
       game.scene.start(key);
+    },
+    mode: (mode) => {
+      session.mode = mode;
+      if (mode === 'coop') session.playerCount = 2;
+      saveSession();
+    },
+    act: (player, move) => {
+      const coop = match().coopModel;
+      if (!coop) throw new Error('szopy: not a co-op match');
+      if (move) coop.move(player, move);
+      else coop.action(player);
     },
     speed: (k) => {
       match().timeScale = k;
@@ -94,8 +113,22 @@ export function installDevApi(game: Phaser.Game): void {
     time: (seconds) => {
       match().timeLeft = seconds;
     },
-    state: () =>
-      match().models.map((m) => ({
+    state: () => {
+      const coop = match().coopModel;
+      if (coop) {
+        const item = (i: { type: string; state: string } | null | undefined) => (i ? `${i.type}:${i.state}` : null);
+        return {
+          score: coop.score,
+          players: coop.players.map((p) => ({ ...p.pos, carrying: p.carrying === 'detergent' ? 'detergent' : item(p.carrying) })),
+          piles: coop.piles.map((p) => ({ col: p.col, row: p.row, items: p.items.map(item) })),
+          washer: { state: coop.washerState, items: coop.washer.map(item), doses: coop.doses },
+          table: item(coop.table),
+          sill: item(coop.sill),
+          slots: coop.line.slots.map((s) => item(s.item)),
+          ground: coop.line.ground.length,
+        };
+      }
+      return match().models.map((m) => ({
         score: m.score,
         carrying: m.carrying,
         slots: m.slots.map((s) => (s.item ? `${s.item.type}:${s.item.state}` : null)),
@@ -106,7 +139,8 @@ export function installDevApi(game: Phaser.Game): void {
         sunny: m.sunny,
         raining: m.raining,
         wind: m.wind,
-      })),
+      }));
+    },
   };
   window.szopy = api;
   console.info('szopy dev API ready: szopy.help()');
