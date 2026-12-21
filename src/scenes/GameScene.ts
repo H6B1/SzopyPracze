@@ -25,7 +25,7 @@ import { t } from '../i18n';
 import type { TranslationKey } from '../i18n/en';
 import type { Sfx } from '../audio/AudioEngine';
 import { bakeLayers, bakeStatic } from '../scene/bake';
-import { coopLeft, coopLineGroundY, drawCoopScene } from '../scene/drawCoop';
+import { addCoopWalls, coopLeft, coopLineGroundY, drawCoopScene } from '../scene/drawCoop';
 import { drawHills, drawSky } from '../scene/drawBackdrop';
 import { drawYards, FRONT_LAYER_Y, lineGroundY, type YardAnchors } from '../scene/drawYard';
 import { gardenGrid } from '../scene/gardenGrid';
@@ -172,6 +172,7 @@ export class GameScene extends Phaser.Scene {
       drawStreet(ground);
       return drawCoopScene({ ground, line, front });
     });
+    addCoopWalls(this, anchors.walls);
     this.yards = [anchors.fx];
     const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, session.obstacles.puddles);
     const raccoons = model.players.map((_, i) => session.players[i].raccoon);

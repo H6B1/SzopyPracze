@@ -7,11 +7,12 @@ import {
   COOP_TABLE_CELL,
   COOP_WASHER_CAPACITY,
   COOP_WASHER_CELL,
+  COOP_WINDOW_ROW,
   MOVE_TIME,
   RACCOON_COLORS,
 } from '../config';
 import { audio } from '../audio/AudioEngine';
-import { coopLineGroundY, type CoopAnchors } from '../scene/drawCoop';
+import { coopLineGroundY, coopWallDepth, floorDepth, type CoopAnchors } from '../scene/drawCoop';
 import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
 import type { ClothesItem } from './ClothesLine';
@@ -35,9 +36,8 @@ const PILE_OFFSETS = [
 ];
 const STEAM_EVERY = 0.12;
 const RING_R = 30; // washing progress ring above the washer
+const BADGE_DEPTH = 880; // count badges stay readable over the walls (below the progress bars)
 
-/** Depth for things standing on the ground: lower on screen = closer = drawn on top. */
-const groundDepth = (y: number) => y;
 
 /** Shows a carried or lying thing: clothes (dirty, wet, dry or folded) or the detergent bottle. */
 function setCarry(img: Phaser.GameObjects.Image, c: Carry): void {
@@ -100,24 +100,24 @@ export class CoopView {
     this.station(COOP_CABINET_CELL, COOP_TEX.cabinet, CABINET_SIZE);
     const table = this.station(COOP_TABLE_CELL, COOP_TEX.table, TABLE_SIZE);
     const basketAt = this.cell(COOP_READY_BASKET_CELL);
-    scene.add.image(basketAt.x, basketAt.y + 10, COOP_TEX.readyBasket).setOrigin(0.5, 0.92).setDepth(groundDepth(basketAt.y + 10));
+    scene.add.image(basketAt.x, basketAt.y + 10, COOP_TEX.readyBasket).setOrigin(0.5, 0.92).setDepth(floorDepth(basketAt.x, basketAt.y + 10));
 
     // washer: clothes tumbling behind the porthole, a dose badge on the panel, a bottle when it runs dry
     this.porthole = { x: washer.x + WASHER_SIZE.porthole.x - WASHER_SIZE.foot.x, y: washer.y + WASHER_SIZE.porthole.y - WASHER_SIZE.foot.y };
     this.washerTop = { x: washer.x + 12, y: washer.y - WASHER_SIZE.foot.y + 10 };
     this.drum = Array.from({ length: COOP_WASHER_CAPACITY }, () =>
-      scene.add.image(this.porthole.x, this.porthole.y, TEX.clothes('shirt')).setScale(0.42).setVisible(false).setDepth(groundDepth(washer.y) + 0.1),
+      scene.add.image(this.porthole.x, this.porthole.y, TEX.clothes('shirt')).setScale(0.42).setVisible(false).setDepth(floorDepth(washer.x, washer.y, 0.1)),
     );
     this.doseText = scene.add.text(0, 1, '', { fontFamily: UI_FONT, fontSize: '24px', color: UI.inkCss, fontStyle: 'bold' }).setOrigin(0.5);
     this.doseBadge = scene.add
       .container(washer.x - 26, washer.y - 112, [scene.add.image(0, 0, TEX.badge).setScale(0.85), this.doseText])
-      .setDepth(groundDepth(washer.y) + 0.2);
+      .setDepth(floorDepth(washer.x, washer.y, 0.2));
     this.needBottle = scene.add.image(this.washerTop.x, this.washerTop.y - 40, COOP_TEX.detergent).setVisible(false).setDepth(902);
 
     // table and window sill
     this.tableTop = { x: table.x + TABLE_SIZE.top.x - TABLE_SIZE.foot.x, y: table.y + TABLE_SIZE.top.y - TABLE_SIZE.foot.y };
-    this.tableItem = scene.add.image(this.tableTop.x, this.tableTop.y + 6, TEX.clothes('shirt')).setOrigin(0.5, 0.8).setVisible(false).setDepth(groundDepth(table.y) + 0.1);
-    this.sillItem = scene.add.image(anchors.sill.x, anchors.sill.y + 4, TEX.clothes('shirt')).setOrigin(0.5, 0.8).setScale(0.8).setVisible(false).setDepth(groundDepth(anchors.sill.y + 40));
+    this.tableItem = scene.add.image(this.tableTop.x, this.tableTop.y + 6, TEX.clothes('shirt')).setOrigin(0.5, 0.8).setVisible(false).setDepth(floorDepth(table.x, table.y, 0.1));
+    this.sillItem = scene.add.image(anchors.sill.x, anchors.sill.y + 4, TEX.clothes('shirt')).setOrigin(0.5, 0.8).setScale(0.8).setVisible(false).setDepth(coopWallDepth(anchors.grid, COOP_GARDEN_COL, COOP_WINDOW_ROW) + 0.0001); // on the window piece
 
     // clothes on the line
     this.slotItems = anchors.lineSlots.map((s) =>
@@ -153,7 +153,7 @@ export class CoopView {
     this.scene.add
       .image(foot.x, foot.y, texture)
       .setOrigin(size.foot.x / size.w, size.foot.y / size.h)
-      .setDepth(groundDepth(foot.y));
+      .setDepth(floorDepth(foot.x, foot.y));
     return foot;
   }
 
@@ -169,7 +169,7 @@ export class CoopView {
         this.scene.tweens.killTweensOf(v.body);
         this.scene.tweens.add({ targets: v.body, x: to.x, y: to.y, duration: MOVE_TIME * 1000, ease: 'Sine.easeOut' });
       }
-      v.body.setDepth(groundDepth(v.body.y) + 0.2);
+      v.body.setDepth(floorDepth(v.body.x, v.body.y, 0.2));
       setCarry(v.carried, p.carrying);
     });
 
@@ -198,16 +198,16 @@ export class CoopView {
     this.pileImages = [];
     for (const pile of this.model.piles) {
       const at = this.cell([pile.col, pile.row]);
-      const depth = groundDepth(at.y) - 0.3;
+      const depth = floorDepth(at.x, at.y, 0.1); // under a raccoon in the same cell (0.2), with room for the stack and badge
       pile.items.slice(-PILE_SHOWN).forEach((item, k) => {
         const [dx, dy, angle] = PILE_OFFSETS[k];
-        const img = this.scene.add.image(at.x + dx, at.y + 14 + dy, TEX.clothes('shirt')).setOrigin(0.5, 0.8).setScale(0.72).setAngle(angle).setDepth(depth + k * 0.01);
+        const img = this.scene.add.image(at.x + dx, at.y + 14 + dy, TEX.clothes('shirt')).setOrigin(0.5, 0.8).setScale(0.72).setAngle(angle).setDepth(depth + k * 0.005);
         setCarry(img, item);
         this.pileImages.push(img);
       });
       if (pile.items.length > 1) {
         const count = this.scene.add.text(0, 1, String(pile.items.length), { fontFamily: UI_FONT, fontSize: '24px', color: UI.inkCss, fontStyle: 'bold' }).setOrigin(0.5);
-        const badge = this.scene.add.container(at.x + 34, at.y - 34, [this.scene.add.image(0, 0, TEX.badge).setScale(0.85), count]).setDepth(depth + 0.1);
+        const badge = this.scene.add.container(at.x + 34, at.y - 34, [this.scene.add.image(0, 0, TEX.badge).setScale(0.85), count]).setDepth(BADGE_DEPTH);
         this.pileImages.push(badge);
       }
     }
@@ -223,7 +223,7 @@ export class CoopView {
         const peg = this.anchors.lineSlots[g.fromSlot];
         const to = this.cellPos(g);
         const angle = (g.item.id % 2 ? 1 : -1) * 70;
-        img = this.scene.add.image(peg.pegX, peg.pegY + 6, TEX.clothes(g.item.type)).setOrigin(0.5, 0.5).setDepth(groundDepth(to.y));
+        img = this.scene.add.image(peg.pegX, peg.pegY + 6, TEX.clothes(g.item.type)).setOrigin(0.5, 0.5).setDepth(floorDepth(to.x, to.y, 0.1));
         this.scene.tweens.add({ targets: img, x: to.x, y: to.y - 8, angle, scale: 0.85, duration: 450, ease: 'Bounce.easeOut' });
         this.groundItems.set(g.item.id, img);
       }
@@ -265,7 +265,7 @@ export class CoopView {
     const from = this.anchors.chute;
     const to = this.cell(COOP_CHUTE_CELL);
     for (let k = 0; k < 3; k++) {
-      const img = this.scene.add.image(from.x, from.y, TEX.clothes(['socks', 'shirt', 'pants'][k] as 'socks', true)).setScale(0.6).setDepth(groundDepth(to.y) + 1);
+      const img = this.scene.add.image(from.x, from.y, TEX.clothes(['socks', 'shirt', 'pants'][k] as 'socks', true)).setScale(0.6).setDepth(floorDepth(to.x, to.y, 1));
       this.scene.tweens.add({
         targets: img,
         x: to.x + (k - 1) * 14,
