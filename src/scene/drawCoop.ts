@@ -193,9 +193,9 @@ function leftWall(g: G, grid: GardenGrid): void {
   poly(g, toPts([a, b, up(b, h), up(a, h)]), 0, PAL.outline, 4, 0);
   // the cut front edge: the wall's thickness in dark section, and the roof's eave over the top
   poly(g, toPts([{ x: a.x - WALL_T, y: a.y }, a, up(a, h), { x: a.x - WALL_T, y: a.y - h }]), SECTION, PAL.outline, 3);
-  const eave = (p: Point, dx: number, dh: number) => ({ x: p.x + dx, y: p.y - h - dh });
-  poly(g, toPts([eave(a, -WALL_T - 8, -4), eave(b, -WALL_T - 8, -4), eave(b, 6, 20), eave(a, 6, 20)]), ROOF, PAL.outline, 3);
-  poly(g, toPts([eave(a, -WALL_T - 8, -4), eave(a, 6, 20), eave(a, 6, 12), eave(a, -WALL_T - 8, -12)]), shade(ROOF, 0.7), PAL.outline, 2);
+  // the top of the wall: a wooden cornice, like the rail on the half walls
+  poly(g, toPts([up(a, h - 12), up(b, h - 12), up(b, h), up(a, h)]), PAL.wood, PAL.outline, 2);
+  poly(g, toPts([{ x: a.x - WALL_T, y: a.y - h }, { x: b.x - WALL_T, y: b.y - h }, { x: b.x + 4, y: b.y - h - 6 }, { x: a.x + 4, y: a.y - h - 6 }]), shade(PAL.wood, 1.2), PAL.outline, 2);
 }
 
 /** The front edge of the house floor: the cut floor slab in section, so the open front reads as deliberate. */
@@ -284,7 +284,7 @@ function backWall(g: G, grid: GardenGrid): Point {
   // roof behind the wall top: a wide gable seen from the front
   const top = BACK_WALL_H;
   const ridge = { x: (bl.x + br.x) / 2, y: bl.y - top - 95 };
-  poly(g, toPts([up(bl, top - 4), { x: bl.x - 30, y: bl.y - top + 14 }, ridge, { x: br.x + 30, y: br.y - top + 14 }, up(br, top - 4)]), ROOF);
+  poly(g, toPts([up(bl, top - 4), { x: bl.x - 4, y: bl.y - top + 4 }, ridge, { x: br.x + 30, y: br.y - top + 14 }, up(br, top - 4)]), ROOF);
   for (let k = 1; k < 6; k++) {
     const t = k / 6;
     const y = ridge.y + (bl.y - top + 10 - ridge.y) * t;
