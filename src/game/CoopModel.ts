@@ -10,8 +10,6 @@ import {
   COOP_FOLD_TIME,
   COOP_GARDEN_COL,
   COOP_GARDEN_DOOR_ROW,
-  COOP_KIDS_CELL,
-  COOP_KIDS_ITEMS,
   COOP_LAUNDRY_COL,
   COOP_LINE_COLS,
   COOP_POINTS_MULTIPLIER,
@@ -27,7 +25,6 @@ import {
   COOP_WASHER_START_DELAY,
   COOP_WINDOW_ROW,
   COOP_WIRE_ROW,
-  TOSS_TIME,
   type ClothesType,
 } from '../config';
 import type { Rng } from '../core/rng';
@@ -115,8 +112,6 @@ export class CoopModel {
   readonly foldTotal: number;
   sill: ClothesItem | null = null;
 
-  /** Dirty clothes in the air, tossed over the fence by the kids of the school bus (they land on COOP_KIDS_CELL). */
-  readonly incoming: { item: ClothesItem; left: number; from: { x: number; y: number } }[] = [];
   /** Counts the drops from the chute (the view shakes the chute when it changes). */
   chuteDrops = 0;
   private chuteLeft: number;
@@ -160,12 +155,6 @@ export class CoopModel {
   update(dt: number): void {
     this.line.update(dt);
     this.updateChute(dt);
-    for (const toss of [...this.incoming]) {
-      toss.left -= dt;
-      if (toss.left > 0) continue;
-      this.incoming.splice(this.incoming.indexOf(toss), 1);
-      this.addToPile(COOP_KIDS_CELL[0], COOP_KIDS_CELL[1], toss.item);
-    }
     this.updateWasher(dt);
     if (this.table?.state === 'dry') {
       this.foldLeft -= dt;
@@ -310,16 +299,6 @@ export class CoopModel {
     put();
     this.addToPile(col, row, c);
     return event('putDown', c);
-  }
-
-  /** A kid of the school bus kicks a ball from `from` and tosses some dirty clothes over the fence too. */
-  kidsToss(from: { x: number; y: number }): void {
-    const [min, max] = COOP_KIDS_ITEMS;
-    const count = min + Math.floor(this.rng.next() * (max - min + 1));
-    for (let i = 0; i < count; i++) {
-      const item: ClothesItem = { id: this.nextId++, type: this.rng.pick(CLOTHES_TYPES), state: 'dirty' };
-      this.incoming.push({ item, left: TOSS_TIME + i * 0.25, from });
-    }
   }
 
   private randomDoses(): number {

@@ -3,7 +3,6 @@ import {
   COOP_CABINET_CELL,
   COOP_CHUTE_CELL,
   COOP_GARDEN_COL,
-  COOP_KIDS_CELL,
   COOP_READY_BASKET_CELL,
   COOP_TABLE_CELL,
   COOP_WASHER_CAPACITY,
@@ -11,7 +10,6 @@ import {
   COOP_WINDOW_ROW,
   MOVE_TIME,
   RACCOON_COLORS,
-  TOSS_TIME,
 } from '../config';
 import { audio } from '../audio/AudioEngine';
 import { coopLineGroundY, coopWallDepth, floorDepth, type CoopAnchors } from '../scene/drawCoop';
@@ -83,7 +81,6 @@ export class CoopView {
   private readonly tableItem: Phaser.GameObjects.Image;
   private readonly tableTop: { x: number; y: number };
   private readonly sillItem: Phaser.GameObjects.Image;
-  private readonly tossed = new Map<number, Phaser.GameObjects.Image>(); // dirty clothes flying over the fence, by id
   private chuteDrops = 0;
   private washerWas = 'open';
   private time = 0;
@@ -188,7 +185,6 @@ export class CoopView {
     setCarry(this.tableItem, m.table);
     setCarry(this.sillItem, m.sill);
     this.syncChute();
-    this.updateTossed();
     this.drawOverlay();
     this.updateSteam(dt);
   }
@@ -259,26 +255,6 @@ export class CoopView {
     const need = m.doses <= 0;
     this.needBottle.setVisible(need && (m.needsDetergent || Math.sin(this.time * 3) > 0));
     this.needBottle.setY(this.washerTop.y - 44 + Math.sin(this.time * 6) * 5);
-  }
-
-  /** Dirty clothes flying in an arc from the kids on the sidewalk over the fence onto their pile. */
-  private updateTossed(): void {
-    const to = this.cell(COOP_KIDS_CELL);
-    for (const { item, left, from } of this.model.incoming) {
-      let img = this.tossed.get(item.id);
-      if (!img) {
-        img = this.scene.add.image(from.x, from.y, TEX.clothes(item.type, true)).setScale(0.7).setDepth(1100);
-        this.tossed.set(item.id, img);
-      }
-      const t = Phaser.Math.Clamp(1 - left / TOSS_TIME, 0, 1);
-      img.setVisible(left <= TOSS_TIME); // later ones wait their turn
-      img.setPosition(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - Math.sin(Math.PI * t) * 160).setAngle(t * 300);
-    }
-    for (const [id, img] of this.tossed) {
-      if (this.model.incoming.some((i) => i.item.id === id)) continue;
-      img.destroy();
-      this.tossed.delete(id);
-    }
   }
 
   /** A puff at the chute mouth whenever clothes fall out of it. */

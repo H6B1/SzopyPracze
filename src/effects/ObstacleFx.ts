@@ -31,8 +31,6 @@ export interface ObstacleHits {
   slotTaken(yard: number, slot: number): boolean;
   birdHit(yard: number, slot: number): boolean;
   ballHit(yard: number): number | null;
-  /** A kid kicks a ball from the sidewalk at `from` (co-op: they also toss dirty clothes over the fence). */
-  kick?(yard: number, from: { x: number; y: number }): void;
 }
 
 /** Something crossing the screen that hits yards as it passes over them. */
@@ -254,7 +252,6 @@ export class ObstacleFx {
     const s = this.yards[yard].lineSlots;
     const to = { x: (s[0].pegX + s[s.length - 1].pegX) / 2, y: s[0].pegY + 30 };
     const ball = this.scene.add.image(from.x, from.y, TEX.ball).setDepth(SKY_DEPTH);
-    this.hits.kick?.(yard, from);
     const flight = { t: 0 };
     this.scene.tweens.add({
       targets: flight,
