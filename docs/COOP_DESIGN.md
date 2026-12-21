@@ -3,7 +3,11 @@
 Stan (gałąź `coop`): grywalne. Zrobione: model (`src/game/CoopModel.ts`), rysunek sceny (`src/scene/drawCoop.ts`),
 widok (`src/game/CoopView.ts`), tekstury stacji (`src/game/coopTextures.ts`), dźwięki, menu (zawsze 2 graczy, bez kumpla),
 przeszkody w ogrodzie, wynik drużyny z 1–3 gwiazdkami (`COOP_STARS_PER_MIN`), symulacja balansu (`npm run sim:coop`).
-Do zrobienia: dzieci z autobusu zostawiają brudne ubrania, testy na prawdziwym ekranie i dopracowanie balansu.
+Domek w stylu Simsów (przekrój jak domek dla lalek), z dywanem, zegarem i kwiatkiem; siatka 12 × 4: pokój 3 kolumny
+(w pierwszej schody na górę), pralnia 3, ogród 6.
+Skąd brudy: co jakiś czas (`COOP_KIDS_INTERVAL`) dzieci wracają szkolnym autobusem, wbiegają schodami na górę
+i po chwili ich brudne ubrania spadają zsypem na kupkę w pokoju; do tego pranie zrzucone na trawę.
+Do zrobienia: testy na prawdziwym ekranie i dopracowanie balansu. Poniżej pierwotny projekt (układ pól się zmienił, patrz `src/config.ts`).
 Test w przeglądarce (dev): `szopy.mode("coop")`, `szopy.start("Game")`, `szopy.act(0)`, `szopy.state()`.
 
 ## Założenia (od autora)
