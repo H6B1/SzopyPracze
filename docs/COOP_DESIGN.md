@@ -1,6 +1,10 @@
-# Kooperacja – projekt do oceny
+# Kooperacja – projekt
 
-Propozycja, do poprawek przez autora. Nic z tego nie jest jeszcze zrobione (tryb jest zablokowany).
+Stan (gałąź `coop`): grywalne. Zrobione: model (`src/game/CoopModel.ts`), rysunek sceny (`src/scene/drawCoop.ts`),
+widok (`src/game/CoopView.ts`), tekstury stacji (`src/game/coopTextures.ts`), dźwięki, menu (zawsze 2 graczy, bez kumpla),
+przeszkody w ogrodzie, wynik drużyny z 1–3 gwiazdkami (`COOP_STARS_PER_MIN`), symulacja balansu (`npm run sim:coop`).
+Do zrobienia: dzieci z autobusu zostawiają brudne ubrania, testy na prawdziwym ekranie i dopracowanie balansu.
+Test w przeglądarce (dev): `szopy.mode("coop")`, `szopy.start("Game")`, `szopy.act(0)`, `szopy.state()`.
 
 ## Założenia (od autora)
 - **Dokładnie 2 graczy** (na razie). W menu kooperacji suwak liczby graczy znika, zawsze 2.
