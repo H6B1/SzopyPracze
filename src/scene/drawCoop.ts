@@ -1,0 +1,309 @@
+import Phaser from 'phaser';
+import {
+  COOP_CHUTE_CELL,
+  COOP_COLS,
+  COOP_GARDEN_COL,
+  COOP_GARDEN_DOOR_ROW,
+  COOP_LAUNDRY_COL,
+  COOP_LINE_COLS,
+  COOP_ROOM_DOOR_ROW,
+  COOP_ROWS,
+  COOP_WINDOW_ROW,
+  COOP_WIRE_ROW,
+  GAME_WIDTH,
+} from '../config';
+import { Rng } from '../core/rng';
+import { drawBush, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawTree, drawWire } from './drawProps';
+import type { YardAnchors } from './drawYard';
+import { gardenGrid, type GardenGrid, type Point } from './gardenGrid';
+import { CELL_H, CELL_W, GARDEN_FRONT_Y, YARD_DEPTH } from './layout';
+import { PAL, shade } from './palette';
+import { dashedLine, line, poly, type Pt } from './shapes';
+
+type G = Phaser.GameObjects.Graphics;
+
+/** Where things of the co-op scene are (absolute coordinates). */
+export interface CoopAnchors {
+  /** The whole shared grid: room, laundry room and garden. */
+  grid: GardenGrid;
+  /** The garden part alone (for the obstacles, which only happen outside). */
+  gardenGrid: GardenGrid;
+  /** Hanging spots on the line (absolute grid columns). */
+  lineSlots: { col: number; row: number; pegX: number; pegY: number }[];
+  /** Mouth of the laundry chute on the back wall of the room (clothes fall out of it). */
+  chute: Point;
+  /** The window sill between the laundry room and the garden (clothes lie on it). */
+  sill: Point;
+  /** The garden seen as one versus yard (garden-relative columns), for the obstacle effects. */
+  fx: YardAnchors;
+}
+
+const BACK_WALL_H = 190; // back wall of the house, cut open toward the viewer
+const LOW_WALL_H = 34; // walls cut down so the inside is visible
+const FRONT_WALL_H = 12; // the front wall is cut even lower: stations in the front row must stay visible
+const WALL_T = 12;
+const WINDOW_FRAME_H = 118; // height of the window frame above the floor // wall thickness (seen on the cut top)
+const WIRE_HEIGHT = 124;
+const WIRE_SAG = 14;
+const POLE_INSET = 0.3;
+const FLOOR_WOOD = 0xd9a86c;
+const FLOOR_TILE = 0xe6f0f0;
+const FLOOR_TILE_DARK = 0xc9dcdf;
+const WALLPAPER = 0xf6e7c4;
+const WALLPAPER_STRIPE = 0xe9cf9c;
+const LAUNDRY_WALL = 0xdcecf2;
+const LAUNDRY_TILE_LINE = 0xb5ccd6;
+const ROOF = 0xb85a3c;
+
+/** Left edge of the co-op grid: the scene (grid plus its shear) is centered on screen. */
+export function coopLeft(): number {
+  return (GAME_WIDTH - (COOP_COLS * CELL_W + COOP_ROWS * CELL_H * 0.75)) / 2;
+}
+
+/** Ground y of the drying line poles: depth of the `line` layer. */
+export function coopLineGroundY(grid: GardenGrid): number {
+  return grid.cellCenter(0, COOP_WIRE_ROW).y + 14;
+}
+
+const toPts = (pts: Point[]): Pt[] => pts.map((p): Pt => [p.x, p.y]);
+const up = (p: Point, h: number): Point => ({ x: p.x, y: p.y - h });
+
+/**
+ * A low wall standing on the ground from `a` to `b` (cut open, so it shows its top), `h` high.
+ * Walls running into the depth show their right face; walls across show their front face.
+ */
+function lowWall(g: G, a: Point, b: Point, h: number, color: number): void {
+  poly(g, toPts([a, b, up(b, h), up(a, h)]), shade(color, 0.86));
+  // cut top: a lighter band of the wall's thickness
+  const across = Math.abs(a.y - b.y) < 1;
+  const t = across ? { x: WALL_T * 0.75, y: -WALL_T } : { x: WALL_T, y: 0 };
+  poly(g, toPts([up(a, h), up(b, h), { x: b.x + t.x, y: b.y - h + t.y }, { x: a.x + t.x, y: a.y - h + t.y }]), shade(color, 1.08), PAL.outline, 2);
+}
+
+/** Wall from depth d0 to d1 (px behind the front) along column line c, with gaps (in rows) left open. */
+function depthWall(g: G, grid: GardenGrid, c: number, gaps: number[], color: number, lowGap?: number): void {
+  for (let r = 0; r < COOP_ROWS; r++) {
+    const back = grid.corner(c, r);
+    const front = grid.corner(c, r + 1);
+    if (r === lowGap) {
+      // the window: a lower wall with a wooden sill on top
+      lowWall(g, back, front, LOW_WALL_H * 0.45, color);
+      const h = LOW_WALL_H * 0.45;
+      poly(g, toPts([up(back, h + 4), up(front, h + 4), { x: front.x + 18, y: front.y - h - 4 }, { x: back.x + 18, y: back.y - h - 4 }]), PAL.wood, PAL.outline, 2);
+      // an open window frame: two posts and a lintel, so the gap reads as a window
+      const frameH = WINDOW_FRAME_H;
+      for (const p of [back, front]) poly(g, toPts([up(p, h + 4), { x: p.x + 9, y: p.y - h - 4 }, { x: p.x + 9, y: p.y - frameH }, up(p, frameH)]), PAL.wood, PAL.outline, 2);
+      poly(g, toPts([up(back, frameH), up(front, frameH), { x: front.x + 9, y: front.y - frameH }, { x: back.x + 9, y: back.y - frameH }]), PAL.wood, PAL.outline, 2);
+      poly(g, toPts([up(back, frameH + 8), up(front, frameH + 8), up(front, frameH), up(back, frameH)]), PAL.woodDark, PAL.outline, 2);
+      continue;
+    }
+    if (gaps.includes(r)) continue;
+    lowWall(g, back, front, LOW_WALL_H, color);
+  }
+}
+
+/** Wooden floorboards of a cell range. */
+function woodFloor(g: G, grid: GardenGrid, c0: number, c1: number): void {
+  poly(g, toPts([grid.corner(c0, 0), grid.corner(c1, 0), grid.corner(c1, COOP_ROWS), grid.corner(c0, COOP_ROWS)]), FLOOR_WOOD, null);
+  for (let k = 1; k < (c1 - c0) * 3; k++) {
+    const c = c0 + k / 3;
+    const a = grid.corner(c, 0);
+    const b = grid.corner(c, COOP_ROWS);
+    line(g, a.x, a.y, b.x, b.y, 2, shade(FLOOR_WOOD, 0.82), 0.8);
+  }
+  // plank joints, staggered
+  for (let k = 0; k < (c1 - c0) * 3; k++) {
+    const c = c0 + (k + 0.5) / 3;
+    for (const r of k % 2 ? [1.3, 3.1] : [0.6, 2.2]) {
+      const p = grid.corner(c - 1 / 6, r);
+      const q = grid.corner(c + 1 / 6, r);
+      line(g, p.x, p.y, q.x, q.y, 2, shade(FLOOR_WOOD, 0.75), 0.8);
+    }
+  }
+}
+
+/** Light checkered tiles of a cell range (two tiles per cell side). */
+function tileFloor(g: G, grid: GardenGrid, c0: number, c1: number): void {
+  poly(g, toPts([grid.corner(c0, 0), grid.corner(c1, 0), grid.corner(c1, COOP_ROWS), grid.corner(c0, COOP_ROWS)]), FLOOR_TILE, null);
+  for (let r = 0; r < COOP_ROWS * 2; r++) {
+    for (let c = 0; c < (c1 - c0) * 2; c++) {
+      if ((r + c) % 2) continue;
+      const cc = c0 + c / 2;
+      const rr = r / 2;
+      poly(g, toPts([grid.corner(cc, rr), grid.corner(cc + 0.5, rr), grid.corner(cc + 0.5, rr + 0.5), grid.corner(cc, rr + 0.5)]), FLOOR_TILE_DARK, null, 0, 0.7);
+    }
+  }
+}
+
+/** Garden lawn of a cell range, with the back strip, hatching and faint cell lines (like the versus gardens). */
+function lawn(g: G, grid: GardenGrid, c0: number, c1: number, rng: Rng): void {
+  const at = (c: number, d: number) => grid.pointAt(c, d);
+  poly(g, toPts([at(c0, YARD_DEPTH), at(c1, YARD_DEPTH), at(c1, 0), at(c0, 0)]), shade(PAL.grass, 1.12), null);
+  poly(g, toPts([at(c0, COOP_ROWS * CELL_H), at(c1, COOP_ROWS * CELL_H), at(c1, 0), at(c0, 0)]), PAL.grass, null);
+  for (let i = 0; i < 60; i++) {
+    const p = at(c0 + 0.1 + rng.next() * (c1 - c0 - 0.2), 8 + rng.next() * (YARD_DEPTH - 16));
+    g.lineStyle(3, PAL.grassDark, 0.4).beginPath().moveTo(p.x, p.y).lineTo(p.x - 4, p.y - 11).moveTo(p.x + 6, p.y).lineTo(p.x + 8, p.y - 9).strokePath();
+  }
+  for (let r = 0; r < COOP_ROWS; r++) {
+    for (let c = c0; c < c1; c++) if ((c + r) % 2 === 0) poly(g, toPts(grid.cellCorners(c, r)), PAL.grassDark, null, 0, 0.07);
+  }
+  for (let c = c0 + 1; c < c1; c++) {
+    const a = grid.corner(c, 0);
+    const b = grid.corner(c, COOP_ROWS);
+    dashedLine(g, a.x, a.y, b.x, b.y, 12, 16, 3, PAL.grassDark, 0.38);
+  }
+  for (let r = 1; r < COOP_ROWS; r++) {
+    const a = grid.corner(c0, r);
+    const b = grid.corner(c1, r);
+    dashedLine(g, a.x, a.y, b.x, b.y, 12, 16, 3, PAL.grassDark, 0.38);
+  }
+}
+
+/** Faint dashed cell lines on the house floor, so the cells read like in the garden. */
+function floorCells(g: G, grid: GardenGrid, c0: number, c1: number, color: number): void {
+  for (let c = c0 + 1; c < c1; c++) {
+    const a = grid.corner(c, 0);
+    const b = grid.corner(c, COOP_ROWS);
+    dashedLine(g, a.x, a.y, b.x, b.y, 10, 14, 2, color, 0.45);
+  }
+  for (let r = 1; r < COOP_ROWS; r++) {
+    const a = grid.corner(c0, r);
+    const b = grid.corner(c1, r);
+    dashedLine(g, a.x, a.y, b.x, b.y, 10, 14, 2, color, 0.45);
+  }
+}
+
+/** Back wall of the house (behind row 0) with wallpaper, a window, tiles in the laundry room, the chute and the roof. */
+function backWall(g: G, grid: GardenGrid): Point {
+  const bl = grid.corner(0, 0);
+  const bm = grid.corner(COOP_LAUNDRY_COL, 0);
+  const br = grid.corner(COOP_GARDEN_COL, 0);
+  // roof behind the wall top: a wide gable seen from the front
+  const top = BACK_WALL_H;
+  const ridge = { x: (bl.x + br.x) / 2, y: bl.y - top - 95 };
+  poly(g, toPts([up(bl, top - 4), { x: bl.x - 30, y: bl.y - top + 14 }, ridge, { x: br.x + 30, y: br.y - top + 14 }, up(br, top - 4)]), ROOF);
+  for (let k = 1; k < 6; k++) {
+    const t = k / 6;
+    const y = ridge.y + (bl.y - top + 10 - ridge.y) * t;
+    const half = ((br.x - bl.x) / 2 + 30) * t;
+    line(g, ridge.x - half, y, ridge.x + half, y, 2, shade(ROOF, 0.78), 0.8);
+  }
+  // room wallpaper with stripes, laundry room tiles
+  poly(g, toPts([bl, bm, up(bm, top), up(bl, top)]), WALLPAPER);
+  for (let x = bl.x + 18; x < bm.x - 4; x += 22) line(g, x, bl.y - 4, x, bl.y - top + 4, 5, WALLPAPER_STRIPE, 0.8);
+  poly(g, toPts([bm, br, up(br, top), up(bm, top)]), LAUNDRY_WALL);
+  for (let y = bm.y - 24; y > bm.y - top; y -= 24) line(g, bm.x + 3, y, br.x - 3, y, 2, LAUNDRY_TILE_LINE, 0.9);
+  for (let x = bm.x + 24; x < br.x; x += 24) line(g, x, bm.y - 3, x, bm.y - top + 3, 2, LAUNDRY_TILE_LINE, 0.6);
+  poly(g, toPts([bl, br, up(br, top), up(bl, top)]), 0, PAL.outline, 4, 0);
+  line(g, bm.x, bm.y, bm.x, bm.y - top, 3, PAL.outline);
+  // skirting board
+  poly(g, toPts([bl, br, up(br, 10), up(bl, 10)]), shade(PAL.wood, 1.1), PAL.outline, 2);
+
+  // room window with curtains
+  const wx = grid.corner(1.25, 0).x;
+  const wy = bl.y - 120;
+  poly(g, [[wx - 40, wy - 44], [wx + 40, wy - 44], [wx + 40, wy + 40], [wx - 40, wy + 40]], 0xcfe9ee, PAL.outline, 4);
+  line(g, wx, wy - 44, wx, wy + 40, 4, PAL.outline);
+  line(g, wx - 40, wy, wx + 40, wy, 4, PAL.outline);
+  g.fillStyle(0xffffff, 0.35).fillRect(wx - 34, wy - 38, 10, 30);
+  poly(g, [[wx - 50, wy - 52], [wx - 26, wy - 52], [wx - 34, wy + 50], [wx - 54, wy + 50]], PAL.coral, PAL.outline, 3);
+  poly(g, [[wx + 26, wy - 52], [wx + 50, wy - 52], [wx + 54, wy + 50], [wx + 34, wy + 50]], PAL.coral, PAL.outline, 3);
+  line(g, wx - 56, wy - 54, wx + 56, wy - 54, 5, PAL.woodDark);
+
+  // shelf with towels in the laundry room
+  const sx = grid.corner(4.2, 0).x;
+  const sy = bl.y - 128;
+  poly(g, [[sx - 46, sy], [sx + 46, sy], [sx + 46, sy + 8], [sx - 46, sy + 8]], PAL.wood, PAL.outline, 2);
+  [[-30, PAL.teal], [-4, 0xf4d9a6], [22, PAL.coral]].forEach(([dx, color]) => {
+    poly(g, [[sx + dx - 12, sy - 22], [sx + dx + 12, sy - 22], [sx + dx + 12, sy], [sx + dx - 12, sy]], color, PAL.outline, 2);
+    line(g, sx + dx - 12, sy - 14, sx + dx + 12, sy - 14, 2, shade(color, 0.8));
+  });
+
+  // laundry chute: a metal pipe coming down from the floor above, ending in a hatch near the floor
+  const cx = grid.corner(COOP_CHUTE_CELL[0] + 0.5, 0).x;
+  const mouth = { x: cx, y: bl.y - 52 };
+  poly(g, [[cx - 22, bl.y - top], [cx + 22, bl.y - top], [cx + 22, mouth.y - 18], [cx - 22, mouth.y - 18]], 0xb4bec6, PAL.outline, 3);
+  g.fillStyle(0xf2f6f8, 1).fillRect(cx - 18, bl.y - top + 2, 5, mouth.y - 20 - (bl.y - top));
+  for (let y = bl.y - top + 30; y < mouth.y - 24; y += 34) line(g, cx - 22, y, cx + 22, y, 3, shade(0xb4bec6, 0.7));
+  poly(g, [[cx - 32, mouth.y - 22], [cx + 32, mouth.y - 22], [cx + 28, mouth.y + 10], [cx - 28, mouth.y + 10]], shade(0xb4bec6, 0.85), PAL.outline, 3);
+  poly(g, [[cx - 22, mouth.y - 14], [cx + 22, mouth.y - 14], [cx + 20, mouth.y + 4], [cx - 20, mouth.y + 4]], 0x3a3f44, PAL.outline, 2);
+  return mouth;
+}
+
+/** Draws the static co-op scene into the layers and returns where things are. */
+export function drawCoopScene(layers: { ground: G; line: G; front: G }): CoopAnchors {
+  const g = layers.ground;
+  const left = coopLeft();
+  const grid = gardenGrid(left, COOP_COLS, COOP_ROWS);
+  const garden = gardenGrid(left + COOP_GARDEN_COL * CELL_W, COOP_COLS - COOP_GARDEN_COL, COOP_ROWS);
+  const rng = new Rng(77);
+
+  // garden: lawn, trees and the back fence behind it, flowers
+  lawn(g, grid, COOP_GARDEN_COL, COOP_COLS, rng);
+  drawTree(g, grid.pointAt(COOP_COLS - 0.6, YARD_DEPTH + 10).x, grid.pointAt(COOP_COLS - 0.6, YARD_DEPTH + 10).y, 'apple', 1.05);
+  drawTree(g, grid.pointAt(COOP_GARDEN_COL + 1.6, YARD_DEPTH + 10).x, grid.pointAt(COOP_GARDEN_COL + 1.6, YARD_DEPTH + 10).y, 'oak', 0.95);
+  drawFenceRun(g, grid.pointAt(COOP_GARDEN_COL, YARD_DEPTH), grid.pointAt(COOP_COLS, YARD_DEPTH));
+  drawFenceRun(g, grid.pointAt(COOP_COLS, YARD_DEPTH), grid.pointAt(COOP_COLS, 0), 76);
+  const patch = grid.pointAt(COOP_COLS - 0.2, CELL_H * 2.6);
+  drawFlowers(g, patch.x - 8, patch.y, [PAL.coral, 0xffffff, PAL.mustard], 4, rng);
+  drawBush(g, grid.pointAt(COOP_COLS - 0.3, YARD_DEPTH - 20).x, grid.pointAt(COOP_COLS - 0.3, YARD_DEPTH - 20).y, 22);
+
+  // house: floors, back wall, walls cut down low
+  woodFloor(g, grid, 0, COOP_LAUNDRY_COL);
+  tileFloor(g, grid, COOP_LAUNDRY_COL, COOP_GARDEN_COL);
+  floorCells(g, grid, 0, COOP_LAUNDRY_COL, shade(FLOOR_WOOD, 0.6));
+  floorCells(g, grid, COOP_LAUNDRY_COL, COOP_GARDEN_COL, LAUNDRY_TILE_LINE);
+  const chute = backWall(g, grid);
+  depthWall(g, grid, 0, [], WALLPAPER);
+  depthWall(g, grid, COOP_LAUNDRY_COL, [COOP_ROOM_DOOR_ROW], WALLPAPER);
+  depthWall(g, grid, COOP_GARDEN_COL, [COOP_GARDEN_DOOR_ROW], 0xf4e4b8, COOP_WINDOW_ROW);
+  const sillBack = grid.corner(COOP_GARDEN_COL, COOP_WINDOW_ROW);
+  const sillFront = grid.corner(COOP_GARDEN_COL, COOP_WINDOW_ROW + 1);
+  const sill = { x: (sillBack.x + sillFront.x) / 2 + 9, y: (sillBack.y + sillFront.y) / 2 - LOW_WALL_H * 0.45 - 4 };
+
+  // drying line in the garden
+  const lineG = layers.line;
+  const poleXl = grid.corner(COOP_GARDEN_COL + POLE_INSET + 0.4, COOP_WIRE_ROW + 0.5).x;
+  const poleXr = grid.corner(COOP_COLS - POLE_INSET, COOP_WIRE_ROW + 0.5).x;
+  const groundY = coopLineGroundY(grid);
+  const topY = groundY - WIRE_HEIGHT;
+  drawPole(lineG, poleXl, topY, groundY);
+  drawPole(lineG, poleXr, topY, groundY);
+  const wireY = (x: number) => topY + 8 + WIRE_SAG * Math.sin((Math.PI * (x - poleXl)) / (poleXr - poleXl));
+  const steps = 28;
+  const pts = Array.from({ length: steps + 1 }, (_, k) => {
+    const x = poleXl + ((poleXr - poleXl) * k) / steps;
+    return { x, y: wireY(x) };
+  });
+  g.lineStyle(3, PAL.outline, 0.2).beginPath();
+  pts.forEach((p, k) => (k ? g.lineTo(p.x + 12, groundY + 4) : g.moveTo(p.x + 12, groundY + 4)));
+  g.strokePath();
+  drawWire(lineG, pts);
+  const lineSlots = COOP_LINE_COLS.map((col) => {
+    const cell = grid.cellCenter(col, COOP_WIRE_ROW);
+    drawPeg(lineG, cell.x, wireY(cell.x));
+    return { col, row: COOP_WIRE_ROW, pegX: cell.x, pegY: wireY(cell.x) };
+  });
+
+  // front: the house's front wall cut low (with the front door in the room) and the garden fence with a gate
+  const front = layers.front;
+  const fy = GARDEN_FRONT_Y;
+  const doorC = 1;
+  lowWall(front, grid.corner(0, COOP_ROWS), grid.corner(doorC + 0.15, COOP_ROWS), FRONT_WALL_H, WALLPAPER);
+  lowWall(front, grid.corner(doorC + 0.85, COOP_ROWS), grid.corner(COOP_GARDEN_COL, COOP_ROWS), FRONT_WALL_H, 0xf4e4b8);
+  poly(front, toPts([grid.corner(doorC + 0.15, COOP_ROWS), grid.corner(doorC + 0.85, COOP_ROWS), up(grid.corner(doorC + 0.85, COOP_ROWS), 4), up(grid.corner(doorC + 0.15, COOP_ROWS), 4)]), PAL.woodDark, PAL.outline, 2); // threshold
+  const gateX = grid.corner(COOP_GARDEN_COL + 2.5, COOP_ROWS).x;
+  const gateW = CELL_W - 26;
+  drawFenceRun(front, grid.corner(COOP_GARDEN_COL, COOP_ROWS), { x: gateX - gateW / 2, y: fy }, 62);
+  drawFenceRun(front, { x: gateX + gateW / 2, y: fy }, grid.corner(COOP_COLS, COOP_ROWS), 62);
+  drawGate(front, gateX, fy, gateW, PAL.teal, [PAL.coral, 0xffffff]);
+
+  const fx: YardAnchors = {
+    grid: garden,
+    door: { x: sill.x, y: sill.y, w: 0, h: 0 },
+    window: sill,
+    houseX: garden.corner(garden.cols / 2, COOP_ROWS).x,
+    lineSlots: lineSlots.map((s) => ({ ...s, col: s.col - COOP_GARDEN_COL })),
+  };
+  return { grid, gardenGrid: garden, lineSlots, chute, sill, fx };
+}
