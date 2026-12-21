@@ -36,6 +36,37 @@ export const DRY_CRATE_CELL = [4, 3] as const; // front right corner: dry clothe
 // ---- Helper (washes automatically) ----
 export const HELPER_SPEED = 2.5; // cells per second (multiplied by tempo)
 
+// ---- Co-op: 2 players share one house (cut away, seen from above) and its garden; no helper ----
+// One grid of COOP_COLS x COOP_ROWS cells: the room, the laundry room, then the garden (row 0 at the back).
+export const COOP_PLAYERS = 2;
+export const COOP_COLS = 10;
+export const COOP_ROWS = 4;
+export const COOP_LAUNDRY_COL = 2; // first column of the laundry room (room: columns before it)
+export const COOP_GARDEN_COL = 5; // first column of the garden (house: columns before it)
+export const COOP_ROOM_DOOR_ROW = 2; // door between the room and the laundry room
+export const COOP_GARDEN_DOOR_ROW = 3; // door between the laundry room and the garden
+export const COOP_WINDOW_ROW = 1; // window sill between the laundry room and the garden: put clothes down on one side, take them on the other
+export const COOP_WIRE_ROW = 1;
+export const COOP_LINE_COLS = [6, 7, 8, 9]; // clothespin places on the line
+export const COOP_START = [[3, 2], [6, 3]] as const; // where the two raccoons start
+// Stations: [col, row]. Players can't step on them, they use them from a cell next to them.
+export const COOP_READY_BASKET_CELL = [0, 3] as const; // folded clothes go in here for points
+export const COOP_CABINET_CELL = [2, 0] as const; // detergent
+export const COOP_WASHER_CELL = [3, 0] as const;
+export const COOP_TABLE_CELL = [3, 3] as const; // dry clothes fold here
+// Dirty clothes lie in piles on the floor of the room (walk onto a pile and take one at a time)
+export const COOP_CHUTE_CELL = [0, 0] as const; // the laundry chute from upstairs drops onto this pile
+export const COOP_START_PILES = [[0, 0, 2], [1, 1, 3]] as const; // [col, row, items] at the start
+export const COOP_CHUTE_INTERVAL = 16; // s between drops from the chute (divided by tempo)
+export const COOP_CHUTE_ITEMS = [2, 3] as const; // items per drop (min, max)
+export const COOP_DIRTY_MAX = 9; // the chute waits while this many dirty clothes lie on the floor
+export const COOP_WASHER_CAPACITY = 3;
+export const COOP_WASHER_START_DELAY = 3; // s after the last item went in, the washer starts (at once when full; not affected by tempo)
+export const COOP_WASH_TIME = 8; // s (divided by tempo)
+export const COOP_DETERGENT_DOSES = [3, 7] as const; // washes one refill lasts (random, min and max)
+export const COOP_FOLD_TIME = 1.5; // s on the table (divided by tempo)
+export const COOP_POINTS_MULTIPLIER = 2; // folded clothes in the basket: clothes points times this
+
 // ---- Friend (a help): another raccoon drops by, chats and does a few jobs for the player ----
 export const FRIEND_JOBS_MIN = 1; // jobs done per visit (hanging, handing in, returning dirty clothes)
 export const FRIEND_JOBS_MAX = 3;
