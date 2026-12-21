@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import {
+  COOP_CABINET_CELL,
   COOP_CHUTE_CELL,
   COOP_COLS,
   COOP_GARDEN_COL,
@@ -8,6 +9,9 @@ import {
   COOP_LINE_COLS,
   COOP_ROOM_DOOR_ROW,
   COOP_ROWS,
+  COOP_STAIRS_COL,
+  COOP_STAIRS_TOP_ROW,
+  COOP_WASHER_CELL,
   COOP_WINDOW_ROW,
   COOP_WIRE_ROW,
   GAME_WIDTH,
@@ -36,6 +40,8 @@ export interface CoopAnchors {
   sill: Point;
   /** The garden seen as one versus yard (garden-relative columns), for the obstacle effects. */
   fx: YardAnchors;
+  /** Point on the stairs `u` of the way up (0: on the floor at the bottom step, 1: on the top step), with the floor y under it (for the depth). */
+  stairs: (u: number) => Point & { groundY: number };
   /** The inner walls, to be placed with addCoopWalls (they sort with the raccoons). */
   walls: WallPiece[];
 }
@@ -183,12 +189,6 @@ function leftWall(g: G, grid: GardenGrid): void {
     const p = grid.corner(0, (COOP_ROWS * k) / 12);
     line(g, p.x, p.y - 10, p.x, p.y - h + 4, 5, shade(WALLPAPER_STRIPE, 0.96), 0.8);
   }
-  // a little framed picture
-  const pc = grid.corner(0, 1.6);
-  const pw = 34;
-  poly(g, toPts([{ x: pc.x - pw * 0.75, y: pc.y - 92 + pw }, { x: pc.x + pw * 0.75, y: pc.y - 92 - pw }, { x: pc.x + pw * 0.75, y: pc.y - 150 - pw }, { x: pc.x - pw * 0.75, y: pc.y - 150 + pw }]), PAL.woodDark, PAL.outline, 3);
-  poly(g, toPts([{ x: pc.x - pw * 0.55, y: pc.y - 98 + pw * 0.7 }, { x: pc.x + pw * 0.55, y: pc.y - 98 - pw * 0.7 }, { x: pc.x + pw * 0.55, y: pc.y - 144 - pw * 0.7 }, { x: pc.x - pw * 0.55, y: pc.y - 144 + pw * 0.7 }]), 0xbfe3d4, null);
-  poly(g, toPts([{ x: pc.x - pw * 0.55, y: pc.y - 98 + pw * 0.7 }, { x: pc.x + pw * 0.55, y: pc.y - 98 - pw * 0.7 }, { x: pc.x + 2, y: pc.y - 128 }]), PAL.grass, null);
   poly(g, toPts([a, b, up(b, 10), up(a, 10)]), shade(PAL.wood, 1.1), PAL.outline, 2); // skirting
   poly(g, toPts([a, b, up(b, h), up(a, h)]), 0, PAL.outline, 4, 0);
   // the cut front edge: the wall's thickness in dark section, and the roof's eave over the top
@@ -246,11 +246,55 @@ function wallClock(g: G, x: number, y: number): void {
   line(g, x, y, x + 8, y + 3, 3, PAL.outline);
 }
 
+const STAIRS_STEPS = 10;
+const STAIRS_H = BACK_WALL_H - 8; // the top step, just under the top of the walls (the upper floor is cut off)
+const STAIRS_PATH_C = COOP_STAIRS_COL + 0.48; // where the kids walk up
+
+/** Point on the stairs `u` of the way up (see CoopAnchors.stairs). */
+function stairsAt(grid: GardenGrid, u: number): Point & { groundY: number } {
+  const r = COOP_ROWS - u * (COOP_ROWS - COOP_STAIRS_TOP_ROW);
+  const floor = grid.corner(STAIRS_PATH_C, r);
+  return { ...up(floor, u * STAIRS_H), groundY: floor.y };
+}
+
+/** Wooden stairs along the left wall of the room, from the open front up to the cut-off upper floor, with a handrail. */
+function stairs(g: G, grid: GardenGrid): void {
+  const c0 = COOP_STAIRS_COL + 0.04;
+  const c1 = COOP_STAIRS_COL + 0.92;
+  const rise = STAIRS_H / STAIRS_STEPS;
+  const run = (COOP_ROWS - COOP_STAIRS_TOP_ROW) / STAIRS_STEPS;
+  const at = (c: number, r: number, h: number) => up(grid.corner(c, r), h);
+  const wood = shade(PAL.wood, 1.18);
+  // the side under the steps
+  poly(g, toPts([at(c1, COOP_ROWS, 0), at(c1, COOP_STAIRS_TOP_ROW, 0), at(c1, COOP_STAIRS_TOP_ROW, STAIRS_H), at(c1, COOP_ROWS - run, rise)]), shade(PAL.wood, 0.78), PAL.outline, 3);
+  for (let k = STAIRS_STEPS - 1; k >= 0; k--) {
+    const rf = COOP_ROWS - k * run;
+    const rb = rf - run;
+    const h = (k + 1) * rise;
+    poly(g, toPts([at(c0, rf, h - rise), at(c1, rf, h - rise), at(c1, rf, h), at(c0, rf, h)]), PAL.wood, PAL.outline, 2); // riser
+    poly(g, toPts([at(c0, rf, h), at(c1, rf, h), at(c1, rb, h), at(c0, rb, h)]), wood, PAL.outline, 2); // tread
+    // the sawtooth edge on the side
+    poly(g, toPts([at(c1, rf, h - rise), at(c1, rf, h), at(c1, rb, h), at(c1, rf - run * 0, h - rise)]), shade(PAL.wood, 0.78), null);
+  }
+  // handrail on posts
+  const railH = 46;
+  for (let k = 0; k <= STAIRS_STEPS; k += 3) {
+    const r = COOP_ROWS - (k + 0.5) * run;
+    const h = Math.min(STAIRS_STEPS, k + 1) * rise;
+    const p = at(c1 - 0.06, r, h);
+    poly(g, toPts([{ x: p.x - 3, y: p.y }, { x: p.x + 3, y: p.y }, { x: p.x + 3, y: p.y - railH }, { x: p.x - 3, y: p.y - railH }]), PAL.woodDark, PAL.outline, 1.5);
+  }
+  const r0 = at(c1 - 0.06, COOP_ROWS - 0.5 * run, rise + railH);
+  const r1 = at(c1 - 0.06, COOP_STAIRS_TOP_ROW + 0.5 * run, STAIRS_H + railH);
+  line(g, r0.x, r0.y, r1.x, r1.y, 9, PAL.outline);
+  line(g, r0.x, r0.y, r1.x, r1.y, 5, PAL.woodDark);
+}
+
 /** Things that make the house cozy: rugs, a plant, a clock (none of them on a cell that matters). */
 function houseDecor(g: G, grid: GardenGrid): void {
-  rug(g, grid, 1, 2.75, 1.6, 1.2, [PAL.coral, PAL.mustard, PAL.coral]);
-  mat(g, grid, 3.15, 1.15, 3.85, 1.55, PAL.teal);
-  const clock = grid.corner(2.55, 0);
+  rug(g, grid, 2, 2.55, 1.5, 1.1, [PAL.coral, PAL.mustard, PAL.coral]);
+  mat(g, grid, COOP_WASHER_CELL[0] + 0.15, 1.15, COOP_WASHER_CELL[0] + 0.85, 1.55, PAL.teal);
+  const clock = grid.corner(COOP_CABINET_CELL[0] + 0.55, 0);
   wallClock(g, clock.x, clock.y - 150);
 }
 
@@ -352,7 +396,7 @@ function backWall(g: G, grid: GardenGrid): Point {
   poly(g, toPts([bl, br, up(br, 10), up(bl, 10)]), shade(PAL.wood, 1.1), PAL.outline, 2);
 
   // room window with curtains
-  const wx = grid.corner(1.25, 0).x;
+  const wx = grid.corner(COOP_CHUTE_CELL[0] + 1.35, 0).x;
   const wy = bl.y - 120;
   poly(g, [[wx - 40, wy - 44], [wx + 40, wy - 44], [wx + 40, wy + 40], [wx - 40, wy + 40]], 0xcfe9ee, PAL.outline, 4);
   line(g, wx, wy - 44, wx, wy + 40, 4, PAL.outline);
@@ -365,7 +409,7 @@ function backWall(g: G, grid: GardenGrid): Point {
   pottedPlant(g, wx + 18, wy + 40, 0.8);
 
   // shelf with towels in the laundry room
-  const sx = grid.corner(4.2, 0).x;
+  const sx = grid.corner(COOP_GARDEN_COL - 0.8, 0).x;
   const sy = bl.y - 128;
   poly(g, [[sx - 46, sy], [sx + 46, sy], [sx + 46, sy + 8], [sx - 46, sy + 8]], PAL.wood, PAL.outline, 2);
   [[-30, PAL.teal], [-4, 0xf4d9a6], [22, PAL.coral]].forEach(([dx, color]) => {
@@ -410,6 +454,7 @@ export function drawCoopScene(layers: { ground: G; line: G; front: G }): CoopAnc
   const chute = backWall(g, grid);
   leftWall(g, grid);
   houseDecor(g, grid);
+  stairs(g, grid);
   frontEdge(g, grid);
   const sillBack = grid.corner(COOP_GARDEN_COL, COOP_WINDOW_ROW);
   const sillFront = grid.corner(COOP_GARDEN_COL, COOP_WINDOW_ROW + 1);
@@ -418,7 +463,7 @@ export function drawCoopScene(layers: { ground: G; line: G; front: G }): CoopAnc
   // drying line in the garden
   const lineG = layers.line;
   const poleXl = grid.corner(COOP_GARDEN_COL + 1, COOP_WIRE_ROW + 0.5).x;
-  const poleXr = grid.corner(COOP_COLS - POLE_INSET, COOP_WIRE_ROW + 0.5).x;
+  const poleXr = grid.corner(COOP_LINE_COLS[COOP_LINE_COLS.length - 1] + 1 - POLE_INSET, COOP_WIRE_ROW + 0.5).x;
   const groundY = coopLineGroundY(grid);
   const topY = groundY - WIRE_HEIGHT;
   drawPole(lineG, poleXl, topY, groundY);
@@ -455,5 +500,5 @@ export function drawCoopScene(layers: { ground: G; line: G; front: G }): CoopAnc
     houseX: garden.corner(garden.cols / 2, COOP_ROWS).x,
     lineSlots: lineSlots.map((s) => ({ ...s, col: s.col - COOP_GARDEN_COL })),
   };
-  return { grid, gardenGrid: garden, lineSlots, chute, sill, fx, walls: wallPieces(grid) };
+  return { grid, gardenGrid: garden, lineSlots, chute, sill, fx, stairs: (u) => stairsAt(grid, u), walls: wallPieces(grid) };
 }
