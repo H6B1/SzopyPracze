@@ -22,7 +22,7 @@ import { Rng } from '../core/rng';
 import { drawBush, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawTree, drawWire } from './drawProps';
 import type { YardAnchors } from './drawYard';
 import { gardenGrid, type GardenGrid, type Point } from './gardenGrid';
-import { CELL_H, CELL_W, GARDEN_FRONT_Y, YARD_DEPTH } from './layout';
+import { CELL_H, CELL_W, DEPTH_DX_PER_DY, GARDEN_FRONT_Y, YARD_DEPTH } from './layout';
 import { PAL, shade } from './palette';
 import { dashedLine, line, poly, type Pt } from './shapes';
 
@@ -232,13 +232,34 @@ function mat(g: G, grid: GardenGrid, c0: number, r0: number, c1: number, r1: num
   }
 }
 
-/** A round wall clock on the back wall. */
+/** A round wall clock on the back wall: a short wooden drum sticking out, with the face in front. */
 function wallClock(g: G, x: number, y: number): void {
+  const d = 9; // how far it sticks out
+  const fx = x - d * 0.75;
+  const fy = y + d;
+  g.fillStyle(PAL.outline, 0.18).fillCircle(x + 6, y + 4, 22); // shadow on the wall
   g.fillStyle(PAL.woodDark, 1).fillCircle(x, y, 20);
-  g.fillStyle(0xffffff, 1).fillCircle(x, y, 15);
   g.lineStyle(3, PAL.outline, 1).strokeCircle(x, y, 20);
-  line(g, x, y, x, y - 10, 3, PAL.outline);
-  line(g, x, y, x + 8, y + 3, 3, PAL.outline);
+  // the drum's side: the band between the back and the front circle
+  poly(g, [[x + 14, y - 14], [fx + 14, fy - 14], [fx - 14, fy + 14], [x - 14, y + 14]], PAL.woodDark, null);
+  g.fillStyle(PAL.wood, 1).fillCircle(fx, fy, 20);
+  g.lineStyle(3, PAL.outline, 1).strokeCircle(fx, fy, 20);
+  g.fillStyle(0xffffff, 1).fillCircle(fx, fy, 15);
+  g.lineStyle(2, PAL.outline, 1).strokeCircle(fx, fy, 15);
+  line(g, fx, fy, fx, fy - 10, 3, PAL.outline);
+  line(g, fx, fy, fx + 8, fy + 3, 3, PAL.outline);
+  g.fillStyle(PAL.outline, 1).fillCircle(fx, fy, 2.5);
+}
+
+/**
+ * A box sticking out of the back wall: `x0`..`x1` along the wall, from `d0` to `d1` px out of it, `h` high,
+ * its bottom at `yBase` on the wall. Shows the front, the top and the right side (like the stations).
+ */
+function wallBox(g: G, x0: number, x1: number, yBase: number, d0: number, d1: number, h: number, color: number): void {
+  const p = (x: number, d: number, hh: number): [number, number] => [x - d * DEPTH_DX_PER_DY, yBase + d - hh];
+  poly(g, [p(x1, d0, 0), p(x1, d1, 0), p(x1, d1, h), p(x1, d0, h)], shade(color, 0.75), PAL.outline, 2); // right side
+  poly(g, [p(x0, d0, h), p(x1, d0, h), p(x1, d1, h), p(x0, d1, h)], shade(color, 1.15), PAL.outline, 2); // top
+  poly(g, [p(x0, d1, 0), p(x1, d1, 0), p(x1, d1, h), p(x0, d1, h)], color, PAL.outline, 2); // front
 }
 
 const STAIRS_STEPS = 10;
@@ -445,13 +466,19 @@ function backWall(g: G, grid: GardenGrid): Point {
   poly(g, [[wx - 46, wy + 40], [wx + 46, wy + 40], [wx + 46, wy + 47], [wx - 46, wy + 47]], PAL.wood, PAL.outline, 2); // window sill
   pottedPlant(g, wx + 18, wy + 40, 0.8);
 
-  // shelf with towels in the laundry room
-  const sx = grid.corner(COOP_GARDEN_COL - 0.8, 0).x;
+  // shelf with stacks of towels in the laundry room, sticking out of the wall
+  const sx = grid.corner(COOP_GARDEN_COL - 0.85, 0).x;
   const sy = bl.y - 128;
-  poly(g, [[sx - 46, sy], [sx + 46, sy], [sx + 46, sy + 8], [sx - 46, sy + 8]], PAL.wood, PAL.outline, 2);
-  [[-30, PAL.teal], [-4, 0xf4d9a6], [22, PAL.coral]].forEach(([dx, color]) => {
-    poly(g, [[sx + dx - 12, sy - 22], [sx + dx + 12, sy - 22], [sx + dx + 12, sy], [sx + dx - 12, sy]], color, PAL.outline, 2);
-    line(g, sx + dx - 12, sy - 14, sx + dx + 12, sy - 14, 2, shade(color, 0.8));
+  softPoly(g, (k) => [{ x: sx - 50, y: sy + 8 }, { x: sx + 54, y: sy + 8 }, { x: sx + 54 + 8 * k, y: sy + 30 + 10 * k }, { x: sx - 50, y: sy + 24 + 10 * k }], PAL.outline, 0.18); // its shadow on the wall
+  for (const dx of [-34, 34]) {
+    wallBox(g, sx + dx - 3, sx + dx + 3, sy + 26, 0, 20, 26, PAL.woodDark); // brackets
+  }
+  wallBox(g, sx - 50, sx + 50, sy + 7, 0, 30, 7, PAL.wood);
+  [[-30, PAL.teal, 2], [-2, 0xf4d9a6, 3], [26, PAL.coral, 2]].forEach(([dx, color, n]) => {
+    for (let k = 0; k < n; k++) {
+      const x = sx + dx - 2 * (k % 2);
+      wallBox(g, x - 12, x + 12, sy - k * 9, 4, 24, 9, k % 2 ? shade(color, 0.92) : color);
+    }
   });
 
   // laundry chute: a metal pipe coming down from the floor above, ending in a hatch near the floor
