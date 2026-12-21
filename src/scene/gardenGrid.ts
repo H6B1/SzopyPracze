@@ -26,9 +26,8 @@ export interface GardenGrid {
   cellCorners(col: number, row: number): [Point, Point, Point, Point];
 }
 
-export function gardenGrid(leftX: number): GardenGrid {
-  const cols = GARDEN_COLS;
-  const rows = GARDEN_ROWS;
+/** Grid of `cols` x `rows` cells with its front-left corner at `leftX` (default: one versus garden). */
+export function gardenGrid(leftX: number, cols = GARDEN_COLS, rows = GARDEN_ROWS): GardenGrid {
   const pointAt = (c: number, depth: number): Point => ({
     x: leftX + c * CELL_W + depth * DEPTH_DX_PER_DY,
     y: GARDEN_FRONT_Y - depth,
