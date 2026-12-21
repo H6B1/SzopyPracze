@@ -7,11 +7,12 @@ import {
   RACCOON_COUNT,
   RACCOON_COLORS,
   TEMPO_OPTIONS,
+  type ObstacleOption,
 } from '../config';
 import { raccoonName, t } from '../i18n';
 import type { TranslationKey } from '../i18n/en';
 import { TEX } from '../game/textures';
-import { saveSession, session } from '../core/session';
+import { activePlayerCount, optionAvailable, saveSession, session } from '../core/session';
 import { createButton } from '../ui/Button';
 import { ICON } from '../ui/icons';
 import { createKeyHint } from '../ui/keyHint';
@@ -50,11 +51,17 @@ export class MenuScene extends Phaser.Scene {
     const tape = createTape(this, 0, 0, t(`mode.${session.mode}`), 36, 15).setDepth(6);
     tape.setPosition(logo.x + logo.displayWidth / 2 + tape.getBounds().width / 2 - 90, 134);
     // all options are sliders; the player count rebuilds the panels, so it applies on release
-    this.sliderRow(t('menu.players'), 250, [1, 2, 3], (n) => t(`players.${n}` as TranslationKey), session.playerCount, (n) => {
-      this.change(() => {
-        session.playerCount = n;
-      });
-    }, true);
+    if (session.mode === 'coop') {
+      // co-op is always for two: the row just says so
+      this.optionLabel(t('menu.players'), 250);
+      this.add.text(930, 250, t('players.2'), { fontFamily: FONT, fontSize: '34px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
+    } else {
+      this.sliderRow(t('menu.players'), 250, [1, 2, 3], (n) => t(`players.${n}` as TranslationKey), session.playerCount, (n) => {
+        this.change(() => {
+          session.playerCount = n;
+        });
+      }, true);
+    }
     this.sliderRow(t('menu.duration'), 320, [...MATCH_DURATIONS_MIN], (n) => t('menu.minutes', { n }), session.durationMin, (n) => {
       session.durationMin = n;
       saveSession();
@@ -115,7 +122,7 @@ export class MenuScene extends Phaser.Scene {
 
   /** Fourth option row: opens the obstacle selector; shows how many obstacles and helps are on. */
   private drawObstaclesButton(): void {
-    const all = Object.values(session.obstacles);
+    const all = Object.entries(session.obstacles).filter(([o]) => optionAvailable(o as ObstacleOption)).map(([, on]) => on);
     const y = 458;
     this.add.text(260, y, t('menu.obstacles'), { fontFamily: FONT, fontSize: `${OPTION_FONT}px`, color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
     createButton(this, {
@@ -141,7 +148,7 @@ export class MenuScene extends Phaser.Scene {
     set: (v: number) => void,
     commitOnRelease = false,
   ): void {
-    this.add.text(260, y, label, { fontFamily: FONT, fontSize: `${OPTION_FONT}px`, color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
+    this.optionLabel(label, y);
     createStepSlider(this, {
       x: 690,
       y,
@@ -154,15 +161,20 @@ export class MenuScene extends Phaser.Scene {
     });
   }
 
+  private optionLabel(label: string, y: number): void {
+    this.add.text(260, y, label, { fontFamily: FONT, fontSize: `${OPTION_FONT}px`, color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
+  }
+
   private drawPlayerPanels(): void {
     const panelW = 540;
     const gap = 40;
-    const total = session.playerCount * panelW + (session.playerCount - 1) * gap;
+    const count = activePlayerCount();
+    const total = count * panelW + (count - 1) * gap;
     const startX = (GAME_WIDTH - total) / 2 + panelW / 2;
     const top = 526;
     const panelH = 412;
 
-    for (let i = 0; i < session.playerCount; i++) {
+    for (let i = 0; i < count; i++) {
       const cx = startX + i * (panelW + gap);
       const p = session.players[i];
 

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, HELP_OPTIONS, OBSTACLE_OPTIONS, type ObstacleOption } from '../config';
-import { saveSession, session } from '../core/session';
+import { optionAvailable, saveSession, session } from '../core/session';
 import { t } from '../i18n';
 import type { TranslationKey } from '../i18n/en';
 import { createButton } from '../ui/Button';
@@ -71,10 +71,10 @@ export class ObstaclesScene extends Phaser.Scene {
     };
 
     header('obstacles.hazards');
-    OBSTACLE_OPTIONS.forEach(row);
+    OBSTACLE_OPTIONS.filter(optionAvailable).forEach(row);
     y += 10;
     header('obstacles.helps');
-    HELP_OPTIONS.forEach(row);
+    HELP_OPTIONS.filter(optionAvailable).forEach(row);
     const contentH = y - ROW_H / 2 + 20 - viewTop;
     const maxScroll = Math.max(0, contentH - viewH);
 

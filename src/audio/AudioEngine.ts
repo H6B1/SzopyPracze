@@ -20,7 +20,13 @@ export type Sfx =
   | 'thunder'
   | 'sun'
   | 'tick'
-  | 'timeUp';
+  | 'timeUp'
+  | 'load'
+  | 'pour'
+  | 'fold'
+  | 'washDone'
+  | 'chute'
+  | 'putDown';
 
 export type Loop = 'rain' | 'wind';
 
@@ -202,6 +208,24 @@ class AudioEngine {
         return this.burst(1.8, 'lowpass', 400, 0.7, 0, 60);
       case 'tick':
         return this.tone(1200, 0.04, 'square', 0.08);
+      case 'load':
+        // the washer door: a thump and a click
+        this.tone(160, 0.14, 'sine', 0.4, 0, 110);
+        return this.tone(1100, 0.03, 'square', 0.1, 0.1);
+      case 'pour':
+        // glug glug
+        for (let i = 0; i < 3; i++) this.tone(260 - i * 30, 0.09, 'sine', 0.35, i * 0.12, 420 - i * 40);
+        return;
+      case 'fold':
+        return this.burst(0.15, 'bandpass', 1600, 0.25, 0, 900); // a soft swish of cloth
+      case 'washDone':
+        [784, 988, 1175].forEach((f, i) => this.tone(f, 0.18, 'sine', 0.25, i * 0.14)); // the washer's little tune
+        return;
+      case 'chute':
+        this.burst(0.3, 'lowpass', 700, 0.4);
+        return this.tone(300, 0.2, 'sine', 0.25, 0.05, 160);
+      case 'putDown':
+        return this.tone(380, 0.12, 'sine', 0.3, 0, 220);
       case 'timeUp':
         [784, 659, 523].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.35, i * 0.15));
         this.tone(392, 0.7, 'triangle', 0.35, 0.45);

@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "sim": "rolldown tools/balance-sim.ts --platform node --format esm -o node_modules/.cache/balance-sim.mjs > /dev/null && node node_modules/.cache/balance-sim.mjs"
+    "sim": "rolldown tools/balance-sim.ts --platform node --format esm -o node_modules/.cache/balance-sim.mjs > /dev/null && node node_modules/.cache/balance-sim.mjs",
+    "sim:coop": "rolldown tools/coop-sim.ts --platform node --format esm -o node_modules/.cache/coop-sim.mjs > /dev/null && node node_modules/.cache/coop-sim.mjs"
   },
   "dependencies": {
     "@fontsource/chewy": "^5.3.1",
