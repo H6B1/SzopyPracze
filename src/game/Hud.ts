@@ -67,7 +67,7 @@ export class Hud {
 
   update(scores: number[], secondsLeft: number): void {
     scores.forEach((s, i) => {
-      if (this.shown[i] === s) return;
+      if (!this.scores[i] || this.shown[i] === s) return;
       this.shown[i] = s;
       this.scores[i].setText(String(s));
     });
