@@ -35,6 +35,8 @@ export interface SessionSettings {
   soundsOn: boolean;
   /** Which obstacles and helps happen in the game. */
   obstacles: Record<ObstacleOption, boolean>;
+  /** The same for co-op, kept apart: there the obstacles are off unless somebody switches them on. */
+  coopObstacles: Record<ObstacleOption, boolean>;
 }
 
 const STORAGE_KEY = 'szopy.session';
@@ -53,6 +55,7 @@ function defaults(): SessionSettings {
     musicOn: true,
     soundsOn: true,
     obstacles: Object.fromEntries([...OBSTACLE_OPTIONS, ...HELP_OPTIONS].map((o) => [o, true])) as Record<ObstacleOption, boolean>,
+    coopObstacles: Object.fromEntries([...OBSTACLE_OPTIONS.map((o) => [o, false]), ...HELP_OPTIONS.map((o) => [o, true])]) as Record<ObstacleOption, boolean>,
   };
 }
 
@@ -72,6 +75,7 @@ function load(): SessionSettings {
     if (typeof raw.soundsOn === 'boolean') base.soundsOn = raw.soundsOn;
     for (const o of Object.keys(base.obstacles) as ObstacleOption[]) {
       if (typeof raw.obstacles?.[o] === 'boolean') base.obstacles[o] = raw.obstacles[o];
+      if (typeof raw.coopObstacles?.[o] === 'boolean') base.coopObstacles[o] = raw.coopObstacles[o];
     }
     if (Array.isArray(raw.players)) {
       raw.players.slice(0, MAX_PLAYERS).forEach((p: Partial<PlayerSetup>, i: number) => {
@@ -93,6 +97,11 @@ export const session: SessionSettings = load();
 /** How many raccoons play: co-op is always for two. */
 export function activePlayerCount(): number {
   return session.mode === 'coop' ? COOP_PLAYERS : session.playerCount;
+}
+
+/** The obstacle switches of the session's mode. */
+export function activeObstacles(): Record<ObstacleOption, boolean> {
+  return session.mode === 'coop' ? session.coopObstacles : session.obstacles;
 }
 
 /** Whether an obstacle or help can happen in the session's mode. */

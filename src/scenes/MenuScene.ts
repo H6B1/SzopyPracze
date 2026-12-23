@@ -12,7 +12,7 @@ import {
 import { raccoonName, t } from '../i18n';
 import type { TranslationKey } from '../i18n/en';
 import { TEX } from '../game/textures';
-import { activePlayerCount, optionAvailable, saveSession, session } from '../core/session';
+import { activeObstacles, activePlayerCount, optionAvailable, saveSession, session } from '../core/session';
 import { createButton } from '../ui/Button';
 import { ICON } from '../ui/icons';
 import { createKeyHint } from '../ui/keyHint';
@@ -122,7 +122,7 @@ export class MenuScene extends Phaser.Scene {
 
   /** Fourth option row: opens the obstacle selector; shows how many obstacles and helps are on. */
   private drawObstaclesButton(): void {
-    const all = Object.entries(session.obstacles).filter(([o]) => optionAvailable(o as ObstacleOption)).map(([, on]) => on);
+    const all = Object.entries(activeObstacles()).filter(([o]) => optionAvailable(o as ObstacleOption)).map(([, on]) => on);
     const y = 458;
     this.add.text(260, y, t('menu.obstacles'), { fontFamily: FONT, fontSize: `${OPTION_FONT}px`, color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
     createButton(this, {

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { COOP_COLS, COOP_GARDEN_COL, COOP_ROWS, GAME_WIDTH, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, TOUCH_PAD_Y, type ObstacleOption, type ObstacleType } from '../config';
 import { randomSeed, Rng } from '../core/rng';
-import { optionAvailable, session } from '../core/session';
+import { activeObstacles, optionAvailable, session } from '../core/session';
 import { audio } from '../audio/AudioEngine';
 import { setMusicForMode } from '../audio/Music';
 import { Clouds } from '../effects/Clouds';
@@ -54,10 +54,6 @@ const COOP_SOUNDS: Record<CoopEvent['kind'], Sfx> = {
   unhang: 'unhang',
   load: 'load',
   unload: 'pickUp',
-  detergent: 'pickUp',
-  pour: 'pour',
-  fold: 'fold',
-  unfold: 'pickUp',
   deliver: 'deliver',
 };
 
@@ -117,7 +113,7 @@ export class GameScene extends Phaser.Scene {
     else this.createVersus(styles, seed, obstacleSeed);
     this.wind = new Wind(this);
     // some options don't exist in co-op (the friend)
-    const options = Object.fromEntries(Object.entries(session.obstacles).map(([o, on]) => [o, on && optionAvailable(o as ObstacleOption)])) as typeof session.obstacles;
+    const options = Object.fromEntries(Object.entries(activeObstacles()).map(([o, on]) => [o, on && optionAvailable(o as ObstacleOption)])) as ReturnType<typeof activeObstacles>;
     this.obstacles = new ObstacleScheduler(new Rng(obstacleSeed + 1), session.tempo, options);
     this.targetRng = new Rng(obstacleSeed + 2);
     this.traffic = new Traffic(new Rng(obstacleSeed + 3), CAR_PAINTS.length);
@@ -172,10 +168,11 @@ export class GameScene extends Phaser.Scene {
       return drawCoopScene({ ground, line, front });
     });
     addCoopWalls(this, anchors.walls);
+    const [gateLeaf] = addCoopWalls(this, [anchors.gate]);
     this.yards = [anchors.fx];
-    const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, session.obstacles.puddles);
+    const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, activeObstacles().puddles);
     const raccoons = model.players.map((_, i) => session.players[i].raccoon);
-    const view = new CoopView(this, model, anchors, raccoons);
+    const view = new CoopView(this, model, anchors, raccoons, gateLeaf);
     // the left pad in front of the house, the right one in front of the garden
     const left = anchors.grid.leftX;
     const split = left + COOP_GARDEN_COL * CELL_W;
@@ -202,7 +199,7 @@ export class GameScene extends Phaser.Scene {
 
     const dt = (Math.min(delta, 100) / 1000) * this.timeScale;
     for (const e of this.obstacles.update(dt)) this.handleObstacle(e);
-    this.traffic.paused = this.obstacleFx.roadBlocked || !!this.coop?.model.arrival; // a school bus stands in the street
+    this.traffic.paused = this.obstacleFx.roadBlocked || !!this.coop?.view.busInStreet; // a school bus stands in the street
     for (const car of this.traffic.update(dt)) this.obstacleFx.addCar(car);
     this.obstacleFx.update(dt);
     if (this.coop) this.updateCoop(dt, this.coop);

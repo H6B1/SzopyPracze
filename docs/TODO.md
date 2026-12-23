@@ -1,7 +1,6 @@
 # TODO / pomysły na później
 
-- [ ] **Kooperacja – grywalna na gałęzi `coop`** (zostało: brudy od dzieci z autobusu, testy na ekranie, balans gwiazdek): 2 graczy, bez pomocnika, wspólny dom w przekroju i ogród,
-  mniej prania, ale więcej kroków (uprać, wywiesić, zebrać, złożyć, schować), proszek do pralki z szafki. Projekt: `docs/COOP_DESIGN.md`.
+- [ ] **Kooperacja (alfa)**: uproszczona dla dzieci (`docs/COOP_DESIGN.md`); zostały testy na ekranie i progi gwiazdek.
 - [ ] *(odległe, pod znakiem zapytania)* **Gra przez internet: host i dołączanie kodem.** GitHub Pages to tylko statyczne pliki, więc gra łączy się bezpośrednio
   między przeglądarkami (WebRTC). Do zestawienia połączenia potrzebny jest mały pośrednik (signaling) – np. darmowy serwer PeerJS
   albo darmowy plan Firebase/Supabase; kod gry (np. 5 liter) to ID hosta. Host liczy całą grę, gość wysyła tylko ruchy i akcje,
