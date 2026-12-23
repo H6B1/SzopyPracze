@@ -50,7 +50,7 @@ Watch out for rain, strong wind, a cheeky bird, puddle-splashing cars and kids w
 Sometimes you get help too: a light breeze, sunshine, or a friend who drops by.
 Every obstacle and help can be switched off in the menu.
 
-### Co-op <sup>alpha</sup>
+### Co-op
 
 Two raccoons share one house and one garden, and one score. Very simple on purpose:
 it is meant to be playable by someone who is using a computer for the first time.

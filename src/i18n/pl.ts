@@ -68,7 +68,6 @@ export const pl: Record<TranslationKey, string> = {
   'mode.versusInfo': 'Każdy szop pierze\nw swoim ogródku.\nKto zbierze najwięcej\npunktów, wygrywa!',
   'mode.coopInfo': 'Gracie razem\njako jedna drużyna.\nPunkty wszystkich\nszopów się sumują.',
   'mode.play': 'Graj!',
-  'mode.alpha': 'Alfa',
   'hud.team': 'Razem',
   'end.title': 'Koniec czasu!',
   'end.winner': 'Wygrywa: {name}',

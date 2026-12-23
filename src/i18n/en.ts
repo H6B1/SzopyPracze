@@ -67,7 +67,6 @@ export const en = {
   'mode.versusInfo': 'Every raccoon washes\nin their own yard.\nThe one with the most\npoints wins!',
   'mode.coopInfo': 'You play together\nas one team.\nThe points of all\nraccoons add up.',
   'mode.play': 'Play!',
-  'mode.alpha': 'Alpha',
   'hud.team': 'Team',
   'end.winner': 'Winner: {name}',
   'end.draw': "It's a draw!",

@@ -11,7 +11,6 @@ import { audio } from '../audio/AudioEngine';
 import { setMenuMusic } from '../audio/Music';
 import { DISPLAY_FONT } from '../ui/fonts';
 import { logoTexture } from '../ui/logo';
-import { createTape } from '../ui/tape';
 import { addSettingsButton } from '../ui/settingsButton';
 import { addIcon, ICON } from '../ui/icons';
 import { applyModeTheme, UI, UI_FONT } from '../ui/theme';
@@ -225,7 +224,6 @@ export class ModeScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setShadow(0, 7, 'rgba(36, 64, 30, 0.35)', 0, true, true);
     const title = this.add.container(titleX, TITLE_Y, [titleText]);
-    if (mode === 'coop') title.add(createTape(this, titleText.width / 2 - 40, 68, t('mode.alpha'), 38));
     const content = this.add.container(0, 0);
     const grey = this.add.rectangle(0, 0, W, H, GREY, 1).setOrigin(0).setAlpha(0);
 

@@ -20,5 +20,5 @@ Każdy etap = wiele małych commitów.
     nowe ilustracje trybów i nowe ubrania, język w ustawieniach, żywsza muzyka w rywalizacji;
     przełączniki wł./wył. zmieniają się przy każdym stuknięciu; nowe ułatwienia: słońce (pranie schnie w mig) i wizyta znajomego – inne zwierzę – (1–3 zadania za gracza); przewijane okno przeszkód; testowe API `window.szopy` w trybie deweloperskim;
     słońce w stylu ryciny, każdy gracz ma innego znajomego; trzy style muzyki (ambient w menu, wyścig w rywalizacji, spotkanie przyjaciół w kooperacji).
-12. ✅ **Kooperacja** (alfa; `docs/COOP_DESIGN.md`) → wersja 1.1.0. Od 1.0.0 każda zmiana na osobnej gałęzi + PR.
+12. ✅ **Kooperacja** (`docs/COOP_DESIGN.md`) → wersja 1.1.0. Od 1.0.0 każda zmiana na osobnej gałęzi + PR.
 13. **Testy na prawdziwym dużym ekranie dotykowym** i poprawki po nich.
