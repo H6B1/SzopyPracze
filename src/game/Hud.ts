@@ -1,12 +1,16 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, RACCOON_COLORS } from '../config';
+import { audio } from '../audio/AudioEngine';
+import { COOP_STARS_PER_MIN, GAME_WIDTH, RACCOON_COLORS } from '../config';
+import { session } from '../core/session';
 import { t } from '../i18n';
 import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
+import { COOP_TEX, STAR_SIZE } from './coopTextures';
 import { TEX } from './textures';
 
 const DEPTH = 1500;
 const TIME_WARNING = 10; // s left when the clock turns coral
+const STAR_PX = 56;
 
 export interface HudPlayer {
   x: number; // center of the player's yard
@@ -20,8 +24,11 @@ export class Hud {
   private readonly shown: number[];
   /** Co-op only: the shared team score under the clock. */
   private readonly team?: Phaser.GameObjects.Text;
+  /** Co-op only: the stars earned so far, lit one by one during the match. */
+  private stars: Phaser.GameObjects.Image[] = [];
+  private lit = 0;
 
-  constructor(scene: Phaser.Scene, players: HudPlayer[], teamScore = false) {
+  constructor(private readonly scene: Phaser.Scene, players: HudPlayer[], teamScore = false) {
     const g = scene.add.graphics().setDepth(DEPTH);
     this.shown = players.map(() => -1);
     this.scores = players.map((p, i) => {
@@ -62,6 +69,9 @@ export class Hud {
         .text(cx, ty, '', { fontFamily: UI_FONT, fontSize: '34px', color: UI.inkCss, fontStyle: 'bold' })
         .setOrigin(0.5)
         .setDepth(DEPTH);
+      this.stars = COOP_STARS_PER_MIN.map((_, k) =>
+        scene.add.image(cx + (k - 1) * (STAR_PX + 4), ty + 60, COOP_TEX.star(false)).setScale(STAR_PX / STAR_SIZE).setDepth(DEPTH),
+      );
     }
   }
 
@@ -71,7 +81,14 @@ export class Hud {
       this.shown[i] = s;
       this.scores[i].setText(String(s));
     });
-    this.team?.setText(`${t('hud.team')}: ${scores.reduce((a, b) => a + b, 0)}`);
+    const total = scores.reduce((a, b) => a + b, 0);
+    this.team?.setText(`${t('hud.team')}: ${total}`);
+    const earned = COOP_STARS_PER_MIN.filter((need) => total >= need * session.durationMin).length;
+    while (this.lit < Math.min(earned, this.stars.length)) {
+      const star = this.stars[this.lit++].setTexture(COOP_TEX.star(true));
+      audio.play('deliver');
+      this.scene.tweens.add({ targets: star, scale: (STAR_PX / STAR_SIZE) * 1.8, duration: 220, yoyo: true, ease: 'Sine.easeOut' });
+    }
     const sec = Math.max(0, Math.ceil(secondsLeft));
     this.clock.setText(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`);
     this.clock.setColor(sec <= TIME_WARNING ? `#${PAL.coral.toString(16)}` : UI.inkCss);
