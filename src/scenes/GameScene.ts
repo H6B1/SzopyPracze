@@ -172,10 +172,11 @@ export class GameScene extends Phaser.Scene {
       return drawCoopScene({ ground, line, front });
     });
     addCoopWalls(this, anchors.walls);
+    const [gateLeaf] = addCoopWalls(this, [anchors.gate]);
     this.yards = [anchors.fx];
     const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, session.obstacles.puddles);
     const raccoons = model.players.map((_, i) => session.players[i].raccoon);
-    const view = new CoopView(this, model, anchors, raccoons);
+    const view = new CoopView(this, model, anchors, raccoons, gateLeaf);
     // the left pad in front of the house, the right one in front of the garden
     const left = anchors.grid.leftX;
     const split = left + COOP_GARDEN_COL * CELL_W;
@@ -202,7 +203,7 @@ export class GameScene extends Phaser.Scene {
 
     const dt = (Math.min(delta, 100) / 1000) * this.timeScale;
     for (const e of this.obstacles.update(dt)) this.handleObstacle(e);
-    this.traffic.paused = this.obstacleFx.roadBlocked || !!this.coop?.model.arrival; // a school bus stands in the street
+    this.traffic.paused = this.obstacleFx.roadBlocked || !!this.coop?.view.busInStreet; // a school bus stands in the street
     for (const car of this.traffic.update(dt)) this.obstacleFx.addCar(car);
     this.obstacleFx.update(dt);
     if (this.coop) this.updateCoop(dt, this.coop);

@@ -41,16 +41,28 @@ const STEAM_EVERY = 0.12;
 const RING_R = 30; // washing progress ring above the washer
 const BUS_DEPTH = 1302; // like the school bus of the ball obstacle: in the near lane, below the touch pads
 const KID_Y = FENCE_Y + 22; // feet on the sidewalk
-const KID_GAP = 0.06; // part of the arrival between two kids
+const KID_GAP = 0.05; // part of the arrival between two kids
 // parts of the arrival (0..1, see CoopModel.arrival): the bus pulls up, each kid hops out, walks to the stairs, climbs, vanishes upstairs
-const BUS_IN = 0.15;
-const BUS_OUT = 0.78;
-const KID_HOP = [0.17, 0.27] as const;
-const KID_WALK = [0.27, 0.36] as const;
-const KID_CLIMB = [0.36, 0.62] as const;
+const BUS_IN = 0.1;
+const BUS_OUT = [0.28, 0.5] as const;
+const KID_HOP = [0.1, 0.17] as const;
+const KID_WALK = [0.17, 0.68] as const; // gate, garden, doors, room
+const KID_CLIMB = [0.68, 0.83] as const;
+const GATE_OPEN = [0.14, 0.34] as const; // the last kid is through by then
+const GATE_OPEN_SCALE = 0.16; // the open leaf, seen almost edge on
 const KID_FADE = 0.05;
 const BADGE_DEPTH = 880; // count badges stay readable over the walls (below the progress bars)
 
+
+/** The point `k` (0..1) of the way along a path of straight segments. */
+function pointOnPath(path: { x: number; y: number }[], k: number): { x: number; y: number } {
+  const lengths = path.slice(1).map((p, i) => Math.hypot(p.x - path[i].x, p.y - path[i].y));
+  let left = k * lengths.reduce((a, b) => a + b, 0);
+  let i = 0;
+  while (i < lengths.length - 1 && left > lengths[i]) left -= lengths[i++];
+  const u = lengths[i] ? Math.min(1, left / lengths[i]) : 1;
+  return { x: path[i].x + (path[i + 1].x - path[i].x) * u, y: path[i].y + (path[i + 1].y - path[i].y) * u };
+}
 
 /** Shows a carried or lying thing: clothes (dirty, wet, dry or folded) or the detergent bottle. */
 function setCarry(img: Phaser.GameObjects.Image, c: Carry): void {
@@ -107,6 +119,7 @@ export class CoopView {
     private readonly model: CoopModel,
     private readonly anchors: CoopAnchors,
     raccoons: number[],
+    private readonly gateLeaf: Phaser.GameObjects.Image,
   ) {
     this.ground = scene.add.graphics().setDepth(0);
     this.top = scene.add.graphics().setDepth(900);
@@ -276,12 +289,21 @@ export class CoopView {
     this.needBottle.setY(this.washerTop.y - 44 + Math.sin(this.time * 6) * 5);
   }
 
-  /** The bus pulls up in front of the house, the kids hop out, run up the stairs and vanish upstairs; then the bus leaves. */
+  /** A school bus of the arriving kids stands or drives in the street. */
+  get busInStreet(): boolean {
+    return this.bus.visible && this.bus.x < GAME_WIDTH + BUS_W / 2;
+  }
+
+  /**
+   * The bus pulls up at the garden gate, the kids hop out, walk through the gate, the garden and the doors
+   * to the stairs and vanish upstairs.
+   */
   private syncKids(): void {
     const a = this.model.arrival;
     this.bus.setVisible(!!a);
     if (!a) {
       this.kids.forEach((k) => k.setVisible(false));
+      this.gateLeaf.scaleX = 1;
       return;
     }
     if (this.model.arrivals !== this.arrivalsSeen) {
@@ -292,12 +314,16 @@ export class CoopView {
     const t = 1 - a.left / a.total;
     const part = (from: number, to: number) => Phaser.Math.Clamp((t - from) / (to - from), 0, 1);
     const lerp = (p: { x: number; y: number }, q: { x: number; y: number }, k: number) => ({ x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k });
-    const bottom = this.anchors.stairs(0);
-    const stopX = this.anchors.stairsDoor.x + 60 - BUS_DOOR_DX;
+    const route = this.anchors.kidsRoute;
+    const gate = route[0];
+    const stopX = gate.x + 40 - BUS_DOOR_DX;
+    // the gate swings open for the kids and shuts behind them
+    const open = t > GATE_OPEN[0] && t < GATE_OPEN[1];
+    this.gateLeaf.scaleX = Phaser.Math.Linear(this.gateLeaf.scaleX, open ? GATE_OPEN_SCALE : 1, 0.2);
     const busX =
       t < BUS_IN
         ? -BUS_W + (stopX + BUS_W) * Phaser.Math.Easing.Cubic.Out(part(0, BUS_IN))
-        : stopX + (GAME_WIDTH + BUS_W - stopX) * Phaser.Math.Easing.Cubic.In(part(BUS_OUT, 1));
+        : stopX + (GAME_WIDTH + BUS_W - stopX) * Phaser.Math.Easing.Cubic.In(part(BUS_OUT[0], BUS_OUT[1]));
     this.bus.setX(busX);
     if (!this.kidsOut && t >= KID_HOP[0]) {
       this.kidsOut = true;
@@ -309,7 +335,7 @@ export class CoopView {
       const visible = i < a.kids && t >= KID_HOP[0] + d && t < KID_CLIMB[1] + d + KID_FADE;
       kid.setVisible(visible);
       if (!visible) return;
-      const curb = { x: this.anchors.stairsDoor.x + 60 + i * 24, y: KID_Y };
+      const curb = { x: gate.x, y: KID_Y };
       let at: { x: number; y: number };
       let ground: number;
       if (t < KID_WALK[0] + d) {
@@ -318,12 +344,10 @@ export class CoopView {
         at.y -= Math.abs(Math.sin(Math.PI * 3 * k)) * 20;
         ground = k < 0.5 ? BUS_DEPTH - 1 : KID_Y;
       } else if (t < KID_CLIMB[0] + d) {
-        // along the sidewalk to the front of the house, then in to the bottom step
         const k = part(KID_WALK[0] + d, KID_WALK[1] + d);
-        const door = this.anchors.stairsDoor;
-        at = k < 0.6 ? lerp(curb, door, k / 0.6) : lerp(door, bottom, (k - 0.6) / 0.4);
-        at.y -= Math.abs(Math.sin(Math.PI * 4 * k)) * 8;
+        at = pointOnPath([curb, ...route], k);
         ground = at.y;
+        at = { x: at.x, y: at.y - Math.abs(Math.sin(Math.PI * 24 * k)) * 7 };
       } else {
         const u = part(KID_CLIMB[0] + d, KID_CLIMB[1] + d);
         const step = this.anchors.stairs(u);

@@ -102,16 +102,16 @@ export function drawFenceRun(g: G, from: Point, to: Point, spacing = 70): void {
  * Decorative garden gate: tall posts with ball finials, a flowering arch above, and a painted
  * picket leaf with a curved top, hinges and a heart ornament, so it clearly reads as an entrance.
  */
-export function drawGate(g: G, centerX: number, baseY: number, width: number, color: number, flowers: number[]): void {
+export function drawGate(g: G, centerX: number, baseY: number, width: number, color: number, flowers: number[], parts: 'all' | 'leaf' | 'frame' = 'all'): void {
+  if (parts !== 'leaf') g.fillStyle(PAL.outline, 0.2).fillEllipse(centerX + 8, baseY + 3, width + 40, 9); // ground shadow of the whole gate
+  if (parts !== 'frame') drawGateLeaf(g, centerX, baseY, width, color);
+  if (parts !== 'leaf') drawGateFrame(g, centerX, baseY, width, flowers);
+}
+
+/** The swinging part of a gate: pickets on two rails, a heart, hinges and a latch. */
+function drawGateLeaf(g: G, centerX: number, baseY: number, width: number, color: number): void {
   const left = centerX - width / 2;
   const right = centerX + width / 2;
-  const postH = 84;
-  const archRise = 26;
-  const topY = baseY - postH;
-
-  // ground shadow of the whole gate
-  g.fillStyle(PAL.outline, 0.2).fillEllipse(centerX + 8, baseY + 3, width + 40, 9);
-
   // leaf: pickets whose tops follow a gentle arc, two rails, hinges
   const leafBottom = baseY - 4;
   const leafTop = baseY - 56;
@@ -135,6 +135,16 @@ export function drawGate(g: G, centerX: number, baseY: number, width: number, co
     g.fillStyle(PAL.outline, 1).fillRect(left + 2, hy2 - 3, 12, 6);
   }
   g.fillStyle(PAL.mustard, 1).fillCircle(right - 8, leafTop + 36, 4);
+
+}
+
+/** The fixed part of a gate: two posts and the flower arch. */
+function drawGateFrame(g: G, centerX: number, baseY: number, width: number, flowers: number[]): void {
+  const left = centerX - width / 2;
+  const right = centerX + width / 2;
+  const postH = 84;
+  const archRise = 26;
+  const topY = baseY - postH;
 
   // posts with ball finials
   for (const px of [left - 8, right + 8]) {
