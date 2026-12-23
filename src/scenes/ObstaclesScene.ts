@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, HELP_OPTIONS, OBSTACLE_OPTIONS, type ObstacleOption } from '../config';
-import { optionAvailable, saveSession, session } from '../core/session';
+import { activeObstacles, optionAvailable, saveSession } from '../core/session';
 import { t } from '../i18n';
 import type { TranslationKey } from '../i18n/en';
 import { createButton } from '../ui/Button';
@@ -58,10 +58,10 @@ export class ObstaclesScene extends Phaser.Scene {
         y,
         width: SLIDER_W,
         labels: [t('settings.off'), t('settings.on')],
-        index: session.obstacles[option] ? 1 : 0,
+        index: activeObstacles()[option] ? 1 : 0,
         labelSize: 34,
         onChange: (i) => {
-          session.obstacles[option] = i === 1;
+          activeObstacles()[option] = i === 1;
           saveSession();
         },
       });
