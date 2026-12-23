@@ -47,9 +47,9 @@ export class MenuScene extends Phaser.Scene {
 
     // back to the mode choice, and the chosen mode on a tape in the corner
     createButton(this, { x: 75, y: 70, width: 110, height: 90, label: '', icon: ICON.arrowBack, onClick: () => this.scene.start('Mode') });
-    // the mode on a tape stuck to the end of the logo (like "in progress" on the mode screen)
-    const tape = createTape(this, 0, 0, t(`mode.${session.mode}`), 36, 15).setDepth(6);
-    tape.setPosition(logo.x + logo.displayWidth / 2 + tape.getBounds().width / 2 - 90, 134);
+    // the mode on a tape stuck to the start of the logo, clear of the tail at its end
+    const tape = createTape(this, 0, 0, t(`mode.${session.mode}`), 36, -15).setDepth(6);
+    tape.setPosition(logo.x - logo.displayWidth / 2 - tape.getBounds().width / 2 + 40, 134);
     // all options are sliders; the player count rebuilds the panels, so it applies on release
     if (session.mode === 'coop') {
       // co-op is always for two: the row just says so
