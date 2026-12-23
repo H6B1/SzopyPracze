@@ -54,10 +54,6 @@ const COOP_SOUNDS: Record<CoopEvent['kind'], Sfx> = {
   unhang: 'unhang',
   load: 'load',
   unload: 'pickUp',
-  detergent: 'pickUp',
-  pour: 'pour',
-  fold: 'fold',
-  unfold: 'pickUp',
   deliver: 'deliver',
 };
 

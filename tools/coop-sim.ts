@@ -3,16 +3,11 @@
  * Run: npm run sim:coop  (prints the average team score per difficulty level)
  */
 import {
-  COOP_CABINET_CELL,
   COOP_COLS,
   COOP_GARDEN_COL,
   COOP_LAUNDRY_COL,
-  COOP_READY_BASKET_CELL,
   COOP_ROOM_DOOR_ROW,
   COOP_ROWS,
-  COOP_TABLE_CELL,
-  COOP_WASHER_CAPACITY,
-  COOP_WASHER_CELL,
   HELP_OPTIONS,
   MATCH_DURATIONS_MIN,
   OBSTACLE_OPTIONS,
@@ -37,6 +32,7 @@ interface Pace {
   act: number;
 }
 const PACES: Pace[] = [
+  { name: 'child', step: 1, act: 1.5 },
   { name: 'casual', step: 0.35, act: 0.5 },
   { name: 'skilled', step: 0.2, act: 0.25 },
 ];
@@ -64,38 +60,21 @@ function standNext([col, row]: readonly [number, number]): CellPos[] {
   );
 }
 
-const inGarden = (c: CellPos) => c.col >= COOP_GARDEN_COL;
-
-/** Where a bot wants to stand next (a set of cells: any of them will do), or null to wait. */
-function goals(m: CoopModel, i: number, garden: boolean): CellPos[] | null {
-  const c = m.players[i].carrying;
-  if (c === 'detergent') return standNext(m.doses <= 0 ? COOP_WASHER_CELL : COOP_CABINET_CELL);
-  if (c) {
-    if (c.state === 'dirty') return m.washerState === 'open' ? standNext(COOP_WASHER_CELL) : [{ col: COOP_LAUNDRY_COL - 1, row: COOP_ROOM_DOOR_ROW }]; // put it down by the door and help
-    if (c.state === 'dry') return standNext(COOP_TABLE_CELL);
-    if (c.state === 'folded') return standNext(COOP_READY_BASKET_CELL);
-    const free = m.line.slots.filter((s) => !s.item || s.item.state !== 'wet');
-    return free.length ? free : null;
-  }
-  const tasks: CellPos[] = [];
-  const houseTasks: CellPos[] = [];
-  const gardenTasks: CellPos[] = [];
-  if (m.washerState === 'done') houseTasks.push(...standNext(COOP_WASHER_CELL));
-  if (m.doses <= 0 && !m.players.some((p) => p.carrying === 'detergent')) houseTasks.push(...standNext(COOP_CABINET_CELL));
-  if (m.table?.state === 'folded') houseTasks.push(...standNext(COOP_TABLE_CELL));
-  const loading = m.players.filter((p) => p.carrying && p.carrying !== 'detergent' && p.carrying.state === 'dirty').length;
-  if (m.washerState === 'open' && m.washer.length + loading < COOP_WASHER_CAPACITY) houseTasks.push(...m.piles.map((p) => ({ col: p.col, row: p.row })));
-  houseTasks.push(...m.piles.filter((p) => p.items.some((it) => it.state !== 'dirty')).map((p) => ({ col: p.col, row: p.row })));
-  gardenTasks.push(...m.line.slots.filter((s) => s.item && s.item.state !== 'wet'));
-  gardenTasks.push(...m.line.ground.map((g) => ({ col: g.col, row: g.row })));
-  tasks.push(...(garden ? gardenTasks : houseTasks));
-  if (tasks.length === 0) tasks.push(...(garden ? houseTasks : gardenTasks));
-  return tasks.length ? tasks : null;
+/** Where a bot wants to stand next: the model's targets (next to them for stations); the two split house and garden. */
+function goals(m: CoopModel, i: number): CellPos[] | null {
+  const garden = i === 1;
+  const all = m.targets(i);
+  const mine = all.filter((c) => c.col >= COOP_GARDEN_COL === garden);
+  const chosen = mine.length && m.players[i].carrying.length === 0 ? mine : all;
+  const cells = chosen.flatMap((c) => (isCoopStation(c.col, c.row) ? standNext([c.col, c.row]) : [c]));
+  if (cells.length) return cells;
+  // a dirty thing with the washer busy: put it down by the door
+  return m.players[i].carrying.length ? [{ col: COOP_LAUNDRY_COL - 1, row: COOP_ROOM_DOOR_ROW }] : null;
 }
 
-function play(tempo: number, minutes: number, seed: number, pace: Pace): number {
+function play(tempo: number, minutes: number, seed: number, pace: Pace, hazards: Record<ObstacleOption, boolean>): number {
   const m = new CoopModel(new Rng(seed), new Rng(seed ^ 0x5bd1e995), tempo);
-  const obstacles = new ObstacleScheduler(new Rng((seed ^ 0x5bd1e995) + 1), tempo, { ...ALL_ON, friend: false });
+  const obstacles = new ObstacleScheduler(new Rng((seed ^ 0x5bd1e995) + 1), tempo, hazards);
   const busy = [0, 0];
   for (let time = 0; time < minutes * 60; time += DT) {
     for (const { phase, obstacle } of obstacles.update(DT)) {
@@ -117,7 +96,7 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace): number 
     for (let i = 0; i < 2; i++) {
       busy[i] -= DT;
       if (busy[i] > 0) continue;
-      const g = goals(m, i, i === 1);
+      const g = goals(m, i);
       if (!g) {
         busy[i] = 0.1;
         continue;
@@ -136,13 +115,17 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace): number 
   return m.score;
 }
 
-for (const minutes of [MATCH_DURATIONS_MIN[0], MATCH_DURATIONS_MIN[2]]) {
-  console.log(`Co-op match ${minutes} min, ${RUNS} seeds`);
-  for (const pace of PACES) {
-    for (const tempo of TEMPO_OPTIONS) {
-      const scores = Array.from({ length: RUNS }, (_, k) => play(tempo, minutes, 1000 + k * 77, pace));
-      const avg = scores.reduce((a, b) => a + b, 0) / RUNS;
-      console.log(`${pace.name.padEnd(8)} tempo ${String(tempo).padEnd(4)} team score avg ${avg.toFixed(1).padStart(6)}  min ${Math.min(...scores)}  max ${Math.max(...scores)}`);
+// the game's default (hazards off) and everything switched on
+const HELPS_ONLY = Object.fromEntries(Object.keys(ALL_ON).map((o) => [o, (HELP_OPTIONS as readonly string[]).includes(o) && o !== 'friend'])) as Record<ObstacleOption, boolean>;
+for (const [label, hazards] of [['default', HELPS_ONLY], ['all hazards', { ...ALL_ON, friend: false }]] as const) {
+  for (const minutes of [MATCH_DURATIONS_MIN[0], MATCH_DURATIONS_MIN[2]]) {
+    console.log(`Co-op match ${minutes} min, ${label}, ${RUNS} seeds`);
+    for (const pace of PACES) {
+      for (const tempo of TEMPO_OPTIONS) {
+        const scores = Array.from({ length: RUNS }, (_, k) => play(tempo, minutes, 1000 + k * 77, pace, hazards));
+        const avg = scores.reduce((a, b) => a + b, 0) / RUNS;
+        console.log(`${pace.name.padEnd(8)} tempo ${String(tempo).padEnd(4)} team score avg ${avg.toFixed(1).padStart(6)}  min ${Math.min(...scores)}  max ${Math.max(...scores)}`);
+      }
     }
   }
 }

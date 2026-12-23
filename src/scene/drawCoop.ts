@@ -1,12 +1,10 @@
 import Phaser from 'phaser';
 import {
-  COOP_CABINET_CELL,
   COOP_CHUTE_CELL,
   COOP_COLS,
   COOP_GARDEN_COL,
   COOP_GARDEN_DOOR_ROW,
   COOP_READY_BASKET_CELL,
-  COOP_TABLE_CELL,
   COOP_LAUNDRY_COL,
   COOP_LINE_COLS,
   COOP_ROOM_DOOR_ROW,
@@ -313,7 +311,7 @@ function stairs(g: G, grid: GardenGrid): void {
 function houseDecor(g: G, grid: GardenGrid): void {
   rug(g, grid, 2, 2.55, 1.5, 1.1, [PAL.coral, PAL.mustard, PAL.coral]);
   mat(g, grid, COOP_WASHER_CELL[0] + 0.15, 1.15, COOP_WASHER_CELL[0] + 0.85, 1.55, PAL.teal);
-  const clock = grid.corner(COOP_CABINET_CELL[0] + 0.55, 0);
+  const clock = grid.corner(COOP_LAUNDRY_COL + 0.55, 0);
   wallClock(g, clock.x, clock.y - 150);
 }
 
@@ -420,8 +418,6 @@ function houseShadows(g: G, grid: GardenGrid): void {
       return [at(col + 0.5 - w / 2 - grow * 0.5, row + 1 - d), at(col + 0.5 + w / 2 + grow * 2, row + 1 - d), at(col + 0.5 + w / 2 + grow * 2, row + 1 + grow), at(col + 0.5 - w / 2, row + 1 + grow)];
     }, ink, 0.26);
   blot(COOP_WASHER_CELL, 0.95, 0.5);
-  blot(COOP_CABINET_CELL, 0.9, 0.5);
-  blot(COOP_TABLE_CELL, 1, 0.45);
   blot(COOP_READY_BASKET_CELL, 0.9, 0.5);
 }
 
