@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GATE_COL, WIRE_ROW } from '../config';
 import { Rng } from '../core/rng';
 import { drawHouse, HOUSE_DEPTH_DX, HOUSE_DEPTH_DY, type HouseAnchors } from './drawHouse';
-import { drawBush, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawTree, drawWire } from './drawProps';
+import { drawBush, drawCrank, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawTree, drawWire } from './drawProps';
 import { gardenGrid, lineSlotCols, type GardenGrid } from './gardenGrid';
 import {
   CELL_H,
@@ -28,7 +28,17 @@ export interface YardAnchors {
   houseX: number;
   /** Hanging spots on the drying line: the cell the player stands in and where the peg is. */
   lineSlots: { col: number; row: number; pegX: number; pegY: number }[];
+  cover: LineCoverAnchor;
 }
+
+/** The cover over a drying line: from pole to pole (the crank is on the right one), at the height of the wire. */
+export interface LineCoverAnchor {
+  x0: number;
+  x1: number;
+  y: number;
+}
+
+export const CRANK_Y = 62; // height of the crank on its pole
 
 /**
  * Separate static layers, so moving objects can be sorted between them by their ground y:
@@ -167,6 +177,7 @@ export function drawYards(layers: YardLayers, styles: YardStyle[]): YardAnchors[
     const topY = groundY - WIRE_HEIGHT;
     drawPole(lineG, poleXl, topY, groundY);
     drawPole(lineG, poleXr, topY, groundY);
+    drawCrank(lineG, poleXr, groundY - CRANK_Y);
     const wireY = (x: number) => topY + 8 + WIRE_SAG * Math.sin((Math.PI * (x - poleXl)) / (poleXr - poleXl));
     const steps = 28;
     g.lineStyle(3, PAL.outline, 0.2); // wire shadow lies on the lawn, under everything
@@ -189,7 +200,7 @@ export function drawYards(layers: YardLayers, styles: YardStyle[]): YardAnchors[
       drawPeg(lineG, cell.x, wireY(cell.x));
       return { col, row: WIRE_ROW, pegX: cell.x, pegY: wireY(cell.x) };
     });
-    return { grid, door: houses[i].door, window: houses[i].window, houseX: (houses[i].x0 + houses[i].x1) / 2, lineSlots };
+    return { grid, door: houses[i].door, window: houses[i].window, houseX: (houses[i].x0 + houses[i].x1) / 2, lineSlots, cover: { x0: poleXl, x1: poleXr, y: topY + 8 } };
   });
 
   // 6) front fences with a gate per yard (drawn last: closest to the viewer)

@@ -17,8 +17,8 @@ import {
   GAME_WIDTH,
 } from '../config';
 import { Rng } from '../core/rng';
-import { drawBush, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawTree, drawWire } from './drawProps';
-import { FRONT_LAYER_Y, type YardAnchors } from './drawYard';
+import { drawBush, drawCrank, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawTree, drawWire } from './drawProps';
+import { CRANK_Y, FRONT_LAYER_Y, type YardAnchors } from './drawYard';
 import { gardenGrid, type GardenGrid, type Point } from './gardenGrid';
 import { CELL_H, CELL_W, DEPTH_DX_PER_DY, GARDEN_FRONT_Y, YARD_DEPTH } from './layout';
 import { bake } from '../game/textures';
@@ -534,6 +534,7 @@ export function drawCoopScene(layers: { ground: G; line: G; front: G }): CoopAnc
   const topY = groundY - WIRE_HEIGHT;
   drawPole(lineG, poleXl, topY, groundY);
   drawPole(lineG, poleXr, topY, groundY);
+  drawCrank(lineG, poleXr, groundY - CRANK_Y);
   const wireY = (x: number) => topY + 8 + WIRE_SAG * Math.sin((Math.PI * (x - poleXl)) / (poleXr - poleXl));
   const steps = 28;
   const pts = Array.from({ length: steps + 1 }, (_, k) => {
@@ -588,6 +589,7 @@ export function drawCoopScene(layers: { ground: G; line: G; front: G }): CoopAnc
     window: { x: gardenDoor.x, y: gardenDoor.y - 60 },
     houseX: garden.corner(garden.cols / 2, COOP_ROWS).x,
     lineSlots: lineSlots.map((s) => ({ ...s, col: s.col - COOP_GARDEN_COL })),
+    cover: { x0: poleXl, x1: poleXr, y: topY + 8 },
   };
   return { grid, gardenGrid: garden, lineSlots, chute, fx, kidsRoute, gate, stairs: (u) => stairsAt(grid, u), walls: wallPieces(grid) };
 }

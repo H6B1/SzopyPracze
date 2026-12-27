@@ -39,6 +39,17 @@ export function drawPole(g: G, x: number, topY: number, bottomY: number): void {
   box(g, x - 13, bottomY - 8, 26, 10, shade(PAL.sidewalk, 0.9), PAL.outline, 3); // concrete foot
 }
 
+/** Crank on a pole of the drying line that unrolls the cover: a small wheel with a handle. */
+export function drawCrank(g: G, x: number, y: number): void {
+  g.fillStyle(PAL.wood, 1).fillCircle(x, y, 13);
+  g.lineStyle(3, PAL.outline, 1).strokeCircle(x, y, 13);
+  g.lineStyle(7, PAL.outline, 1).lineBetween(x, y, x + 17, y + 13);
+  g.lineStyle(3, STEEL, 1).lineBetween(x, y, x + 17, y + 13);
+  g.fillStyle(PAL.coral, 1).fillCircle(x + 18, y + 14, 6);
+  g.lineStyle(3, PAL.outline, 1).strokeCircle(x + 18, y + 14, 6);
+  g.fillStyle(PAL.outline, 1).fillCircle(x, y, 3.5);
+}
+
 /** Steel wire along a list of points: dark body with a thin light shine. */
 export function drawWire(g: G, points: Point[]): void {
   for (const [width, color] of [[5, PAL.outline], [3, shade(STEEL, 0.85)], [1, 0xf2f6f8]] as const) {
