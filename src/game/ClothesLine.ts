@@ -1,6 +1,8 @@
 import {
   CAR_SPLASH_CHANCE,
   CLOTHES,
+  COVER_TIME,
+  COVER_TIME_MIN,
   PUDDLE_TIME,
   SUN_DRY_TIME,
   WIND_LIGHT_DRY_SPEEDUP,
@@ -59,6 +61,10 @@ export class ClothesLine {
   /** Seconds the rain puddles in front of the yard still last after the rain. */
   puddleLeft = 0;
   wind: WindState = 'none';
+  /** Seconds the cover over the line stays out. */
+  coverLeft = 0;
+  /** Seconds left of an announced or running event the cover helps against. */
+  private threatLeft = 0;
 
   /** `rng`: which clothes the obstacles hit. */
   constructor(
@@ -77,12 +83,40 @@ export class ClothesLine {
     return (this.raining && this.puddles) || this.puddleLeft > 0;
   }
 
+  get covered(): boolean {
+    return this.coverLeft > 0;
+  }
+
+  /** The crank works while there is something to protect the clothes from. */
+  get canCover(): boolean {
+    return !this.covered && (this.threatLeft > 0 || this.hasPuddle);
+  }
+
+  /** Clean clothes hang uncovered and something is coming: covering the line is the most urgent thing to do. */
+  get needsCover(): boolean {
+    return !this.covered && this.threatLeft > 0 && this.occupiedSlots((item) => item.state !== 'dirty').length > 0;
+  }
+
+  /** An event the cover helps against comes (and passes) within `seconds`. */
+  threaten(seconds: number): void {
+    this.threatLeft = Math.max(this.threatLeft, seconds);
+  }
+
+  /** Unrolls the cover; false when there is no reason to. */
+  coverUp(): boolean {
+    if (!this.canCover) return false;
+    this.coverLeft = Math.max(COVER_TIME_MIN, COVER_TIME / this.tempo);
+    return true;
+  }
+
   update(dt: number): void {
+    this.threatLeft = Math.max(0, this.threatLeft - dt);
+    this.coverLeft = Math.max(0, this.coverLeft - dt);
     if (this.puddleLeft > 0) this.puddleLeft = Math.max(0, this.puddleLeft - dt);
-    const dryRate = this.raining ? 0 : this.wind === 'light' ? WIND_LIGHT_DRY_SPEEDUP : 1;
+    const dryRate = this.raining && !this.covered ? 0 : this.wind === 'light' ? WIND_LIGHT_DRY_SPEEDUP : 1;
     this.slots.forEach((s, i) => {
       if (!s.item) return;
-      if (this.wind === 'strong' && this.rng.next() < 1 - Math.pow(1 - WIND_STRONG_DROP_CHANCE, dt)) {
+      if (this.wind === 'strong' && !this.covered && this.rng.next() < 1 - Math.pow(1 - WIND_STRONG_DROP_CHANCE, dt)) {
         this.dropFromSlot(i, 1); // blown to the right, with the wind
         return;
       }
@@ -127,7 +161,7 @@ export class ClothesLine {
 
   /** A car drives by in the lane next to the sidewalk: harmless unless there's a puddle. */
   splashByCar(): number[] {
-    if (!this.hasPuddle) return [];
+    if (!this.hasPuddle || this.covered) return [];
     const hit = this.occupiedSlots((item) => item.state !== 'dirty').filter(() => this.rng.next() < CAR_SPLASH_CHANCE);
     for (const i of hit) this.slots[i].item!.state = 'dirty';
     return hit;
@@ -141,7 +175,7 @@ export class ClothesLine {
   /** The bird's dropping lands on a slot: the item there gets dirty (unless it was taken down meanwhile). */
   birdHit(slot: number): boolean {
     const item = this.slots[slot].item;
-    if (!item || item.state === 'dirty') return false;
+    if (!item || item.state === 'dirty' || this.covered) return false;
     item.state = 'dirty';
     return true;
   }
@@ -153,13 +187,17 @@ export class ClothesLine {
     return i;
   }
 
-  /** Rain soaks everything again (drying restarts) and stops drying while it lasts. */
+  /** Rain soaks everything again (drying restarts) and stops drying while it lasts, unless the line is covered. */
   setRain(on: boolean): void {
     this.raining = on;
     if (!on) {
       this.puddleLeft = this.puddles ? PUDDLE_TIME : 0;
       return;
     }
+    if (!this.covered) this.soak();
+  }
+
+  private soak(): void {
     for (const s of this.slots) {
       if (s.item && s.item.state !== 'dirty') {
         s.item.state = 'wet';

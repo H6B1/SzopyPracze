@@ -1,4 +1,5 @@
 import {
+  BIRD_CROSS_TIME,
   FIRST_OBSTACLE_DELAY,
   FRIEND_JOBS_MAX,
   FRIEND_JOBS_MIN,
@@ -34,6 +35,14 @@ export type ObstaclePhase = 'warn' | 'start' | 'end';
 export interface ObstacleEvent {
   phase: ObstaclePhase;
   obstacle: Obstacle;
+}
+
+/** Seconds from the warning during which covering the line helps against an obstacle (0: a cover is no use). */
+export function threatTime(o: Obstacle, tempo: number): number {
+  const warning = OBSTACLE_WARNING_TIME / tempo;
+  if (o.type === 'bird') return warning + BIRD_CROSS_TIME;
+  if (o.type === 'rain' || (o.type === 'wind' && o.strength === 'strong')) return warning + o.duration;
+  return 0;
 }
 
 /**

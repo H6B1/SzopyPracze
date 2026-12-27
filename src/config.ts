@@ -33,6 +33,7 @@ export const TOSS_TIME = 0.8; // s a new dirty item flies from the house window 
 export const DIRTY_BASKET_CELL = [0, 0] as const; // left of the door
 export const CLEAN_BASKET_CELL = [2, 0] as const; // right of the door
 export const DRY_CRATE_CELL = [4, 3] as const; // front right corner: dry clothes are handed in here for points
+export const COVER_CELL = [4, 1] as const; // by the right pole of the line, where the crank is
 export const PLAYER_START_CELL = [2, 2] as const; // in the open (the gate would hide the raccoon), a step from the clean basket
 
 // ---- Helper (washes automatically) ----
@@ -53,6 +54,7 @@ export const COOP_ROOM_DOOR_ROW = 2; // door between the room and the laundry ro
 export const COOP_GARDEN_DOOR_ROW = 3; // door between the laundry room and the garden
 export const COOP_WIRE_ROW = 1;
 export const COOP_LINE_COLS = [7, 8, 9]; // clothespin places on the line (3: one washer load fills it)
+export const COOP_COVER_CELL = [10, 1] as const; // by the right pole of the line, where the crank is
 export const COOP_START = [[4, 2], [7, 3]] as const; // where the two raccoons start
 // Stations: [col, row]. Players can't step on them, they use them from a cell next to them.
 export const COOP_READY_BASKET_CELL = [1, 3] as const; // dry clothes go in here for points
@@ -120,9 +122,13 @@ export const OBSTACLE_OPTIONS: readonly ObstacleOption[] = ['rain', 'puddles', '
 export const HELP_OPTIONS: readonly ObstacleOption[] = ['windLight', 'sun', 'friend']; // things that make the game easier
 export const OBSTACLE_MIN_INTERVAL = 10; // s between obstacles (divided by tempo)
 export const OBSTACLE_MAX_INTERVAL = 25;
-export const OBSTACLE_WARNING_TIME = 2; // s of warning before the effect (divided by tempo)
+export const OBSTACLE_WARNING_TIME = 4; // s of warning before the effect (divided by tempo): time to run to the crank and cover the line
 export const SAME_OBSTACLES_FOR_ALL = true; // same obstacle sequence/timing for every player
 export const SAME_CLOTHES_FOR_ALL = true; // same clothes order for every player
+// Cover over the drying line: during a warning (or the event itself) the action at the crank unrolls it.
+// It keeps off rain, birds, strong wind and splashes; the ball still gets through.
+export const COVER_TIME = 14; // s it stays out (divided by tempo)
+export const COVER_TIME_MIN = 6; // s, at any tempo (a bird needs BIRD_CROSS_TIME to fly over)
 export const FIRST_OBSTACLE_DELAY = 15; // s before the first obstacle (divided by tempo)
 export const CAR_SPLASH_CHANCE = 0.35; // chance that each hung item gets splashed (dirty) by a car driving through a puddle
 export const RAIN_DURATION = 6; // s (divided by tempo); clothes don't dry while it rains
