@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { VIEW } from '../core/view';
 import {
   COOP_CHUTE_CELL,
   COOP_KIDS_COUNT,
@@ -6,7 +7,6 @@ import {
   COOP_WASHER_CAPACITY,
   COOP_WASHER_CELL,
   MOVE_TIME,
-  GAME_WIDTH,
   RACCOON_COLORS,
 } from '../config';
 import { LANE_Y } from '../scene/drawStreet';
@@ -292,7 +292,7 @@ export class CoopView {
 
   /** A school bus of the arriving kids stands or drives in the street. */
   get busInStreet(): boolean {
-    return this.bus.visible && this.bus.x < GAME_WIDTH + BUS_W / 2;
+    return this.bus.visible && this.bus.x < VIEW.right + BUS_W / 2;
   }
 
   /**
@@ -323,8 +323,8 @@ export class CoopView {
     this.gateLeaf.scaleX = Phaser.Math.Linear(this.gateLeaf.scaleX, open ? GATE_OPEN_SCALE : 1, 0.2);
     const busX =
       t < BUS_IN
-        ? -BUS_W + (stopX + BUS_W) * Phaser.Math.Easing.Cubic.Out(part(0, BUS_IN))
-        : stopX + (GAME_WIDTH + BUS_W - stopX) * Phaser.Math.Easing.Cubic.In(part(BUS_OUT[0], BUS_OUT[1]));
+        ? VIEW.left - BUS_W + (stopX - VIEW.left + BUS_W) * Phaser.Math.Easing.Cubic.Out(part(0, BUS_IN))
+        : stopX + (VIEW.right + BUS_W - stopX) * Phaser.Math.Easing.Cubic.In(part(BUS_OUT[0], BUS_OUT[1]));
     this.bus.setX(busX);
     if (!this.kidsOut && t >= KID_HOP[0]) {
       this.kidsOut = true;

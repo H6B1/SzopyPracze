@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { BALL_FLIGHT_TIME, BIRD_CROSS_TIME, GAME_HEIGHT, GAME_WIDTH, TRAFFIC_CROSS_TIME } from '../config';
+import { COVER_ALL, VIEW } from '../core/view';
+import { BALL_FLIGHT_TIME, BIRD_CROSS_TIME, TRAFFIC_CROSS_TIME } from '../config';
 import { audio } from '../audio/AudioEngine';
 import type { Obstacle } from '../game/ObstacleScheduler';
 import type { TrafficCar } from '../game/Traffic';
@@ -68,7 +69,7 @@ export class ObstacleFx {
     private readonly yards: YardAnchors[],
     private readonly hits: ObstacleHits,
   ) {
-    this.darkness = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x1d2a3a, 1).setOrigin(0).setAlpha(0).setDepth(RAIN_DEPTH - 1);
+    this.darkness = scene.add.rectangle(0, 0, COVER_ALL, COVER_ALL, 0x1d2a3a, 1).setAlpha(0).setDepth(RAIN_DEPTH - 1);
     this.rainGfx = scene.add.graphics().setDepth(RAIN_DEPTH);
     // puddles lie on the road right in front of the houses
     this.puddles = yards.map((y) => scene.add.image(y.houseX, LANE_Y.far + 14, TEX.puddle).setDepth(CAR_DEPTH - 1).setAlpha(0));
@@ -132,11 +133,11 @@ export class ObstacleFx {
     onReach: (yard: number) => void,
     dir: 1 | -1 = 1,
   ): Crossing {
-    const img = this.scene.add.image(dir === 1 ? -140 : GAME_WIDTH + 140, y, texture).setDepth(depth);
+    const img = this.scene.add.image(dir === 1 ? VIEW.left - 140 : VIEW.right + 140, y, texture).setDepth(depth);
     const c: Crossing = {
       img,
       dir,
-      speed: (GAME_WIDTH + 280) / time,
+      speed: (VIEW.right - VIEW.left + 280) / time,
       pending: [...targets].sort((a, b) => this.yardCenterX(a) - this.yardCenterX(b)),
       reachX: (yard) => this.yardCenterX(yard),
       onReach,
@@ -237,7 +238,7 @@ export class ObstacleFx {
     const pads = this.yards.map((y) => y.grid.leftX + YARD_WIDTH / 2);
     const gaps = [pads[0] - BUS_PAD_CLEARANCE, ...pads.slice(1).map((p, i) => (p + pads[i]) / 2), pads[pads.length - 1] + BUS_PAD_CLEARANCE];
     const kids = spots.reduce((sum, k) => sum + k.x, 0) / spots.length;
-    const inside = gaps.filter((x) => x > BUS_W / 2 && x < GAME_WIDTH - BUS_W / 2);
+    const inside = gaps.filter((x) => x > VIEW.left + BUS_W / 2 && x < VIEW.right - BUS_W / 2);
     return inside.sort((a, b) => Math.abs(a - kids) - Math.abs(b - kids))[0] ?? kids;
   }
 
@@ -307,7 +308,7 @@ export class ObstacleFx {
       c.img.x += c.speed * c.dir * dt;
       c.update?.(dt);
       while (c.pending.length && c.img.x >= c.reachX(c.pending[0])) c.onReach(c.pending.shift()!);
-      if (c.img.x > GAME_WIDTH + 140 || c.img.x < -140) {
+      if (c.img.x > VIEW.right + 140 || c.img.x < VIEW.left - 140) {
         c.img.destroy();
         this.crossings.splice(i, 1);
       }

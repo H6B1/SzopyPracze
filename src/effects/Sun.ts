@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { COVER_ALL } from '../core/view';
 import { Rng } from '../core/rng';
 
 const SUN_X = 170;
@@ -140,7 +140,7 @@ export class Sun {
       ])
       .setScale(1.05)
       .setDepth(-1.9);
-    this.glow = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, GLOW, 1).setOrigin(0).setAlpha(0).setDepth(GLOW_DEPTH);
+    this.glow = scene.add.rectangle(0, 0, COVER_ALL, COVER_ALL, GLOW, 1).setAlpha(0).setDepth(GLOW_DEPTH);
   }
 
   update(deltaMs: number): void {

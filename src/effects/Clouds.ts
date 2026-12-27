@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { CLOUD_COUNT, CLOUD_DRIFT_SPEED, CLOUD_SHAPE_COUNT, GAME_WIDTH } from '../config';
+import { VIEW } from '../core/view';
+import { CLOUD_COUNT, CLOUD_DRIFT_SPEED, CLOUD_SHAPE_COUNT } from '../config';
 import { Rng } from '../core/rng';
 
 interface Blob {
@@ -132,7 +133,7 @@ export class Clouds {
         img.setTexture(saved.texture).setPosition(saved.x, saved.y).setScale(saved.scale).setAlpha(saved.alpha);
         this.sprites[i].depthFactor = saved.scale;
       } else {
-        this.respawn(this.sprites[i], (i / CLOUD_COUNT) * GAME_WIDTH + Phaser.Math.FloatBetween(-80, 80));
+        this.respawn(this.sprites[i], VIEW.left + (i / CLOUD_COUNT) * (VIEW.right - VIEW.left) + Phaser.Math.FloatBetween(-80, 80));
       }
     }
   }
@@ -153,8 +154,8 @@ export class Clouds {
     const dt = Math.min(deltaMs, 100) / 1000;
     for (const s of this.sprites) {
       s.img.x += (CLOUD_DRIFT_SPEED + windPush) * s.depthFactor * dt;
-      if (s.img.x - s.img.displayWidth / 2 > GAME_WIDTH + 40) {
-        this.respawn(s, -s.img.displayWidth / 2 - 20);
+      if (s.img.x - s.img.displayWidth / 2 > VIEW.right + 40) {
+        this.respawn(s, VIEW.left - s.img.displayWidth / 2 - 20);
       }
     }
   }

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { CLOUD_WIND_PUSH_LIGHT, CLOUD_WIND_PUSH_STRONG, GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { VIEW } from '../core/view';
+import { CLOUD_WIND_PUSH_LIGHT, CLOUD_WIND_PUSH_STRONG } from '../config';
 
 export type WindStrength = 'none' | 'light' | 'strong';
 
@@ -113,7 +114,7 @@ export class Wind {
 
   private spawnLeaf(strong: boolean): void {
     if (this.leaves.length > 90) return;
-    const img = this.scene.add.image(-40, 0, 'leaf').setDepth(1101);
+    const img = this.scene.add.image(VIEW.left - 40, 0, 'leaf').setDepth(1101);
     img.setTint(Phaser.Utils.Array.GetRandom(LEAF_TINTS));
     img.setScale(Phaser.Math.FloatBetween(0.8, 1.4));
     const leaf: Leaf = {
@@ -139,7 +140,7 @@ export class Wind {
       l.baseY += l.drift * dt;
       l.img.y = l.baseY + Math.sin(l.age * l.freq + l.phase) * l.amp;
       l.img.rotation += l.spin * dt;
-      if (l.img.x > GAME_WIDTH + 60 || l.img.y > GAME_HEIGHT + 40) {
+      if (l.img.x > VIEW.right + 60 || l.img.y > VIEW.bottom + 40) {
         l.img.destroy();
         this.leaves.splice(i, 1);
       }
@@ -148,7 +149,7 @@ export class Wind {
 
   private spawnStreak(strong: boolean): void {
     this.streaks.push({
-      x: Phaser.Math.FloatBetween(-200, GAME_WIDTH * 0.7),
+      x: Phaser.Math.FloatBetween(VIEW.left - 200, VIEW.left + (VIEW.right - VIEW.left) * 0.7),
       y: Phaser.Math.FloatBetween(FIELD_TOP, FIELD_BOTTOM),
       len: strong ? Phaser.Math.FloatBetween(220, 420) : Phaser.Math.FloatBetween(120, 240),
       speed: strong ? Phaser.Math.FloatBetween(1100, 1500) : Phaser.Math.FloatBetween(380, 560),
@@ -168,7 +169,7 @@ export class Wind {
       s.age += dt;
       s.x += s.speed * dt;
       const k = s.age / s.life;
-      if (k >= 1 || s.x > GAME_WIDTH + 100) {
+      if (k >= 1 || s.x > VIEW.right + 100) {
         this.streaks.splice(i, 1);
         continue;
       }
