@@ -92,6 +92,7 @@ export class ObstacleScheduler {
         if (this.current!.duration > 0) events.push({ phase: 'end', obstacle: this.current! });
         this.phase = 'idle';
         this.left += this.rng.range(OBSTACLE_MIN_INTERVAL, OBSTACLE_MAX_INTERVAL) / this.tempo;
+        if (this.types.length === 0) this.left = Infinity; // only a forced event (dev API) gets here with everything off
         continue;
       }
       events.push({ phase: this.phase, obstacle: this.current! });
