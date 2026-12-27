@@ -21,6 +21,7 @@ import { drawBush, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawT
 import { FRONT_LAYER_Y, type YardAnchors } from './drawYard';
 import { gardenGrid, type GardenGrid, type Point } from './gardenGrid';
 import { CELL_H, CELL_W, DEPTH_DX_PER_DY, GARDEN_FRONT_Y, YARD_DEPTH } from './layout';
+import { bake } from '../game/textures';
 import { PAL, shade } from './palette';
 import { dashedLine, line, poly, type Pt } from './shapes';
 
@@ -157,13 +158,10 @@ function wallPieces(grid: GardenGrid): WallPiece[] {
 export function addCoopWalls(scene: Phaser.Scene, pieces: WallPiece[]): Phaser.GameObjects.Image[] {
   return pieces.map((piece) => {
     const { x, y, w, h } = piece.bounds;
-    if (!scene.textures.exists(piece.key)) {
-      const g = scene.make.graphics({}, false);
+    bake(scene, piece.key, w, h, (g) => {
       g.translateCanvas(-x, -y);
       piece.draw(g);
-      g.generateTexture(piece.key, w, h);
-      g.destroy();
-    }
+    });
     return scene.add.image(x, y, piece.key).setOrigin(0).setDepth(piece.depth);
   });
 }
