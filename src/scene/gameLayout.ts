@@ -25,6 +25,8 @@ export interface GameLayout {
   hud: number;
   zoom: number;
   spots: ControlSpot[];
+  /** Some instructions are under the score chips (no room between the buttons). */
+  topHints: boolean;
 }
 
 export const HINT_H = 62; // height of an instruction (times the HUD scale)
@@ -97,7 +99,7 @@ export function layoutGame(scene: Phaser.Scene, field: Edges, controls: ControlS
     .setSize(w, h)
     .setZoom(zoom)
     .centerOn(centerX, viewTop + h / 2 / zoom);
-  return { w, h, safe, hud, zoom, spots };
+  return { w, h, safe, hud, zoom, spots, topHints };
 }
 
 /** Screen x of a world x under the main camera (the UI camera doesn't move). */

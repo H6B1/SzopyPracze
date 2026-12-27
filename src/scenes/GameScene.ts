@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COOP_COLS, COOP_ROWS, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, type ObstacleOption, type ObstacleType } from '../config';
+import { COOP_COLS, COOP_ROWS, HELP_OPTIONS, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, type ObstacleOption, type ObstacleType } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { activeObstacles, activePlayerCount, optionAvailable, session } from '../core/session';
 import { onViewChange, VIEW } from '../core/view';
@@ -19,11 +19,11 @@ import { ObstacleScheduler, type Obstacle, type ObstacleEvent } from '../game/Ob
 import { Traffic } from '../game/Traffic';
 import { CAR_PAINTS } from '../game/textures';
 import type { PlayerInput } from '../game/PlayerInput';
+import type { NextTask, TaskSource } from '../game/tasks';
 import { TouchInput } from '../game/TouchInput';
 import { YardModel } from '../game/YardModel';
 import { YardView } from '../game/YardView';
 import { t } from '../i18n';
-import type { TranslationKey } from '../i18n/en';
 import type { Sfx } from '../audio/AudioEngine';
 import { bakeLayers, bakeStatic } from '../scene/bake';
 import { addCoopWalls, coopLeft, coopLineGroundY, drawCoopScene } from '../scene/drawCoop';
@@ -34,18 +34,11 @@ import { layoutGame, toScreenX, type GameLayout } from '../scene/gameLayout';
 import { CELL_W, FENCE_Y, YARD_BACK_Y, YARD_SHEAR, YARD_WIDTH, yardLeft } from '../scene/layout';
 import { drawStreet } from '../scene/drawStreet';
 import { yardStyleFor } from '../scene/yardStyle';
+import { EventBanner } from '../ui/EventBanner';
+import { HintPlate } from '../ui/HintPlate';
+import { ICON } from '../ui/icons';
 import { createKeyHint } from '../ui/keyHint';
 import { addSettingsButton } from '../ui/settingsButton';
-
-/** Warning shown before each obstacle (light wind has its own). */
-const WARNING_KEYS: Record<ObstacleType, TranslationKey> = {
-  ball: 'obstacle.ball',
-  bird: 'obstacle.bird',
-  rain: 'obstacle.rain',
-  wind: 'obstacle.windStrong',
-  sun: 'obstacle.sun',
-  friend: 'obstacle.friend',
-};
 
 /** Sound of each co-op event. */
 const COOP_SOUNDS: Record<CoopEvent['kind'], Sfx> = {
@@ -63,6 +56,8 @@ const COOP_SOUNDS: Record<CoopEvent['kind'], Sfx> = {
 const FIELD_ABOVE_YARD = { versus: 250, coop: 195 };
 const FIELD_BELOW_FENCE = 45;
 const FIELD_MARGIN = 26; // beside the yards
+const GOAL_TIME = 6; // s the goal of the game is shown at the start
+const EVENT_INFO_TIME = 5; // s an event's explanation stays
 const SUN_BESIDE_CHIP = 110; // screen px
 
 /** The co-op match: one shared house and garden, two raccoons. */
@@ -93,6 +88,8 @@ export class GameScene extends Phaser.Scene {
   /** Shows everything that doesn't belong to the world; never moves or zooms. */
   private uiCamera!: Phaser.Cameras.Scene2D.Camera;
   private buildingUi = false;
+  private hints: HintPlate[] = [];
+  private banner!: EventBanner;
   private uiParts: { destroy(): void }[] = [];
   private drawStatics!: () => Phaser.GameObjects.RenderTexture[];
   private statics: Phaser.GameObjects.RenderTexture[] = [];
@@ -150,6 +147,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.buildUi();
+    this.asUi(() => this.banner.show(t('goal.title'), t(`goal.${session.mode}`), null, false, GOAL_TIME));
     onViewChange(this, () => {
       this.fitScreen();
       this.placeSun();
@@ -214,6 +212,9 @@ export class GameScene extends Phaser.Scene {
         this.uiParts.push(createKeyHint(this, spot.keys.x, spot.keys.y, i, 1.1 * hud).setAlpha(0.9).setDepth(1400));
         return new KeyboardInput(this, i);
       });
+      this.hints = spots.map((spot, i) => new HintPlate(this, spot, hud, i, RACCOON_COLORS[session.players[i].raccoon]));
+      this.banner = new EventBanner(this, this.layout, !coop && spots.length > 1);
+      this.uiParts.push(...this.hints, this.banner);
       // a chip above each yard; a single player's chip goes to the corner, clear of the roof
       const chipX = ({ grid }: YardAnchors) => (this.yards.length === 1 ? 0 : toScreenX(this.layout, grid.corner(grid.cols / 2, 0).x));
       const chips = coop ? [] : this.yards.map((y, i) => ({ x: chipX(y), raccoon: session.players[i].raccoon }));
@@ -288,7 +289,7 @@ export class GameScene extends Phaser.Scene {
         if (event) {
           view.showEvent(event);
           audio.play(event.kind);
-        }
+        } else this.hints[i].nudge();
       }
       model.update(dt);
       for (const event of model.takeEvents()) {
@@ -296,6 +297,7 @@ export class GameScene extends Phaser.Scene {
         audio.play(event.kind);
       }
       view.update(dt);
+      this.showHint(i, model, view.guide.next);
     });
     const before = Math.ceil(this.timeLeft);
     this.timeLeft -= dt;
@@ -317,7 +319,7 @@ export class GameScene extends Phaser.Scene {
     this.inputs.forEach((input, i) => {
       const cmd = input.poll(dt);
       if (cmd.move && model.move(i, cmd.move)) audio.play('step');
-      if (cmd.action) model.action(i); // its event comes out of takeEvents below
+      if (cmd.action && !model.action(i)) this.hints[i].nudge(); // the event of an action comes out of takeEvents below
     });
     model.update(dt);
     for (const event of model.takeEvents()) {
@@ -325,6 +327,14 @@ export class GameScene extends Phaser.Scene {
       audio.play(COOP_SOUNDS[event.kind]);
     }
     view.update(dt);
+    view.guides.forEach((guide, i) => this.showHint(i, model, guide.next, i));
+  }
+
+  /** Says what the arrow shows: the next thing to do, or why there is nothing to do yet. */
+  private showHint(i: number, source: TaskSource, next: NextTask | null, player = 0): void {
+    if (next) this.hints[i].show(t(`do.${next.task.kind}`), next.ready ? 'press' : 'go');
+    else this.hints[i].show(t(`wait.${source.waiting(player)}`), 'wait');
+    this.inputs[i].setReady(!!next?.ready);
   }
 
   /** Points of each player, or the one team score in co-op. */
@@ -341,8 +351,10 @@ export class GameScene extends Phaser.Scene {
     if (phase === 'warn') {
       const all = this.yards.map((_, i) => i);
       this.obstacleTargets = SAME_OBSTACLES_FOR_ALL ? all : [this.targetRng.pick(all)];
-      const key = obstacle.type === 'wind' && obstacle.strength === 'light' ? 'obstacle.windLight' : WARNING_KEYS[obstacle.type];
-      this.showToast(t(obstacle.type === 'friend' && this.obstacleTargets.length > 1 ? 'obstacle.friends' : key));
+      const kind = obstacle.type === 'wind' ? (obstacle.strength === 'light' ? 'windLight' : 'windStrong') : obstacle.type;
+      const title = t(kind === 'friend' && this.obstacleTargets.length > 1 ? 'obstacle.friends' : `obstacle.${kind}`);
+      const good = (HELP_OPTIONS as readonly string[]).includes(kind);
+      this.asUi(() => this.banner.show(title, t(`info.${kind}`), ICON[kind], !good, EVENT_INFO_TIME));
       audio.play(obstacle.type === 'rain' ? 'thunder' : obstacle.type === 'sun' ? 'sun' : 'warning');
       this.obstacleFx.warn(obstacle, this.obstacleTargets);
       return;
@@ -404,17 +416,5 @@ export class GameScene extends Phaser.Scene {
       [animals[i], animals[j]] = [animals[j], animals[i]];
     }
     return animals;
-  }
-
-  private showToast(message: string): void {
-    const { w, hud } = this.layout;
-    const text = this.asUi(() =>
-      this.add
-        .text(w / 2, 150 * hud, message, { fontFamily: 'sans-serif', fontSize: '48px', color: '#ffffff', fontStyle: 'bold', stroke: '#24401e', strokeThickness: 8 })
-        .setOrigin(0.5)
-        .setScale(hud)
-        .setDepth(2000),
-    );
-    this.tweens.add({ targets: text, alpha: 0, delay: 1800, duration: 500, onComplete: () => text.destroy() });
   }
 }

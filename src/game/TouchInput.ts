@@ -14,6 +14,7 @@ import { TEX } from './textures';
 import type { Dir } from './YardModel';
 
 const PAD_DEPTH = 1400;
+const READY_RING = 1.14; // the ring swells this much while the action would do something
 
 // Buttons sit on a straight cross. "Up" moves one row back, which on screen goes up and to the right
 // along the oblique depth axis, so the up/down arrows are tilted the same way.
@@ -158,7 +159,9 @@ class DirPad {
 export class TouchInput extends PlayerInput {
   private readonly dirPad: DirPad;
   private readonly action: TouchButton;
-  private readonly extras: Phaser.GameObjects.GameObject[] = [];
+  private readonly ring: Phaser.GameObjects.Image;
+  private readonly ringScale: number;
+  private ready = false;
   private readonly onPointerUp = (p: Phaser.Input.Pointer) => {
     this.dirPad.release(p.id);
     this.action.release(p.id);
@@ -180,7 +183,8 @@ export class TouchInput extends PlayerInput {
     this.dirPad = new DirPad(scene, cross.x, cross.y, scale, (dir) => this.pressDirection(dir));
 
     // the player's color ring tells whose pad it is
-    this.extras.push(scene.add.image(action.x, action.y, TEX.padRing).setScale(scale).setTint(color).setAlpha(TOUCH_PAD_ALPHA).setDepth(PAD_DEPTH - 1));
+    this.ringScale = scale;
+    this.ring = scene.add.image(action.x, action.y, TEX.padRing).setScale(scale).setTint(color).setAlpha(TOUCH_PAD_ALPHA).setDepth(PAD_DEPTH - 1);
     this.action = new TouchButton(scene, action.x, action.y, TEX.padAction, TOUCH_ACTION_SIZE, () => this.pressAction(), scale, TOUCH_ACTION_SLOP);
 
     scene.input.on(Phaser.Input.Events.POINTER_UP, this.onPointerUp);
@@ -192,12 +196,21 @@ export class TouchInput extends PlayerInput {
     return this.dirPad.isDown(dir);
   }
 
+  setReady(ready: boolean): void {
+    if (ready === this.ready) return;
+    this.ready = ready;
+    this.scene.tweens.killTweensOf(this.ring);
+    this.ring.setScale(this.ringScale).setAlpha(ready ? 1 : TOUCH_PAD_ALPHA);
+    if (ready) this.scene.tweens.add({ targets: this.ring, scale: this.ringScale * READY_RING, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
   destroy(): void {
+    this.scene.tweens.killTweensOf(this.ring);
     this.scene.input.off(Phaser.Input.Events.POINTER_UP, this.onPointerUp);
     this.scene.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onPointerUp);
     this.scene.events.off(Phaser.Scenes.Events.RESUME, this.onResume);
     this.dirPad.destroy();
     this.action.img.destroy();
-    this.extras.forEach((o) => o.destroy());
+    this.ring.destroy();
   }
 }

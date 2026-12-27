@@ -22,6 +22,9 @@ export abstract class PlayerInput {
   protected abstract isHeld(dir: Dir): boolean;
   abstract destroy(): void;
 
+  /** Tells that the action would do something useful now (the touch button beckons then). */
+  setReady(_ready: boolean): void {}
+
   protected pressDirection(dir: Dir): void {
     this.held = dir;
     this.moveQueued = dir;
