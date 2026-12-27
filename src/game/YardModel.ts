@@ -11,6 +11,7 @@ import {
   GATE_COL,
   HELPER_SPEED,
   PLAYER_START_CELL,
+  START_WET_ITEMS,
   POINTS,
   TOSS_TIME,
   WASH_TIME,
@@ -103,6 +104,7 @@ export class YardModel implements TaskSource {
   ) {
     this.line = new ClothesLine(obstacleRng, tempo, slotCells, { row: Math.min(GARDEN_ROWS - 1, WIRE_ROW + 1), minCol: 0, maxCol: GARDEN_COLS - 1 }, puddles);
     this.player = { col: PLAYER_START_CELL[0], row: PLAYER_START_CELL[1] };
+    for (let i = 0; i < START_WET_ITEMS; i++) this.cleanBasket.push(this.newItem('wet'));
     this.spawnLeft = FIRST_SPAWN_DELAY / tempo;
     this.washTotal = WASH_TIME / tempo;
   }
@@ -299,6 +301,11 @@ export class YardModel implements TaskSource {
     this.line.setSun(on);
   }
 
+  /** The next piece of the shared clothes sequence. */
+  private newItem(state: ClothesItem['state']): ClothesItem {
+    return { id: this.nextId++, type: this.rng.pick(CLOTHES_TYPES), state };
+  }
+
   private updateSpawn(dt: number): void {
     this.spawnLeft -= dt;
     if (this.spawnLeft > 0) return;
@@ -306,7 +313,7 @@ export class YardModel implements TaskSource {
       this.spawnLeft = 0; // wait for room, keeping the shared sequence order
       return;
     }
-    this.incoming.push({ item: { id: this.nextId++, type: this.rng.pick(CLOTHES_TYPES), state: 'dirty' }, left: TOSS_TIME });
+    this.incoming.push({ item: this.newItem('dirty'), left: TOSS_TIME });
     this.spawnLeft += BASKET_SPAWN_INTERVAL / this.tempo;
   }
 
