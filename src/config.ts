@@ -32,6 +32,7 @@ export const TOSS_TIME = 0.8; // s a new dirty item flies from the house window 
 export const DIRTY_BASKET_CELL = [0, 0] as const; // left of the door
 export const CLEAN_BASKET_CELL = [2, 0] as const; // right of the door
 export const DRY_CRATE_CELL = [4, 3] as const; // front right corner: dry clothes are handed in here for points
+export const PLAYER_START_CELL = [2, 2] as const; // in the open (the gate would hide the raccoon), a step from the clean basket
 
 // ---- Helper (washes automatically) ----
 export const HELPER_SPEED = 2.5; // cells per second (multiplied by tempo)

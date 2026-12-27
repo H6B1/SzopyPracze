@@ -10,6 +10,7 @@ import {
   GARDEN_ROWS,
   GATE_COL,
   HELPER_SPEED,
+  PLAYER_START_CELL,
   POINTS,
   TOSS_TIME,
   WASH_TIME,
@@ -20,6 +21,7 @@ import type { Rng } from '../core/rng';
 import type { FriendAnimal } from './animals';
 import { ClothesLine, type ClothesItem, type GroundItem, type LineSlot, type WindState } from './ClothesLine';
 import { Friend } from './Friend';
+import { STEPS, type Task, type TaskSource, type WaitKind } from './tasks';
 
 export type { ClothesItem, ClothesState, GroundItem, LineSlot, WindState } from './ClothesLine';
 
@@ -61,7 +63,7 @@ function besideBasket([col, row]: readonly [number, number]): CellPos {
  * Game state of one player's yard: baskets, helper, drying line, the player and their score.
  * Pure logic driven by `update(dt)`, so pausing the scene pauses everything.
  */
-export class YardModel {
+export class YardModel implements TaskSource {
   readonly dirtyBasket: ClothesItem[] = [];
   readonly cleanBasket: ClothesItem[] = [];
   /** New dirty clothes flying out of the house window into the dirty basket; `left`: s until they land. */
@@ -100,7 +102,7 @@ export class YardModel {
     puddles = true,
   ) {
     this.line = new ClothesLine(obstacleRng, tempo, slotCells, { row: Math.min(GARDEN_ROWS - 1, WIRE_ROW + 1), minCol: 0, maxCol: GARDEN_COLS - 1 }, puddles);
-    this.player = { col: GATE_COL, row: GARDEN_ROWS - 1 }; // starts at the gate
+    this.player = { col: PLAYER_START_CELL[0], row: PLAYER_START_CELL[1] };
     this.spawnLeft = FIRST_SPAWN_DELAY / tempo;
     this.washTotal = WASH_TIME / tempo;
   }
@@ -144,15 +146,55 @@ export class YardModel {
   }
 
   move(dir: Dir): boolean {
-    const dc = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
-    const dr = dir === 'up' ? -1 : dir === 'down' ? 1 : 0;
-    const col = this.player.col + dc;
-    const row = this.player.row + dr;
-    if (col < 0 || col >= GARDEN_COLS || row < 0 || row >= GARDEN_ROWS) return false;
-    if (isStationCell(col, row)) return false;
-    this.player.col = col;
-    this.player.row = row;
+    if (!this.canStep(this.player, dir)) return false;
+    this.player.col += STEPS[dir][0];
+    this.player.row += STEPS[dir][1];
     return true;
+  }
+
+  // ---- what to do next (see tasks.ts) ----
+
+  position(): CellPos {
+    return this.player;
+  }
+
+  canStep(from: CellPos, dir: Dir): boolean {
+    const col = from.col + STEPS[dir][0];
+    const row = from.row + STEPS[dir][1];
+    return col >= 0 && col < GARDEN_COLS && row >= 0 && row < GARDEN_ROWS && !isStationCell(col, row);
+  }
+
+  wallBetween(): boolean {
+    return false;
+  }
+
+  isStation({ col, row }: CellPos): boolean {
+    return isStationCell(col, row);
+  }
+
+  tasks(): Task[] {
+    const at = (kind: Task['kind'], [col, row]: readonly [number, number]): Task => ({ kind, col, row });
+    const state = this.carrying?.state;
+    if (state === 'dry') return [at('deliver', DRY_CRATE_CELL)];
+    if (state === 'dirty') return [at('returnDirty', DIRTY_BASKET_CELL)];
+    if (state === 'wet') {
+      const free = this.slots.filter((s) => !s.item);
+      // with a full line, clothes that can be swapped (dry or dirty)
+      const usable = free.length > 0 ? free : this.slots.filter((s) => s.item!.state !== 'wet');
+      return usable.map((s) => at(s.item ? 'swap' : 'hang', [s.col, s.row]));
+    }
+    const out = this.ground.map((g) => at('pickUp', [g.col, g.row]));
+    for (const s of this.slots) {
+      if (s.item?.state === 'dry') out.push(at('unhang', [s.col, s.row]));
+      if (s.item?.state === 'dirty') out.push(at('unhangDirty', [s.col, s.row]));
+    }
+    // taking more wet clothes helps only when they can be hung somewhere
+    if (this.cleanBasket.length > 0 && this.slots.some((s) => s.item?.state !== 'wet')) out.push(at('takeWet', CLEAN_BASKET_CELL));
+    return out;
+  }
+
+  waiting(): WaitKind {
+    return this.slots.some((s) => s.item) ? 'waitDry' : 'waitWash';
   }
 
   /** The single context action: take / hang / take down / hand in. */
