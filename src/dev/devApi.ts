@@ -80,7 +80,7 @@ export function installDevApi(game: Phaser.Game): void {
       ].join('\n'),
     scene: () => game.scene.getScenes(true).map((s) => s.sys.settings.key).pop() ?? '',
     start: (key) => {
-      game.scene.getScenes(true).forEach((s) => s.scene.stop());
+      game.scene.getScenes(true).forEach((s) => s.sys.settings.key !== key && s.scene.stop()); // start() restarts a running scene itself
       game.scene.start(key);
     },
     mode: (mode) => {
