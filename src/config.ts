@@ -144,8 +144,8 @@ export const KEY_BINDINGS = [
   { up: 'I', down: 'K', left: 'J', right: 'L', action: 'H' },
 ] as const;
 
-// ---- Touch controls (one pad per touch player, over the street below their yard) ----
-export const TOUCH_PAD_Y = 954; // center of the pad
+// ---- Touch controls (one pad per touch player along the bottom of the screen) ----
+export const TOUCH_MULTI_SCALE_MAX = 1.5; // on small screens the pads grow (see scene/gameLayout.ts), but not over this when players share the screen
 export const TOUCH_BUTTON_SIZE = 100; // direction buttons (diameter)
 export const TOUCH_BUTTON_SPACING = 74; // distance of a direction button from the pad center
 export const TOUCH_DEAD_ZONE = 18; // px around the cross center that press no direction (the whole cross is one touch area)

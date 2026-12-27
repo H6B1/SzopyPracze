@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { audio } from '../audio/AudioEngine';
-import { COOP_STARS_PER_MIN, GAME_WIDTH, RACCOON_COLORS } from '../config';
+import { COOP_STARS_PER_MIN, RACCOON_COLORS } from '../config';
 import { session } from '../core/session';
 import { t } from '../i18n';
+import type { GameLayout } from '../scene/gameLayout';
 import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
 import { COOP_TEX, STAR_SIZE } from './coopTextures';
@@ -11,14 +12,20 @@ import { TEX } from './textures';
 const DEPTH = 1500;
 const TIME_WARNING = 10; // s left when the clock turns coral
 const STAR_PX = 56;
+const ROW_Y = 50; // middle of the top row
+const CHIP_W = 260;
+const CLOCK_W = 180;
+const CLOCK_RIGHT = 250; // clock center from the right edge, left of the settings gear
+const GAP = 14;
 
 export interface HudPlayer {
-  x: number; // center of the player's yard
+  x: number; // wanted center of the player's chip on the screen
   raccoon: number;
 }
 
-/** Score chip above each yard and the match clock in the top-right corner. */
+/** Score chip of each player and the match clock along the top edge; co-op has the team score and stars under the clock. */
 export class Hud {
+  private readonly parts: Phaser.GameObjects.Container[] = [];
   private readonly scores: Phaser.GameObjects.Text[];
   private readonly clock: Phaser.GameObjects.Text;
   private readonly shown: number[];
@@ -26,53 +33,51 @@ export class Hud {
   private readonly team?: Phaser.GameObjects.Text;
   /** Co-op only: the stars earned so far, lit one by one during the match. */
   private stars: Phaser.GameObjects.Image[] = [];
-  private lit = 0;
 
-  constructor(private readonly scene: Phaser.Scene, players: HudPlayer[], teamScore = false) {
-    const g = scene.add.graphics().setDepth(DEPTH);
+  /** `lit`: stars already shown as earned (when the HUD is rebuilt during a match). */
+  constructor(private readonly scene: Phaser.Scene, players: HudPlayer[], layout: GameLayout, teamScore = false, public lit = 0) {
+    const { w, hud, safe } = layout;
+    const y = safe.top + ROW_Y * hud;
+    const clockX = w - safe.right - CLOCK_RIGHT * hud;
     this.shown = players.map(() => -1);
+
     this.scores = players.map((p, i) => {
-      const w = 260;
-      const y = 50;
-      g.fillStyle(UI.ink, UI.shadowAlpha).fillRoundedRect(p.x - w / 2, y - 32 + 5, w, 64, 24);
-      g.fillStyle(UI.panel, 0.95).fillRoundedRect(p.x - w / 2, y - 32, w, 64, 24);
-      g.lineStyle(5, UI.ink, 1).strokeRoundedRect(p.x - w / 2, y - 32, w, 64, 24);
+      const half = (CHIP_W / 2) * hud;
+      const last = clockX - (CLOCK_W / 2 + GAP) * hud - half - (players.length - 1 - i) * (CHIP_W + GAP) * hud;
+      const x = Math.max(safe.left + GAP * hud + half + i * (CHIP_W + GAP) * hud, Math.min(p.x, last));
+      const score = this.text(22, 0, 40);
       // the player's raccoon peeking out of the chip, with the player number
-      g.fillStyle(RACCOON_COLORS[p.raccoon], 0.6).fillCircle(p.x - w / 2 + 40, y + 2, 26);
-      scene.add.image(p.x - w / 2 + 40, y + 25, TEX.raccoon(p.raccoon)).setOrigin(0.5, 1).setScale(0.45).setDepth(DEPTH);
-      scene.add
-        .text(p.x - w / 2 + 82, y, String(i + 1), { fontFamily: UI_FONT, fontSize: '26px', color: UI.inkCss, fontStyle: 'bold' })
-        .setOrigin(0.5)
-        .setAlpha(0.6)
-        .setDepth(DEPTH);
-      return scene.add
-        .text(p.x + 22, y, '', { fontFamily: UI_FONT, fontSize: '40px', color: UI.inkCss, fontStyle: 'bold' })
-        .setOrigin(0.5)
-        .setDepth(DEPTH);
+      const g = this.panel(CHIP_W, 64, UI.panel);
+      g.fillStyle(RACCOON_COLORS[p.raccoon], 0.6).fillCircle(-CHIP_W / 2 + 40, 2, 26);
+      const face = scene.add.image(-CHIP_W / 2 + 40, 25, TEX.raccoon(p.raccoon)).setOrigin(0.5, 1).setScale(0.45);
+      this.part(x, y, hud, [g, face, this.text(-CHIP_W / 2 + 82, 0, 26, String(i + 1)).setAlpha(0.6), score]);
+      return score;
     });
 
-    const cx = GAME_WIDTH - 250; // left of the settings gear in the corner
-    g.fillStyle(UI.ink, UI.shadowAlpha).fillRoundedRect(cx - 90, 50 - 32 + 5, 180, 64, 24);
-    g.fillStyle(UI.panel, 0.95).fillRoundedRect(cx - 90, 50 - 32, 180, 64, 24);
-    g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - 90, 50 - 32, 180, 64, 24);
-    this.clock = scene.add
-      .text(cx, 50, '', { fontFamily: UI_FONT, fontSize: '42px', color: UI.inkCss, fontStyle: 'bold' })
-      .setOrigin(0.5)
-      .setDepth(DEPTH);
+    this.clock = this.text(0, 0, 42);
+    this.part(clockX, y, hud, [this.panel(CLOCK_W, 64, UI.panel), this.clock]);
 
     if (teamScore) {
-      const ty = 125;
-      g.fillStyle(UI.ink, UI.shadowAlpha).fillRoundedRect(cx - 110, ty - 30 + 5, 220, 60, 24);
-      g.fillStyle(UI.accent, 0.95).fillRoundedRect(cx - 110, ty - 30, 220, 60, 24);
-      g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - 110, ty - 30, 220, 60, 24);
-      this.team = scene.add
-        .text(cx, ty, '', { fontFamily: UI_FONT, fontSize: '34px', color: UI.inkCss, fontStyle: 'bold' })
-        .setOrigin(0.5)
-        .setDepth(DEPTH);
-      this.stars = COOP_STARS_PER_MIN.map((_, k) =>
-        scene.add.image(cx + (k - 1) * (STAR_PX + 4), ty + 60, COOP_TEX.star(false)).setScale(STAR_PX / STAR_SIZE).setDepth(DEPTH),
-      );
+      this.team = this.text(0, 0, 34);
+      this.stars = COOP_STARS_PER_MIN.map((_, k) => scene.add.image((k - 1) * (STAR_PX + 4), 60, COOP_TEX.star(k < lit)).setScale(STAR_PX / STAR_SIZE));
+      this.part(clockX, y + 75 * hud, hud, [this.panel(220, 60, UI.accent), this.team, ...this.stars]);
     }
+  }
+
+  private text(x: number, y: number, size: number, value = ''): Phaser.GameObjects.Text {
+    return this.scene.add.text(x, y, value, { fontFamily: UI_FONT, fontSize: `${size}px`, color: UI.inkCss, fontStyle: 'bold' }).setOrigin(0.5);
+  }
+
+  private panel(w: number, h: number, fill: number): Phaser.GameObjects.Graphics {
+    const g = this.scene.add.graphics();
+    g.fillStyle(UI.ink, UI.shadowAlpha).fillRoundedRect(-w / 2, -h / 2 + 5, w, h, 24);
+    g.fillStyle(fill, 0.95).fillRoundedRect(-w / 2, -h / 2, w, h, 24);
+    g.lineStyle(5, UI.ink, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 24);
+    return g;
+  }
+
+  private part(x: number, y: number, scale: number, children: Phaser.GameObjects.GameObject[]): void {
+    this.parts.push(this.scene.add.container(x, y, children).setScale(scale).setDepth(DEPTH));
   }
 
   update(scores: number[], secondsLeft: number): void {
@@ -92,5 +97,10 @@ export class Hud {
     const sec = Math.max(0, Math.ceil(secondsLeft));
     this.clock.setText(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`);
     this.clock.setColor(sec <= TIME_WARNING ? `#${PAL.coral.toString(16)}` : UI.inkCss);
+  }
+
+  destroy(): void {
+    this.scene.tweens.killTweensOf(this.stars);
+    this.parts.forEach((p) => p.destroy());
   }
 }

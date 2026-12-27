@@ -6,8 +6,8 @@ import {
   TOUCH_BUTTON_SPACING,
   TOUCH_DEAD_ZONE,
   TOUCH_PAD_ALPHA,
-  TOUCH_PAD_Y,
 } from '../config';
+import type { ControlSpot } from '../scene/gameLayout';
 import { DEPTH_DX_PER_DY } from '../scene/layout';
 import { DIRS, PlayerInput } from './PlayerInput';
 import { TEX } from './textures';
@@ -33,9 +33,10 @@ class TouchButton {
     texture: string,
     size: number,
     private readonly onPress: () => void,
+    private readonly scale: number,
     slop = 0, // extra touch radius around the visible button
   ) {
-    this.img = scene.add.image(x, y, texture).setAlpha(TOUCH_PAD_ALPHA).setDepth(PAD_DEPTH);
+    this.img = scene.add.image(x, y, texture).setScale(scale).setAlpha(TOUCH_PAD_ALPHA).setDepth(PAD_DEPTH);
     this.img.setInteractive(new Phaser.Geom.Circle(size / 2, size / 2, size / 2 + slop), Phaser.Geom.Circle.Contains);
     this.img.on('pointerdown', (p: Phaser.Input.Pointer) => this.add(p.id));
     // sliding a finger onto another button presses it (handy on the direction cross)
@@ -53,18 +54,18 @@ class TouchButton {
     if (this.pointers.has(id)) return;
     const first = this.pointers.size === 0;
     this.pointers.add(id);
-    this.img.setScale(0.9).setAlpha(1);
+    this.img.setScale(0.9 * this.scale).setAlpha(1);
     if (first) this.onPress();
   }
 
   release(id: number): void {
     if (!this.pointers.delete(id) || this.pointers.size > 0) return;
-    this.img.setScale(1).setAlpha(TOUCH_PAD_ALPHA);
+    this.img.setScale(this.scale).setAlpha(TOUCH_PAD_ALPHA);
   }
 
   releaseAll(): void {
     this.pointers.clear();
-    this.img.setScale(1).setAlpha(TOUCH_PAD_ALPHA);
+    this.img.setScale(this.scale).setAlpha(TOUCH_PAD_ALPHA);
   }
 }
 
@@ -81,18 +82,21 @@ class DirPad {
     scene: Phaser.Scene,
     private readonly x: number,
     private readonly y: number,
+    private readonly scale: number,
     private readonly onPress: (dir: Dir) => void,
   ) {
+    const spacing = TOUCH_BUTTON_SPACING * scale;
     const place = (dir: Dir) => {
       const a = DIR_PLACE[dir];
       return scene.add
-        .image(x + Math.sin(a) * TOUCH_BUTTON_SPACING, y - Math.cos(a) * TOUCH_BUTTON_SPACING, TEX.padArrow)
+        .image(x + Math.sin(a) * spacing, y - Math.cos(a) * spacing, TEX.padArrow)
+        .setScale(scale)
         .setRotation(DIR_ARROW[dir])
         .setAlpha(TOUCH_PAD_ALPHA)
         .setDepth(PAD_DEPTH);
     };
     this.arrows = { up: place('up'), down: place('down'), left: place('left'), right: place('right') };
-    const r = TOUCH_BUTTON_SPACING + TOUCH_BUTTON_SIZE / 2;
+    const r = spacing + (TOUCH_BUTTON_SIZE / 2) * scale;
     this.zone = scene.add.zone(x, y, r * 2, r * 2).setDepth(PAD_DEPTH + 1);
     this.zone.setInteractive(new Phaser.Geom.Circle(r, r, r), Phaser.Geom.Circle.Contains);
     this.zone.on('pointerdown', (p: Phaser.Input.Pointer) => this.track(p));
@@ -108,9 +112,9 @@ class DirPad {
   }
 
   private dirAt(p: Phaser.Input.Pointer): Dir | null {
-    const dx = p.worldX - this.x;
-    const dy = p.worldY - this.y;
-    if (Math.hypot(dx, dy) < TOUCH_DEAD_ZONE) return null;
+    const dx = p.x - this.x; // the pad belongs to the UI camera, which never moves
+    const dy = p.y - this.y;
+    if (Math.hypot(dx, dy) < TOUCH_DEAD_ZONE * this.scale) return null;
     if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? 'left' : 'right';
     return dy < 0 ? 'up' : 'down';
   }
@@ -137,7 +141,7 @@ class DirPad {
   private refresh(): void {
     for (const dir of DIRS) {
       const down = this.isDown(dir);
-      this.arrows[dir].setScale(down ? 0.9 : 1).setAlpha(down ? 1 : TOUCH_PAD_ALPHA);
+      this.arrows[dir].setScale((down ? 0.9 : 1) * this.scale).setAlpha(down ? 1 : TOUCH_PAD_ALPHA);
     }
   }
 
@@ -149,7 +153,7 @@ class DirPad {
 
 /**
  * On-screen controls for one player: a direction cross on the left and a big action button on the right,
- * placed over the street below the player's yard. Works with several fingers (and players) at once.
+ * placed and sized by the match layout (scene/gameLayout.ts). Works with several fingers (and players) at once.
  */
 export class TouchInput extends PlayerInput {
   private readonly dirPad: DirPad;
@@ -164,23 +168,20 @@ export class TouchInput extends PlayerInput {
     this.action.releaseAll();
   };
 
-  /** `left` and `width`: horizontal extent of the player's yard front; `color`: the player's color. */
+  /** `spot`: where the buttons go and how big they are; `color`: the player's color. */
   constructor(
     private readonly scene: Phaser.Scene,
-    left: number,
-    width: number,
+    spot: ControlSpot,
     color: number,
   ) {
     super();
-    const crossX = left + width * 0.26;
-    const actionX = left + width * 0.78;
-    const y = TOUCH_PAD_Y;
+    const { cross, action, scale } = spot;
 
-    this.dirPad = new DirPad(scene, crossX, y, (dir) => this.pressDirection(dir));
+    this.dirPad = new DirPad(scene, cross.x, cross.y, scale, (dir) => this.pressDirection(dir));
 
     // the player's color ring tells whose pad it is
-    this.extras.push(scene.add.image(actionX, y, TEX.padRing).setTint(color).setAlpha(TOUCH_PAD_ALPHA).setDepth(PAD_DEPTH - 1));
-    this.action = new TouchButton(scene, actionX, y, TEX.padAction, TOUCH_ACTION_SIZE, () => this.pressAction(), TOUCH_ACTION_SLOP);
+    this.extras.push(scene.add.image(action.x, action.y, TEX.padRing).setScale(scale).setTint(color).setAlpha(TOUCH_PAD_ALPHA).setDepth(PAD_DEPTH - 1));
+    this.action = new TouchButton(scene, action.x, action.y, TEX.padAction, TOUCH_ACTION_SIZE, () => this.pressAction(), scale, TOUCH_ACTION_SLOP);
 
     scene.input.on(Phaser.Input.Events.POINTER_UP, this.onPointerUp);
     scene.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onPointerUp);
