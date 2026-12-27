@@ -46,8 +46,11 @@ Every raccoon has their own house and garden. Whoever brings in the most laundry
 3. **Wait** until they are dry.
 4. **Put them in the crate** with the star to score.
 
+The arrow, the paw print on the grass and the instruction in words always show what to do next.
+
 Watch out for rain, strong wind, a cheeky bird, puddle-splashing cars and kids with a ball.
 Sometimes you get help too: a light breeze, sunshine, or a friend who drops by.
+When rain, wind or a bird is coming, run to the **crank** on the pole and unroll the cover over your laundry.
 Every obstacle and help can be switched off in the menu.
 
 ### Co-op
@@ -77,7 +80,7 @@ Choose touch or keyboard for each player in the menu.
 | 2 | Arrow keys | `Enter` |
 | 3 | `I` `J` `K` `L` | `H` |
 
-On a touch screen each player has a pad at the bottom: four directions and one big button.
+Works on phones too (held sideways). On a touch screen each player has a pad at the bottom: four directions and one big button.
 There is only **one action button**: it takes, hangs, loads and delivers, depending on where you stand.
 
 <div align="center">

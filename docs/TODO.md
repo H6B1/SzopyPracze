@@ -9,5 +9,5 @@
 - [ ] Opcjonalnie PWA (offline).
 
 Odrzucone (gra ma zostać prosta):
-- Obrona przed przeszkodami (przykrywanie prania, odganianie ptaka) – za dużo zasad.
+- Osobna obrona przed każdą przeszkodą – za dużo zasad. Od 1.2.0 jest jedna wspólna: daszek nad drutem rozwijany korbą.
 - Więcej miejsc na drucie – 3 są w sam raz.

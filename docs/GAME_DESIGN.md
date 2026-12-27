@@ -38,7 +38,14 @@ Rozmieszczenie (komórki w `src/config.ts`): kosz z brudnym praniem na lewo od d
 kosz z czystym, mokrym praniem na prawo od drzwi (rząd 0), metalowy drut na metalowych słupkach (oba wewnątrz ogrodu) w rzędzie `WIRE_ROW`,
 skrzynka na suche pranie w przednim prawym rogu ogrodu (`DRY_CRATE_CELL`). Na kosze i skrzynkę nie da się wejść:
 gracz podchodzi do nich i używa ich z sąsiedniego pola (stykającego się bokiem). Drut i rzeczy na trawie – akcja na polu, na którym stoi gracz.
-Pola, na których akcja ma teraz sens, pulsują na żółto (podpowiedź dla dzieci).
+Na start w koszu z czystym praniem czekają już `START_WET_ITEMS` mokre rzeczy, więc od razu jest co wieszać. Szop zaczyna na otwartym polu (`PLAYER_START_CELL`).
+
+## Podpowiedzi (wspólne dla obu trybów)
+Jedna reguła w `src/game/tasks.ts`: kosze, skrzynka i pralka – z pola obok; drut, sterty i rzeczy na trawie – z ich własnego pola.
+Z niej wynika wszystko, co widzi gracz (zawsze zgodne ze sobą):
+- strzałka w kolorze gracza nad najbliższą rzeczą do zrobienia, obwódki wszystkich przydatnych miejsc i **ślad łapy** na polu, na którym trzeba stanąć (`src/game/Guide.ts`);
+- instrukcja słowami dla każdego gracza (`src/ui/HintPlate.ts`): co zrobić, albo na co czekamy; gdy szop stoi dobrze, pokazuje klawisz akcji, a przycisk dotykowy pulsuje. Akcja, która nic nie robi, potrząsa instrukcją;
+- baner u góry (`src/ui/EventBanner.ts`): cel gry na starcie oraz każde zdarzenie – co się dzieje i co to znaczy.
 
 ## Sterowanie (styl Overcooked)
 - **Jeden przycisk akcji** kontekstowy: wziąć / powiesić / zdjąć / podnieść z ziemi.
@@ -72,7 +79,11 @@ Co dwa powtórzenia nowa fraza melodii; przy zmianie stylu muzyka na chwilę prz
 tykanie w ostatnich 10 s, fanfara na koniec. Muzykę i efekty włącza się osobno w ustawieniach (zębatka). Głośności w `src/config.ts`.
 
 ## Utrudnienia
-Każde ma **zapowiedź** (żeby można było się przygotować; baza pod późniejszą obronę).
+Każde ma **zapowiedź** (`OBSTACLE_WARNING_TIME`), żeby można było się przygotować.
+
+**Daszek nad drutem (obrona):** w czasie zapowiedzi lub samego zdarzenia akcja przy korbie na prawym słupku (`COVER_CELL`, `COOP_COVER_CELL`)
+rozwija pasiasty daszek na `COVER_TIME` s. Chroni przed deszczem (pranie dalej schnie), ptakiem, silnym wiatrem i ochlapaniem; piłka i tak strąca pranie.
+Działa też z praniem w łapach. Gdy coś wisi i nadchodzi zagrożenie, strzałka robi się koralowa i prowadzi do korby (w kooperacji bliższego szopa).
 1. **Kałuże po deszczu** – po ulicy cały czas jeżdżą auta (w obu pasach) i zwykle nic nie robią. Po deszczu przez chwilę leżą kałuże;
    auto jadące pasem przy chodniku ochlapuje wtedy pranie → brudne, trzeba prać od nowa. Zapowiedź: widoczne kałuże, klakson.
 2. **Dzieci z piłką** – podjeżdża szkolny autobus, wyskakują z niego małe szopy, bawią się na chodniku i kopią piłkę przez płot;
@@ -113,8 +124,14 @@ Wybór przeszkód (menu, przycisk „Przeszkody”, okienko `ObstaclesScene`): p
 
 Reguły losowania:
 - Odstęp między zdarzeniami losowy, domyślnie **10–25 s** (dzielony przez tempo), konfigurowalny.
-- Zdarzenia **bez obrony**, losowe (na start).
+- Zdarzenia losowe; przed częścią z nich chroni daszek (wyżej).
 - Flaga w configu: czy wszyscy gracze dostają **te same przeszkody** (ta sama sekwencja, ten sam czas) czy każdy własne losowe.
+
+## Ekran i kamera
+Gra wypełnia całe okno przy każdym kształcie ekranu (`src/core/view.ts`; widoczny obszar świata to `VIEW` – nic nie może zakładać szerokości 1920).
+W meczu są dwie kamery: kamera świata przybliża posesje tak, żeby wypełniły ekran (`src/scene/gameLayout.ts`), a kamera UI pokazuje HUD i sterowanie.
+Na małych ekranach HUD i przyciski rosną (`uiScale`), z uwzględnieniem wycięcia w telefonie. Telefon trzymany pionowo prosi o obrócenie i zatrzymuje mecz.
+Na urządzeniach tylko dotykowych domyślne jest sterowanie dotykiem i jeden gracz.
 
 ## Scena
 Rzut ukośny (oś głębi biegnie w górę i w prawo), światło z lewej góry, cieniowanie w trzech tonach.
@@ -150,7 +167,7 @@ Potwierdzone:
 - Ruch po polach siatki + jeden przycisk akcji.
 - Dotyk: każdy gracz ma strefę na ekranie z własnymi przyciskami (duże, multi-touch).
 - Klawiatura: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H (retro-styl, konfigurowalne).
-- Dotyk: pad gracza leży na ulicy pod jego podwórkiem: krzyżak po lewej (strzałki góra/dół przechylone jak oś głębi ogrodu),
+- Dotyk: jeden gracz ma krzyżak w lewym dolnym rogu, a akcję w prawym (pod kciukami); przy większej liczbie graczy każdy ma swoją część dolnej krawędzi. Krzyżak po lewej (strzałki góra/dół przechylone jak oś głębi ogrodu),
   duży przycisk akcji z klamerką po prawej, obwódka w kolorze szopa. Cały krzyżak to jedna strefa dotyku: liczy się najbliższa strzałka
   (z małą martwą strefą w środku), przycisk akcji ma dodatkowy margines dotyku (`TOUCH_ACTION_SLOP`). Przytrzymanie = kolejne kroki,
   przesunięcie palca zmienia kierunek.
