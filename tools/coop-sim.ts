@@ -63,7 +63,7 @@ function standNext([col, row]: readonly [number, number]): CellPos[] {
 /** Where a bot wants to stand next: the model's targets (next to them for stations); the two split house and garden. */
 function goals(m: CoopModel, i: number): CellPos[] | null {
   const garden = i === 1;
-  const all = m.targets(i);
+  const all = m.tasks(i);
   const mine = all.filter((c) => c.col >= COOP_GARDEN_COL === garden);
   const chosen = mine.length && m.players[i].carrying.length === 0 ? mine : all;
   const cells = chosen.flatMap((c) => (isCoopStation(c.col, c.row) ? standNext([c.col, c.row]) : [c]));

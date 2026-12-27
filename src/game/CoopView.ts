@@ -19,6 +19,8 @@ import { UI, UI_FONT } from '../ui/theme';
 import type { ClothesItem } from './ClothesLine';
 import { COOP_TEX, WASHER_SIZE } from './coopTextures';
 import { type CoopEvent, type CoopModel } from './CoopModel';
+import { Guide } from './Guide';
+import type { Task } from './tasks';
 import { BUS_DOOR_DX, BUS_W, TEX, WET_TINT } from './textures';
 import type { CellPos } from './YardModel';
 
@@ -31,8 +33,6 @@ const BASKET_SPOTS = [
   [0, -36, -4],
   [2, -22, 8],
 ]; // clean clothes poking out of a carried basket
-const TARGET_WIDTH = 5;
-const TARGET_FILL_ALPHA = 0.2;
 const PILE_SHOWN = 5; // clothes drawn in a pile (the badge tells the rest)
 const PILE_OFFSETS = [
   [-16, 0, -14],
@@ -91,7 +91,8 @@ interface PlayerView {
 /** Draws the co-op house and garden's dynamic objects from the CoopModel every frame. */
 export class CoopView {
   private readonly players: PlayerView[];
-  private readonly ground: Phaser.GameObjects.Graphics; // cell highlights on the floor
+  /** Show each player what to do next. */
+  readonly guides: Guide[];
   private readonly top: Phaser.GameObjects.Graphics; // progress bars and rings, above everything
   private readonly slotItems: Phaser.GameObjects.Image[];
   private readonly groundItems = new Map<number, Phaser.GameObjects.Image>();
@@ -101,7 +102,6 @@ export class CoopView {
   private readonly porthole: { x: number; y: number };
   private readonly washerTop: { x: number; y: number };
   private readonly fill: Phaser.GameObjects.Graphics; // the washer's dots: how much is in
-  private readonly arrows: Phaser.GameObjects.Image[];
   private readonly bus: Phaser.GameObjects.Image;
   private readonly kids: Phaser.GameObjects.Image[];
   private arrivalsSeen = 0;
@@ -118,7 +118,6 @@ export class CoopView {
     raccoons: number[],
     private readonly gateLeaf: Phaser.GameObjects.Image,
   ) {
-    this.ground = scene.add.graphics().setDepth(0);
     this.top = scene.add.graphics().setDepth(900);
 
     // stations stand on the front middle of their cell
@@ -161,8 +160,7 @@ export class CoopView {
       return { body, dirty, basket, clothes, last: { ...p.pos }, color: RACCOON_COLORS[raccoons[i]] };
     });
 
-    // a bouncing arrow per player over the next thing to do
-    this.arrows = this.players.map((v) => scene.add.image(0, 0, COOP_TEX.arrow).setTint(v.color).setDepth(950).setVisible(false));
+    this.guides = this.players.map((v, i) => new Guide(scene, model, i, anchors.grid, v.color, (task) => this.above(task)));
   }
 
   private cell([col, row]: Cell): { x: number; y: number } {
@@ -214,8 +212,8 @@ export class CoopView {
     this.syncWasher();
     this.syncKids();
     this.syncChute();
+    this.guides.forEach((guide) => guide.update(dt));
     this.drawOverlay();
-    this.updateArrows();
     this.updateSteam(dt);
   }
 
@@ -382,23 +380,10 @@ export class CoopView {
     }
   }
 
-  /** Cell highlights (each raccoon's cell and where it could do something useful), drying bars, washing ring, folding bar. */
+  /** Drying bars and the washing ring. */
   private drawOverlay(): void {
-    const g = this.ground.clear();
     const top = this.top.clear();
     const m = this.model;
-    const grid = this.anchors.grid;
-    const pts = (c: CellPos) => grid.cellCorners(c.col, c.row).map((p) => new Phaser.Math.Vector2(p.x, p.y));
-    const pulse = 0.75 + 0.25 * Math.sin(this.time * 5);
-
-    this.players.forEach((v, i) => {
-      for (const target of m.targets(i)) {
-        g.fillStyle(v.color, pulse * TARGET_FILL_ALPHA).fillPoints(pts(target), true);
-        g.lineStyle(TARGET_WIDTH + 4, PAL.outline, pulse * 0.6).strokePoints(pts(target), true);
-        g.lineStyle(TARGET_WIDTH, v.color, pulse).strokePoints(pts(target), true);
-      }
-    });
-    m.players.forEach((p, i) => g.lineStyle(4, this.players[i].color, 0.9).strokePoints(pts(p.pos), true));
 
     const bar = (x: number, y: number, k: number, color: number) => {
       const w = 56;
@@ -421,24 +406,13 @@ export class CoopView {
     }
   }
 
-  /** The arrow of each player bounces over the nearest thing to do. */
-  private updateArrows(): void {
-    const m = this.model;
-    this.arrows.forEach((arrow, i) => {
-      const p = m.players[i].pos;
-      const far = (c: CellPos) => Math.abs(c.col - p.col) + Math.abs(c.row - p.row);
-      const target = m.targets(i).sort((a, b) => far(a) - far(b))[0];
-      arrow.setVisible(!!target);
-      if (!target) return;
-      const at = this.cellPos(target);
-      const slot = m.line.slots.findIndex((s) => s.col === target.col && s.row === target.row);
-      const [wc, wr] = COOP_WASHER_CELL;
-      let y = at.y - 90;
-      let x = at.x;
-      if (slot >= 0) y = this.anchors.lineSlots[slot].pegY - 50;
-      else if (target.col === wc && target.row === wr) [x, y] = [this.washerTop.x + 10, this.washerTop.y - 68];
-      arrow.setPosition(x + (i ? 14 : -14), y - Math.abs(Math.sin(this.time * 5 + i)) * 16);
-    });
+  /** Where a guide's arrow points: just over the clothes on the line, the washer, the basket or what lies on the floor. */
+  private above({ col, row }: Task): { x: number; y: number } {
+    const slot = this.anchors.lineSlots.find((s) => s.col === col && s.row === row);
+    if (slot) return { x: slot.pegX, y: slot.pegY - 32 };
+    if (col === COOP_WASHER_CELL[0] && row === COOP_WASHER_CELL[1]) return { x: this.washerTop.x + 10, y: this.washerTop.y - 40 };
+    const at = this.cell([col, row]);
+    return { x: at.x, y: at.y - 58 };
   }
 
   /** In the sun, steam rises from the wet clothes on the line while they dry. */

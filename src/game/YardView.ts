@@ -5,15 +5,11 @@ import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
 import { TEX, WET_TINT } from './textures';
 import type { Friend } from './Friend';
-import type { CellPos, ClothesItem, YardEvent, YardModel } from './YardModel';
+import { Guide } from './Guide';
+import type { Task } from './tasks';
+import type { ClothesItem, YardEvent, YardModel } from './YardModel';
 
 const BASKET_SHOWN_ITEMS = 3;
-const TARGET_WIDTH = 5; // px of the pulsing outline of useful cells
-const TARGET_ALPHA_MID = 0.75; // pulsing alpha: mid +- swing
-const TARGET_ALPHA_SWING = 0.25;
-const TARGET_UNDERLAY_ALPHA = 0.7; // dark outline under the bright one, relative to it
-const TARGET_COLOR = 0xff6a00; // vivid orange: the complement-ish of the green grass, unlike the pastel player colors
-const TARGET_FILL_ALPHA = 0.22; // soft glow inside the cell, relative to the pulse
 const TOSS_ARC = 90; // px the tossed laundry rises above the straight line
 const BUBBLE_Y = -150; // the friend's speech bubble above the head
 const BUBBLE_H = 56;
@@ -50,10 +46,10 @@ export class YardView {
   private readonly cleanBasket: BasketView;
   private readonly tossed = new Map<number, Phaser.GameObjects.Image>(); // dirty clothes flying into the basket, by id
   private readonly slotItems: Phaser.GameObjects.Image[];
-  private readonly ground: Phaser.GameObjects.Graphics; // cell highlights on the lawn
+  /** Shows what to do next. */
+  readonly guide: Guide;
   private readonly top: Phaser.GameObjects.Graphics; // drying bars and the washing bubble, above everything
   private readonly washIcon: Phaser.GameObjects.Image;
-  private readonly color: number;
   private readonly groundItems = new Map<number, Phaser.GameObjects.Image>(); // by clothes id
   private lastCell = { col: -1, row: -1 };
   private time = 0;
@@ -67,8 +63,7 @@ export class YardView {
     private readonly yard: YardAnchors,
     raccoon: number,
   ) {
-    this.color = RACCOON_COLORS[raccoon];
-    this.ground = scene.add.graphics().setDepth(0);
+    this.guide = new Guide(scene, model, 0, yard.grid, RACCOON_COLORS[raccoon], (task) => this.above(task));
     this.top = scene.add.graphics().setDepth(900);
 
     // stations
@@ -171,6 +166,7 @@ export class YardView {
     });
 
     this.syncGround();
+    this.guide.update(dt);
     this.drawOverlay();
     this.updateSteam(dt);
   }
@@ -294,26 +290,18 @@ export class YardView {
     }
   }
 
-  /** Cell highlights (where the player stands and where to go next), drying bars and the washing bubble. */
+  /** Where the guide's arrow points: just over the clothes on the line, a basket, or what lies on the lawn. */
+  private above({ col, row, kind }: Task): { x: number; y: number } {
+    const slot = this.yard.lineSlots.find((s) => s.col === col && s.row === row);
+    if (slot) return { x: slot.pegX, y: slot.pegY - 32 };
+    const at = this.cell(col, row);
+    return { x: at.x, y: at.y - (kind === 'pickUp' ? 44 : 66) };
+  }
+
+  /** Drying bars and the washing bubble. */
   private drawOverlay(): void {
-    const g = this.ground.clear();
     const top = this.top.clear();
     const m = this.model;
-    const grid = this.yard.grid;
-    const outlineCell = (c: CellPos, color: number, alpha: number, width: number) => {
-      const pts = grid.cellCorners(c.col, c.row).map((p) => new Phaser.Math.Vector2(p.x, p.y));
-      g.lineStyle(width, color, alpha).strokePoints(pts, true);
-    };
-
-    // targets: the next useful station pulses; a dark underlay keeps the yellow readable on the grass
-    const pulse = TARGET_ALPHA_MID + TARGET_ALPHA_SWING * Math.sin(this.time * 5);
-    for (const target of this.targets()) {
-      const pts = grid.cellCorners(target.col, target.row).map((p) => new Phaser.Math.Vector2(p.x, p.y));
-      g.fillStyle(TARGET_COLOR, pulse * TARGET_FILL_ALPHA).fillPoints(pts, true);
-      outlineCell(target, PAL.outline, pulse * TARGET_UNDERLAY_ALPHA, TARGET_WIDTH + 4);
-      outlineCell(target, TARGET_COLOR, pulse, TARGET_WIDTH);
-    }
-    outlineCell(m.player, this.color, 0.9, 4);
 
     // drying progress under each wet item
     m.slots.forEach((s, i) => {
@@ -342,23 +330,6 @@ export class YardView {
       top.lineStyle(7, PAL.teal, 1).beginPath().arc(cx, cy, 27, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2).strokePath();
       this.washIcon.setPosition(cx, cy).setTexture(TEX.clothes(m.helperItem!.type, true));
     }
-  }
-
-  /** Cells where the player's action would do something useful right now. */
-  private targets(): CellPos[] {
-    const m = this.model;
-    const cellOf = ([col, row]: readonly [number, number]) => ({ col, row });
-    if (m.carrying?.state === 'wet') {
-      const free = m.slots.filter((s) => !s.item);
-      // with a full line, point at clothes that can be swapped (dry or dirty)
-      return free.length > 0 ? free : m.slots.filter((s) => s.item?.state !== 'wet');
-    }
-    if (m.carrying?.state === 'dry') return [cellOf(DRY_CRATE_CELL)];
-    if (m.carrying?.state === 'dirty') return [cellOf(DIRTY_BASKET_CELL)];
-    const out: CellPos[] = m.slots.filter((s) => s.item?.state === 'dry' || s.item?.state === 'dirty');
-    out.push(...m.ground);
-    if (m.cleanBasket.length > 0) out.push(cellOf(CLEAN_BASKET_CELL));
-    return out;
   }
 
   /** Floating "+N" where something happened. */
