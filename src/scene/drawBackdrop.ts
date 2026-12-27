@@ -59,17 +59,21 @@ function hill(g: G, h: HillLayer): void {
   g.strokePath();
 }
 
+const HILLS_SINK_MAX = 85; // the nearest ridge still ends above the yards
+
 export function drawHills(g: G, b: Backdrop = BACKDROP): void {
+  // seen from close by, the hills stand lower, so there is still some sky above them
+  const y = HORIZON_Y + Math.min(HILLS_SINK_MAX, Math.max(0, VIEW.top) * 0.5);
   hill(g, {
-    base: HORIZON_Y - 60, amp1: 38, amp2: 16, f1: 0.0035, f2: 0.011, p1: 0.6, p2: 2,
+    base: y - 60, amp1: 38, amp2: 16, f1: 0.0035, f2: 0.011, p1: 0.6, p2: 2,
     fill: b.hillFar, line: b.hillFarLine, hatchRows: 8, spacing: 12,
   });
   hill(g, {
-    base: HORIZON_Y, amp1: 26, amp2: 12, f1: 0.005, f2: 0.014, p1: 3.1, p2: 0.4,
+    base: y, amp1: 26, amp2: 12, f1: 0.005, f2: 0.014, p1: 3.1, p2: 0.4,
     fill: b.hillMid, line: b.hillMidLine, hatchRows: 14, spacing: 10,
   });
   hill(g, {
-    base: HORIZON_Y + 70, amp1: 16, amp2: 8, f1: 0.007, f2: 0.02, p1: 1.4, p2: 5,
+    base: y + 70, amp1: 16, amp2: 8, f1: 0.007, f2: 0.02, p1: 1.4, p2: 5,
     fill: b.hillNear, line: b.hillNearLine, hatchRows: 30, spacing: 9,
   });
 }
