@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { COOP_COLS, COOP_GARDEN_COL, COOP_ROWS, GAME_WIDTH, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, TOUCH_PAD_Y, type ObstacleOption, type ObstacleType } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { activeObstacles, optionAvailable, session } from '../core/session';
+import { centerDesign } from '../core/view';
 import { audio } from '../audio/AudioEngine';
 import { setMusicForMode } from '../audio/Music';
 import { Clouds } from '../effects/Clouds';
@@ -99,6 +100,7 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     setMusicForMode(session.mode);
+    centerDesign(this);
     const styles = session.players.slice(0, session.playerCount).map((p) => yardStyleFor(p.raccoon));
     // static layers are drawn once into textures (see bakeStatic): sky, then clouds, then hills/street/yards.
     // The drying line and the front fence get their own layers at their ground y, so characters sort between them.
@@ -143,7 +145,7 @@ export class GameScene extends Phaser.Scene {
       drawHills(ground);
       drawStreet(ground);
       return drawYards({ ground, line, front }, styles);
-    });
+    }).result;
     // one clothes sequence for everybody (or one per player), see SAME_CLOTHES_FOR_ALL;
     // obstacles hit every yard the same way (or one random yard each time), see SAME_OBSTACLES_FOR_ALL
     this.players = this.yards.map((yard, i) => {
@@ -166,7 +168,7 @@ export class GameScene extends Phaser.Scene {
       drawHills(ground);
       drawStreet(ground);
       return drawCoopScene({ ground, line, front });
-    });
+    }).result;
     addCoopWalls(this, anchors.walls);
     const [gateLeaf] = addCoopWalls(this, [anchors.gate]);
     this.yards = [anchors.fx];
