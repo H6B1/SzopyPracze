@@ -4,6 +4,7 @@
  */
 import {
   CLEAN_BASKET_CELL,
+  COVER_CELL,
   DIRTY_BASKET_CELL,
   DRY_CRATE_CELL,
   GARDEN_COLS,
@@ -16,7 +17,7 @@ import {
   WIRE_ROW,
 } from '../src/config';
 import { Rng } from '../src/core/rng';
-import { ObstacleScheduler } from '../src/game/ObstacleScheduler';
+import { ObstacleScheduler, threatTime } from '../src/game/ObstacleScheduler';
 import { Traffic } from '../src/game/Traffic';
 import { isStationCell, YardModel, type CellPos, type Dir } from '../src/game/YardModel';
 import { lineSlotCols } from '../src/scene/gardenGrid';
@@ -68,6 +69,7 @@ function standCells(t: CellPos): CellPos[] {
 function chooseTarget(m: YardModel, reach: Map<string, { dist: number }>): CellPos | null {
   const distTo = (t: CellPos) => Math.min(...standCells(t).map((c) => reach.get(key(c))?.dist ?? Infinity));
   const nearest = (cells: CellPos[]) => cells.sort((a, b) => distTo(a) - distTo(b))[0] ?? null;
+  if (m.line.needsCover) return cell(COVER_CELL);
   const c = m.carrying;
   if (c) {
     if (c.state === 'dry') return cell(DRY_CRATE_CELL);
@@ -93,7 +95,7 @@ interface Result {
   idle: number; // share of the match spent waiting with nothing useful to do
 }
 
-function play(tempo: number, minutes: number, seed: number, pace: Pace): Result {
+function play(tempo: number, minutes: number, seed: number, pace: Pace, useCover: boolean): Result {
   const slots = lineSlotCols().map((col) => ({ col, row: WIRE_ROW }));
   const m = new YardModel(new Rng(seed), new Rng(seed ^ 0x5bd1e995), tempo, slots);
   const obstacles = new ObstacleScheduler(new Rng((seed ^ 0x5bd1e995) + 1), tempo, ALL_ON);
@@ -104,6 +106,7 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace): Result 
   let idle = 0;
   for (let time = 0; time < minutes * 60; time += DT) {
     for (const { phase, obstacle } of obstacles.update(DT)) {
+      if (phase === 'warn' && useCover) m.line.threaten(threatTime(obstacle, tempo));
       if (phase === 'start') {
         if (obstacle.type === 'bird') {
           if (m.birdHit(m.birdAim())) lost++;
@@ -149,12 +152,12 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace): Result 
 const minutes = MATCH_DURATIONS_MIN[0];
 console.log(`Match ${minutes} min, ${RUNS} seeds, garden ${GARDEN_COLS} cols, line slots at cols ${lineSlotCols().join(',')}`);
 for (const pace of PACES) {
-  for (const tempo of TEMPO_OPTIONS) {
-    const rs = Array.from({ length: RUNS }, (_, i) => play(tempo, minutes, 1000 + i * 31, pace));
+  for (const tempo of TEMPO_OPTIONS) for (const useCover of [false, true]) {
+    const rs = Array.from({ length: RUNS }, (_, i) => play(tempo, minutes, 1000 + i * 31, pace, useCover));
     const avg = (f: (r: Result) => number) => (rs.reduce((s, r) => s + f(r), 0) / rs.length).toFixed(1);
     const scores = rs.map((r) => r.score).sort((a, b) => a - b);
     console.log(
-      `${pace.name.padEnd(8)} tempo ${String(tempo).padEnd(4)} score avg ${avg((r) => r.score).padStart(6)}` +
+      `${pace.name.padEnd(8)} tempo ${String(tempo).padEnd(4)} ${useCover ? 'cover   ' : 'no cover'} score avg ${avg((r) => r.score).padStart(6)}` +
         `  min ${String(scores[0]).padStart(4)} max ${String(scores[scores.length - 1]).padStart(4)}` +
         `  delivered ${avg((r) => r.delivered)}  hit by obstacles ${avg((r) => r.lostToObstacles)}  idle ${avg((r) => r.idle * 100)}%`,
     );

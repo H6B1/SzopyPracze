@@ -16,7 +16,7 @@ import {
 } from '../src/config';
 import { Rng } from '../src/core/rng';
 import { coopWallBetween, CoopModel, isCoopStairs, isCoopStation } from '../src/game/CoopModel';
-import { ObstacleScheduler } from '../src/game/ObstacleScheduler';
+import { ObstacleScheduler, threatTime } from '../src/game/ObstacleScheduler';
 import type { CellPos, Dir } from '../src/game/YardModel';
 
 const DT = 1 / 30;
@@ -64,6 +64,8 @@ function standNext([col, row]: readonly [number, number]): CellPos[] {
 function goals(m: CoopModel, i: number): CellPos[] | null {
   const garden = i === 1;
   const all = m.tasks(i);
+  const urgent = all.find((c) => c.kind === 'cover');
+  if (urgent) return [urgent];
   const mine = all.filter((c) => c.col >= COOP_GARDEN_COL === garden);
   const chosen = mine.length && m.players[i].carrying.length === 0 ? mine : all;
   const cells = chosen.flatMap((c) => (isCoopStation(c.col, c.row) ? standNext([c.col, c.row]) : [c]));
@@ -78,6 +80,7 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace, hazards:
   const busy = [0, 0];
   for (let time = 0; time < minutes * 60; time += DT) {
     for (const { phase, obstacle } of obstacles.update(DT)) {
+      if (phase === 'warn') m.line.threaten(threatTime(obstacle, tempo));
       if (phase === 'start') {
         if (obstacle.type === 'bird') m.line.birdHit(m.line.birdAim());
         if (obstacle.type === 'ball') m.line.ballHit();
