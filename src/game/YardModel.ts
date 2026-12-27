@@ -3,6 +3,7 @@ import {
   BASKET_SPAWN_INTERVAL,
   CLEAN_BASKET_CELL,
   CLOTHES,
+  COVER_CELL,
   DIRTY_BASKET_CELL,
   DRY_CRATE_CELL,
   FIRST_SPAWN_DELAY,
@@ -30,9 +31,9 @@ export type Dir = 'up' | 'down' | 'left' | 'right';
 
 /** Something the view may want to celebrate (points popup, sound later). */
 export interface YardEvent {
-  kind: 'take' | 'hang' | 'unhang' | 'deliver' | 'pickUp' | 'returnDirty';
+  kind: 'take' | 'hang' | 'unhang' | 'deliver' | 'pickUp' | 'returnDirty' | 'cover';
   points: number;
-  item: ClothesItem;
+  item: ClothesItem | null; // null: the cover
   col: number;
   row: number;
 }
@@ -175,6 +176,11 @@ export class YardModel implements TaskSource {
   }
 
   tasks(): Task[] {
+    const cover: Task[] = this.line.needsCover ? [{ kind: 'cover', col: COVER_CELL[0], row: COVER_CELL[1] }] : [];
+    return [...cover, ...this.laundryTasks()];
+  }
+
+  private laundryTasks(): Task[] {
     const at = (kind: Task['kind'], [col, row]: readonly [number, number]): Task => ({ kind, col, row });
     const state = this.carrying?.state;
     if (state === 'dry') return [at('deliver', DRY_CRATE_CELL)];
@@ -204,10 +210,13 @@ export class YardModel implements TaskSource {
     const { col, row } = this.player;
     // stations are used from a cell next to them (sharing a side)
     const at = (cell: readonly [number, number]) => Math.abs(cell[0] - col) + Math.abs(cell[1] - row) === 1;
-    const event = (kind: YardEvent['kind'], item: ClothesItem, points: number): YardEvent => {
+    const event = (kind: YardEvent['kind'], item: ClothesItem | null, points: number): YardEvent => {
       this.score += points;
       return { kind, item, points, col, row };
     };
+
+    // the crank works with full paws too
+    if (col === COVER_CELL[0] && row === COVER_CELL[1] && this.line.coverUp()) return event('cover', null, 0);
 
     if (!this.carrying) {
       const g = this.line.groundAt(col, row); // topmost item of the pile in this cell

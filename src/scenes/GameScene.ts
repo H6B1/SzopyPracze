@@ -15,7 +15,7 @@ import { CoopModel, type CoopEvent } from '../game/CoopModel';
 import { CoopView } from '../game/CoopView';
 import { Hud } from '../game/Hud';
 import { KeyboardInput } from '../game/KeyboardInput';
-import { ObstacleScheduler, type Obstacle, type ObstacleEvent } from '../game/ObstacleScheduler';
+import { ObstacleScheduler, threatTime, type Obstacle, type ObstacleEvent } from '../game/ObstacleScheduler';
 import { Traffic } from '../game/Traffic';
 import { CAR_PAINTS } from '../game/textures';
 import type { PlayerInput } from '../game/PlayerInput';
@@ -50,6 +50,7 @@ const COOP_SOUNDS: Record<CoopEvent['kind'], Sfx> = {
   load: 'load',
   unload: 'pickUp',
   deliver: 'deliver',
+  cover: 'chute',
 };
 
 // the part of the world that must be seen: from the roofs (co-op: the treetops) down to the first lane of the street
@@ -137,6 +138,7 @@ export class GameScene extends Phaser.Scene {
       birdAim: (i) => this.lineOf(i).birdAim(),
       birdHit: (i, slot) => this.lineOf(i).birdHit(slot),
       slotTaken: (i, slot) => this.lineOf(i).slots[slot].item !== null,
+      covered: (i) => this.lineOf(i).covered,
       ballHit: (i) => this.lineOf(i).ballHit(),
     });
     this.timeLeft = session.durationMin * 60;
@@ -288,13 +290,13 @@ export class GameScene extends Phaser.Scene {
         const event = model.action();
         if (event) {
           view.showEvent(event);
-          audio.play(event.kind);
+          audio.play(event.kind === 'cover' ? 'chute' : event.kind);
         } else this.hints[i].nudge();
       }
       model.update(dt);
       for (const event of model.takeEvents()) {
         view.showEvent(event);
-        audio.play(event.kind);
+        audio.play(event.kind === 'cover' ? 'chute' : event.kind);
       }
       view.update(dt);
       this.showHint(i, model, view.guide.next);
@@ -356,6 +358,7 @@ export class GameScene extends Phaser.Scene {
       const good = (HELP_OPTIONS as readonly string[]).includes(kind);
       this.asUi(() => this.banner.show(title, t(`info.${kind}`), ICON[kind], !good, EVENT_INFO_TIME));
       audio.play(obstacle.type === 'rain' ? 'thunder' : obstacle.type === 'sun' ? 'sun' : 'warning');
+      this.obstacleTargets.forEach((i) => this.lineOf(i).threaten(threatTime(obstacle, session.tempo)));
       this.obstacleFx.warn(obstacle, this.obstacleTargets);
       return;
     }

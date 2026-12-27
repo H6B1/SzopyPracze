@@ -19,6 +19,8 @@ import { UI, UI_FONT } from '../ui/theme';
 import type { ClothesItem } from './ClothesLine';
 import { COOP_TEX, WASHER_SIZE } from './coopTextures';
 import { type CoopEvent, type CoopModel } from './CoopModel';
+import { t } from '../i18n';
+import { CoverView } from './CoverView';
 import { Guide } from './Guide';
 import type { Task } from './tasks';
 import { BUS_DOOR_DX, BUS_W, TEX, WET_TINT } from './textures';
@@ -93,6 +95,7 @@ export class CoopView {
   private readonly players: PlayerView[];
   /** Show each player what to do next. */
   readonly guides: Guide[];
+  private readonly cover: CoverView;
   private readonly top: Phaser.GameObjects.Graphics; // progress bars and rings, above everything
   private readonly slotItems: Phaser.GameObjects.Image[];
   private readonly groundItems = new Map<number, Phaser.GameObjects.Image>();
@@ -137,6 +140,8 @@ export class CoopView {
     this.slotItems = anchors.lineSlots.map((s) =>
       scene.add.image(s.pegX, s.pegY + 6, TEX.clothes('shirt')).setOrigin(0.5, 0).setVisible(false).setDepth(coopLineGroundY(anchors.grid) + 0.5),
     );
+
+    this.cover = new CoverView(scene, anchors.fx.cover, coopLineGroundY(anchors.grid) + 0.6);
 
     // the kids coming home on the school bus (shown while the model has an arrival)
     this.bus = scene.add.image(0, LANE_Y.near, TEX.bus).setOrigin(0.5, 0.81).setDepth(BUS_DEPTH).setVisible(false);
@@ -207,6 +212,7 @@ export class CoopView {
       img.setAngle(s.item?.state === 'dry' ? Math.sin(this.time * 6) * 6 : 0);
     });
 
+    this.cover.update(m.line.covered);
     this.syncPiles();
     this.syncGround();
     this.syncWasher();
@@ -407,7 +413,8 @@ export class CoopView {
   }
 
   /** Where a guide's arrow points: just over the clothes on the line, the washer, the basket or what lies on the floor. */
-  private above({ col, row }: Task): { x: number; y: number } {
+  private above({ col, row, kind }: Task): { x: number; y: number } {
+    if (kind === 'cover') return { x: this.anchors.fx.cover.x1, y: this.anchors.fx.cover.y - 26 };
     const slot = this.anchors.lineSlots.find((s) => s.col === col && s.row === row);
     if (slot) return { x: slot.pegX, y: slot.pegY - 32 };
     if (col === COOP_WASHER_CELL[0] && row === COOP_WASHER_CELL[1]) return { x: this.washerTop.x + 10, y: this.washerTop.y - 40 };
@@ -442,10 +449,11 @@ export class CoopView {
 
   /** Floating "+N" over the raccoon that scored. */
   showEvent(e: CoopEvent): void {
-    if (e.points <= 0) return;
+    const covered = e.kind === 'cover';
+    if (e.points <= 0 && !covered) return;
     const at = this.cellPos(e);
     const text = this.scene.add
-      .text(at.x, at.y - 120, `+${e.points}`, { fontFamily: UI_FONT, fontSize: '56px', color: '#ffe08a', fontStyle: 'bold', stroke: UI.inkCss, strokeThickness: 8 })
+      .text(at.x, at.y - 120, covered ? t('event.covered') : `+${e.points}`, { fontFamily: UI_FONT, fontSize: '56px', color: '#ffe08a', fontStyle: 'bold', stroke: UI.inkCss, strokeThickness: 8 })
       .setOrigin(0.5)
       .setDepth(1200);
     this.scene.tweens.add({ targets: text, y: text.y - 70, alpha: 0, duration: 1100, ease: 'Cubic.easeOut', onComplete: () => text.destroy() });

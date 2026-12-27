@@ -62,6 +62,7 @@ export class Guide {
     this.arrow.setVisible(!!this.next);
     if (!this.next) return;
     // on the spot the arrow hops faster: now press the button
+    this.arrow.setTint(this.next.task.kind === 'cover' ? PAL.coral : this.color); // a warning looks different
     const at = this.above(this.next.task);
     const side = this.player === 0 ? -8 : 8; // two players' arrows over the same thing stay visible
     const hop = Math.abs(Math.sin(this.time * (this.next.ready ? 9 : 5) + this.player)) * ARROW_HOP;

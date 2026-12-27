@@ -85,6 +85,8 @@ export const en = {
   'obstacle.windStrong': 'Strong wind!',
   'obstacle.rain': 'Rain is coming!',
   // what to do now, why to wait, the goal, and what the events mean
+  'do.cover': 'Quick! Turn the crank to cover the laundry',
+  'event.covered': 'Covered!',
   'do.takeWet': 'Take wet laundry from the basket with drops',
   'do.takeWash': 'Take the clean laundry out of the washer',
   'do.takeDirty': 'Pick up the dirty clothes',
@@ -103,12 +105,12 @@ export const en = {
   'goal.versus': 'Follow the arrow: hang wet laundry, let it dry, bring it to the star.',
   'goal.coop': 'Follow your arrow: wash, hang, let it dry, bring it to the star.',
   'info.ball': 'The ball knocks laundry down. Pick it up and hang it again.',
-  'info.bird': 'Its droppings make laundry dirty.',
+  'info.bird': 'Its droppings make laundry dirty. Cover it with the crank!',
   'info.windLight': 'Laundry dries faster now.',
   'info.sun': 'Hang up everything you have!',
   'info.friend': 'They will do some jobs for you.',
-  'info.windStrong': 'It blows laundry off the line.',
-  'info.rain': 'It soaks the laundry on the line.',
+  'info.windStrong': 'It blows laundry off the line. Cover it with the crank!',
+  'info.rain': 'It soaks the laundry. Cover it with the crank!',
 } as const;
 
 export type TranslationKey = keyof typeof en;

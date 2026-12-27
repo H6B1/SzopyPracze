@@ -4,6 +4,8 @@ import { lineGroundY, type YardAnchors } from '../scene/drawYard';
 import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
 import { TEX, WET_TINT } from './textures';
+import { t } from '../i18n';
+import { CoverView } from './CoverView';
 import type { Friend } from './Friend';
 import { Guide } from './Guide';
 import type { Task } from './tasks';
@@ -48,6 +50,7 @@ export class YardView {
   private readonly slotItems: Phaser.GameObjects.Image[];
   /** Shows what to do next. */
   readonly guide: Guide;
+  private readonly cover: CoverView;
   private readonly top: Phaser.GameObjects.Graphics; // drying bars and the washing bubble, above everything
   private readonly washIcon: Phaser.GameObjects.Image;
   private readonly groundItems = new Map<number, Phaser.GameObjects.Image>(); // by clothes id
@@ -76,6 +79,8 @@ export class YardView {
     this.slotItems = yard.lineSlots.map((s) =>
       scene.add.image(s.pegX, s.pegY + 6, TEX.clothes('shirt')).setOrigin(0.5, 0).setVisible(false).setDepth(lineGroundY(yard.grid) + 0.5),
     );
+
+    this.cover = new CoverView(scene, yard.cover, lineGroundY(yard.grid) + 0.6);
 
     // washing bubble icon next to the door
     this.washIcon = scene.add.image(0, 0, TEX.clothes('shirt')).setScale(0.55).setVisible(false).setDepth(901);
@@ -165,6 +170,7 @@ export class YardView {
       img.setAngle(s.item?.state === 'dry' ? Math.sin(this.time * 6) * 6 : 0);
     });
 
+    this.cover.update(m.line.covered);
     this.syncGround();
     this.guide.update(dt);
     this.drawOverlay();
@@ -280,8 +286,8 @@ export class YardView {
         img = this.scene.add.image(from.x, from.y, TEX.clothes(item.type, true)).setScale(0.7).setDepth(this.dirtyBasket.depth + 1);
         this.tossed.set(item.id, img);
       }
-      const t = Phaser.Math.Clamp(1 - left / TOSS_TIME, 0, 1);
-      img.setPosition(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - Math.sin(Math.PI * t) * TOSS_ARC).setAngle(t * 300);
+      const k = Phaser.Math.Clamp(1 - left / TOSS_TIME, 0, 1);
+      img.setPosition(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k - Math.sin(Math.PI * k) * TOSS_ARC).setAngle(k * 300);
     }
     for (const [id, img] of this.tossed) {
       if (this.model.incoming.some((i) => i.item.id === id)) continue;
@@ -292,6 +298,7 @@ export class YardView {
 
   /** Where the guide's arrow points: just over the clothes on the line, a basket, or what lies on the lawn. */
   private above({ col, row, kind }: Task): { x: number; y: number } {
+    if (kind === 'cover') return { x: this.yard.cover.x1, y: this.yard.cover.y - 26 };
     const slot = this.yard.lineSlots.find((s) => s.col === col && s.row === row);
     if (slot) return { x: slot.pegX, y: slot.pegY - 32 };
     const at = this.cell(col, row);
@@ -334,11 +341,12 @@ export class YardView {
 
   /** Floating "+N" where something happened. */
   showEvent(e: YardEvent): void {
-    if (e.points <= 0) return;
+    const covered = e.kind === 'cover';
+    if (e.points <= 0 && !covered) return;
     const at = this.cell(e.col, e.row);
     const big = e.kind === 'deliver';
     const text = this.scene.add
-      .text(at.x, at.y - 120, `+${e.points}`, {
+      .text(at.x, at.y - 120, covered ? t('event.covered') : `+${e.points}`, {
         fontFamily: UI_FONT,
         fontSize: big ? '56px' : '36px',
         color: big ? '#ffe08a' : '#ffffff',

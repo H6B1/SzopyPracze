@@ -87,6 +87,8 @@ export const pl: Record<TranslationKey, string> = {
   'obstacle.windStrong': 'Silny wiatr!',
   'obstacle.rain': 'Nadchodzi deszcz!',
   // what to do now, why to wait, the goal, and what the events mean
+  'do.cover': 'Szybko! Zakręć korbą i przykryj pranie',
+  'event.covered': 'Przykryte!',
   'do.takeWet': 'Weź mokre pranie z kosza z kroplami',
   'do.takeWash': 'Wyjmij czyste pranie z pralki',
   'do.takeDirty': 'Podnieś brudne ubrania',
@@ -105,10 +107,10 @@ export const pl: Record<TranslationKey, string> = {
   'goal.versus': 'Idź za strzałką: powieś mokre, poczekaj aż wyschnie, zanieś do gwiazdki.',
   'goal.coop': 'Idź za swoją strzałką: upierz, powieś, wysusz, zanieś do gwiazdki.',
   'info.ball': 'Piłka strąca pranie. Podnieś je i powieś jeszcze raz.',
-  'info.bird': 'Może ubrudzić pranie.',
+  'info.bird': 'Może ubrudzić pranie. Przykryj je korbą!',
   'info.windLight': 'Pranie schnie teraz szybciej.',
   'info.sun': 'Wieszaj wszystko, co masz!',
   'info.friend': 'Zrobi za ciebie kilka rzeczy.',
-  'info.windStrong': 'Zrywa pranie ze sznurka.',
-  'info.rain': 'Moczy pranie na sznurku.',
+  'info.windStrong': 'Zrywa pranie ze sznurka. Przykryj je korbą!',
+  'info.rain': 'Moczy pranie na sznurku. Przykryj je korbą!',
 };

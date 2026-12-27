@@ -31,6 +31,7 @@ export interface ObstacleHits {
   /** Whether something hangs in the slot (the dropping stops on it instead of falling to the lawn). */
   slotTaken(yard: number, slot: number): boolean;
   birdHit(yard: number, slot: number): boolean;
+  covered(yard: number): boolean;
   ballHit(yard: number): number | null;
 }
 
@@ -196,7 +197,8 @@ export class ObstacleFx {
     const img = this.scene.add.image(x, y, TEX.dropping).setDepth(SKY_DEPTH + 5);
     // onto the clothes hanging there, or down to the lawn under an empty spot
     const s = this.yards[yard].lineSlots[slot];
-    const to = this.hits.slotTaken(yard, slot) ? this.slotPoint(yard, slot) : this.yards[yard].grid.cellCenter(s.col, s.row);
+    const taken = this.hits.slotTaken(yard, slot);
+    const to = this.hits.covered(yard) ? { x: s.pegX, y: s.pegY - 14 } : taken ? this.slotPoint(yard, slot) : this.yards[yard].grid.cellCenter(s.col, s.row);
     this.droppings.push({ img, from: { x, y }, to, t: 0, yard, slot });
   }
 
@@ -210,7 +212,7 @@ export class ObstacleFx {
       d.img.destroy();
       this.droppings.splice(i, 1);
       audio.play('splat');
-      if (!this.hits.birdHit(d.yard, d.slot)) {
+      if (!this.hits.birdHit(d.yard, d.slot) && !this.hits.covered(d.yard)) {
         // missed: a little white splat on the lawn that fades away
         const splat = this.scene.add.image(d.to.x, d.to.y, TEX.dropping).setScale(1.2, 0.5).setDepth(d.to.y - 1);
         this.scene.tweens.add({ targets: splat, alpha: 0, delay: 1500, duration: 1500, onComplete: () => splat.destroy() });

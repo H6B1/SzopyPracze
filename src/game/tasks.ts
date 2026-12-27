@@ -2,6 +2,7 @@ import type { CellPos, Dir } from './YardModel';
 
 /** Something the player's action can do now, at the thing standing or lying in cell (col, row). */
 export type TaskKind =
+  | 'cover' // unroll the cover over the line before the rain, a bird or strong wind comes
   | 'takeWet' // washed clothes from the clean basket
   | 'takeWash' // co-op: the whole wash out of the washer
   | 'takeDirty' // co-op: dirty clothes from the floor
@@ -68,6 +69,7 @@ export function nextTask(source: TaskSource, player: number): NextTask | null {
     // the queue is ordered by distance, so the first fitting cell is the nearest one
     const stand = queue.find((c) => (source.isStation(task) ? DIRS.some((dir) => reaches(source, c, dir, task)) : c.col === task.col && c.row === task.row));
     if (!stand) continue;
+    if (task.kind === 'cover') return { task, stand: { ...stand }, steps: steps.get(key(stand))!, ready: steps.get(key(stand)) === 0 }; // it can't wait
     const distance = steps.get(key(stand))!;
     if (!best || distance < best.steps) best = { task, stand: { ...stand }, steps: distance, ready: distance === 0 };
   }
