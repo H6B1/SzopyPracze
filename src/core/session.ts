@@ -41,12 +41,15 @@ export interface SessionSettings {
 
 const STORAGE_KEY = 'szopy.session';
 
+/** A phone or a tablet: fingers only, no mouse (so most likely no keyboard either). */
+const touchOnly = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+
 function defaults(): SessionSettings {
   return {
     mode: 'versus',
-    playerCount: 2,
+    playerCount: touchOnly ? 1 : 2,
     players: Array.from({ length: MAX_PLAYERS }, (_, i) => ({
-      controls: 'keyboard' as ControlScheme,
+      controls: (touchOnly ? 'touch' : 'keyboard') as ControlScheme,
       raccoon: i % RACCOON_COUNT,
     })),
     durationMin: DEFAULT_MATCH_DURATION_MIN,
