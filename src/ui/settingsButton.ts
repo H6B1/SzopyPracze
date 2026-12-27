@@ -36,8 +36,11 @@ export function createGearTexture(scene: Phaser.Scene): void {
   g.destroy();
 }
 
-/** Gear button in the top-right corner that opens the settings overlay over the given scene. */
-export function addSettingsButton(scene: Phaser.Scene): void {
+/**
+ * Gear button that opens the settings overlay over the given scene: in the top-right corner, or `at` a given place
+ * and size. Returns a function that removes it (it also goes away with the scene).
+ */
+export function addSettingsButton(scene: Phaser.Scene, at = { x: VIEW.right - 70, y: VIEW.top + 70, scale: 1 }): () => void {
   const open = () => {
     if (scene.scene.isActive('Settings')) return;
     audio.play('click');
@@ -45,21 +48,26 @@ export function addSettingsButton(scene: Phaser.Scene): void {
     scene.scene.launch('Settings', { from: scene.scene.key });
   };
   const icon = scene.add
-    .image(VIEW.right - 70, VIEW.top + 70, GEAR_TEXTURE) // top-right corner
-    .setDepth(1000)
+    .image(at.x, at.y, GEAR_TEXTURE)
+    .setScale(at.scale)
+    .setDepth(1500)
     .setInteractive({ useHandCursor: true });
   icon.on('pointerdown', () => {
-    icon.setScale(0.92);
+    icon.setScale(0.92 * at.scale);
     open();
   });
-  icon.on('pointerup', () => icon.setScale(1));
-  icon.on('pointerout', () => icon.setScale(1));
-  const reset = () => icon.setScale(1);
+  icon.on('pointerup', () => icon.setScale(at.scale));
+  icon.on('pointerout', () => icon.setScale(at.scale));
+  const reset = () => icon.setScale(at.scale);
   scene.events.on(Phaser.Scenes.Events.RESUME, reset);
   scene.input.keyboard?.on('keydown-ESC', open);
   // scene.events survive restarts, so drop our listeners when the scene shuts down
-  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+  const remove = () => {
     scene.events.off(Phaser.Scenes.Events.RESUME, reset);
+    scene.events.off(Phaser.Scenes.Events.SHUTDOWN, remove);
     scene.input.keyboard?.off('keydown-ESC', open);
-  });
+    icon.destroy();
+  };
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, remove);
+  return remove;
 }
