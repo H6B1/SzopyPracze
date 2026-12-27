@@ -101,6 +101,7 @@ export const en = {
   'wait.waitWash': 'Washing... wait a moment',
   'wait.waitDry': 'Drying... wait a moment',
   'wait.waitDirty': 'Everything is washed! Wait for the kids',
+  'phone.rotate': 'Turn your phone sideways to play',
   'goal.title': 'Wash, dry, score points!',
   'goal.versus': 'Follow the arrow: hang wet laundry, let it dry, bring it to the star.',
   'goal.coop': 'Follow your arrow: wash, hang, let it dry, bring it to the star.',

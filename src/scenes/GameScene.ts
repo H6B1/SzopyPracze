@@ -37,6 +37,7 @@ import { yardStyleFor } from '../scene/yardStyle';
 import { EventBanner } from '../ui/EventBanner';
 import { HintPlate } from '../ui/HintPlate';
 import { ICON } from '../ui/icons';
+import { isUpright } from '../ui/rotateHint';
 import { createKeyHint } from '../ui/keyHint';
 import { addSettingsButton } from '../ui/settingsButton';
 
@@ -275,7 +276,7 @@ export class GameScene extends Phaser.Scene {
     this.wind.update(delta);
     this.clouds.update(delta, this.wind.cloudPush);
     this.sun.update(delta);
-    if (this.ended) return;
+    if (this.ended || isUpright()) return;
 
     const dt = (Math.min(delta, 100) / 1000) * this.timeScale;
     for (const e of this.obstacles.update(dt)) this.handleObstacle(e);

@@ -103,6 +103,7 @@ export const pl: Record<TranslationKey, string> = {
   'wait.waitWash': 'Pierze się... chwileczkę',
   'wait.waitDry': 'Schnie... chwileczkę',
   'wait.waitDirty': 'Wszystko wyprane! Czekaj na dzieci',
+  'phone.rotate': 'Obróć telefon bokiem, żeby grać',
   'goal.title': 'Pierz, susz, zbieraj punkty!',
   'goal.versus': 'Idź za strzałką: powieś mokre, poczekaj aż wyschnie, zanieś do gwiazdki.',
   'goal.coop': 'Idź za swoją strzałką: upierz, powieś, wysusz, zanieś do gwiazdki.',
