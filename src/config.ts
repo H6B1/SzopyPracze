@@ -22,7 +22,7 @@ export const DEFAULT_LANGUAGE = 'en';
 
 // ---- Garden / laundry ----
 export const LINE_SLOTS = 3; // clothespin places on the drying line per player
-export const WASH_TIME = 5; // helper's constant washing time
+export const WASH_TIME = 3; // helper's constant washing time
 export const BASKET_SPAWN_INTERVAL = 4; // new dirty item appears in the basket every N s
 export const BASKET_MAX_ITEMS = 4; // dirty basket capacity
 export const FIRST_SPAWN_DELAY = 1; // s before the first dirty item appears
