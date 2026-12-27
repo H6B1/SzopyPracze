@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { designPoint } from '../core/view';
 import { audio } from '../audio/AudioEngine';
 import { UI, UI_FONT } from './theme';
 
@@ -85,7 +86,7 @@ export function createStepSlider(scene: Phaser.Scene, o: StepSliderOptions): { o
     downX = p.x;
     downY = p.y;
     moved = false;
-    if (!toggle) setFromX(p.x);
+    if (!toggle) setFromX(designPoint(scene, p).x);
   });
   let committed = index;
   const release = () => {
@@ -109,7 +110,7 @@ export function createStepSlider(scene: Phaser.Scene, o: StepSliderOptions): { o
       if (toggle && dx < TAP_SLOP) return;
       moved = true;
     }
-    setFromX(p.x);
+    setFromX(designPoint(scene, p).x);
   };
   const onUp = (p: Phaser.Input.Pointer) => {
     if (p.id !== dragging) return;

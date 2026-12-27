@@ -6,6 +6,7 @@ import type { TranslationKey } from '../i18n/en';
 import { audio } from '../audio/AudioEngine';
 import { createButton } from '../ui/Button';
 import { createStepSlider } from '../ui/StepSlider';
+import { centerDesign, COVER_ALL, onViewChange } from '../core/view';
 import { UI, UI_FONT } from '../ui/theme';
 
 interface SettingsData {
@@ -32,6 +33,8 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   create(): void {
+    centerDesign(this, { w: PANEL_W + 40, h: 860 });
+    onViewChange(this, () => centerDesign(this, { w: PANEL_W + 40, h: 860 }));
     const inGame = this.from === 'Game';
     const cx = GAME_WIDTH / 2;
     const canFullscreen = this.sys.game.device.fullscreen.available;
@@ -42,7 +45,7 @@ export class SettingsScene extends Phaser.Scene {
     const closeX = inGame ? cx + 200 : cx;
 
     // dim the paused scene and swallow clicks outside the panel
-    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, UI.dim, 0.5).setOrigin(0).setInteractive();
+    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, COVER_ALL, COVER_ALL, UI.dim, 0.5).setInteractive();
 
     const g = this.add.graphics();
     g.fillStyle(UI.panel, 0.97).fillRoundedRect(cx - PANEL_W / 2, top, PANEL_W, panelH, 30);

@@ -6,6 +6,7 @@ import type { TranslationKey } from '../i18n/en';
 import { createButton } from '../ui/Button';
 import { addIcon, ICON } from '../ui/icons';
 import { createStepSlider } from '../ui/StepSlider';
+import { centerDesign, COVER_ALL, designPoint, onViewChange } from '../core/view';
 import { UI, UI_FONT } from '../ui/theme';
 
 const PANEL_W = 1000;
@@ -29,6 +30,8 @@ export class ObstaclesScene extends Phaser.Scene {
   }
 
   create(): void {
+    centerDesign(this, { w: PANEL_W + 40, h: PANEL_H + 30 });
+    onViewChange(this, () => centerDesign(this, { w: PANEL_W + 40, h: PANEL_H + 30 }));
     const cx = GAME_WIDTH / 2;
     const top = (GAME_HEIGHT - PANEL_H) / 2;
     const left = cx - PANEL_W / 2 + PAD;
@@ -36,7 +39,7 @@ export class ObstaclesScene extends Phaser.Scene {
     const viewH = PANEL_H - LIST_TOP - LIST_BOTTOM;
 
     // dim the menu and swallow clicks outside the panel
-    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, UI.dim, 0.5).setOrigin(0).setInteractive();
+    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, COVER_ALL, COVER_ALL, UI.dim, 0.5).setInteractive();
     const g = this.add.graphics();
     g.fillStyle(UI.panel, 0.97).fillRoundedRect(cx - PANEL_W / 2, top, PANEL_W, PANEL_H, 30);
     g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - PANEL_W / 2, top, PANEL_W, PANEL_H, 30);
@@ -105,15 +108,17 @@ export class ObstaclesScene extends Phaser.Scene {
 
     // drag anywhere in the list (also starting on a switch: it lets go when the finger moves up or down)
     let drag: { id: number; startY: number; startScroll: number; active: boolean } | null = null;
-    const inView = (p: Phaser.Input.Pointer) => p.y > viewTop && p.y < viewTop + viewH && Math.abs(p.x - cx) < PANEL_W / 2;
+    const inView = (p: Phaser.Math.Vector2) => p.y > viewTop && p.y < viewTop + viewH && Math.abs(p.x - cx) < PANEL_W / 2;
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
-      if (maxScroll > 0 && !drag && inView(p)) drag = { id: p.id, startY: p.y, startScroll: scroll, active: false };
+      const at = designPoint(this, p);
+      if (maxScroll > 0 && !drag && inView(at)) drag = { id: p.id, startY: at.y, startScroll: scroll, active: false };
     });
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (p: Phaser.Input.Pointer) => {
       if (!drag || p.id !== drag.id) return;
-      if (!drag.active && Math.abs(p.y - drag.startY) < SCROLL_SLOP) return;
+      const { y: atY } = designPoint(this, p);
+      if (!drag.active && Math.abs(atY - drag.startY) < SCROLL_SLOP) return;
       drag.active = true;
-      scrollTo(drag.startScroll - (p.y - drag.startY));
+      scrollTo(drag.startScroll - (atY - drag.startY));
     });
     const endDrag = (p: Phaser.Input.Pointer) => {
       if (drag && p.id === drag.id) drag = null;

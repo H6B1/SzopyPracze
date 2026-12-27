@@ -18,7 +18,7 @@ const game = new Phaser.Game({
   height: GAME_HEIGHT,
   backgroundColor: '#24401e',
   scale: {
-    mode: Phaser.Scale.FIT,
+    mode: Phaser.Scale.EXPAND, // fills the whole window, see core/view.ts
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   fps: { target: session.fps }, // 30 by default, changeable in the settings overlay

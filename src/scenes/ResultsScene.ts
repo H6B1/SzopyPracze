@@ -5,6 +5,7 @@ import { session } from '../core/session';
 import { TEX } from '../game/textures';
 import { raccoonName, t } from '../i18n';
 import { createButton } from '../ui/Button';
+import { centerDesign, COVER_ALL, onViewChange } from '../core/view';
 import { UI, UI_FONT } from '../ui/theme';
 
 interface ResultsData {
@@ -27,6 +28,8 @@ export class ResultsScene extends Phaser.Scene {
   }
 
   create(): void {
+    centerDesign(this, { w: PANEL_W + 40, h: 660 });
+    onViewChange(this, () => centerDesign(this, { w: PANEL_W + 40, h: 660 }));
     if (session.mode === 'coop') {
       this.createCoop(this.scores[0] ?? 0);
       return;
@@ -39,7 +42,7 @@ export class ResultsScene extends Phaser.Scene {
     const raccoon = (i: number) => session.players[i].raccoon;
     const name = (i: number) => `${t('menu.player', { n: i + 1 })} · ${raccoonName(raccoon(i))}`;
 
-    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, UI.dim, 0.5).setOrigin(0).setInteractive();
+    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, COVER_ALL, COVER_ALL, UI.dim, 0.5).setInteractive();
     const g = this.add.graphics();
     g.fillStyle(UI.panel, 0.97).fillRoundedRect(cx - PANEL_W / 2, top, PANEL_W, panelH, 30);
     g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - PANEL_W / 2, top, PANEL_W, panelH, 30);
@@ -72,7 +75,7 @@ export class ResultsScene extends Phaser.Scene {
     const panelH = 620;
     const top = (GAME_HEIGHT - panelH) / 2;
     const cx = GAME_WIDTH / 2;
-    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, UI.dim, 0.5).setOrigin(0).setInteractive();
+    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, COVER_ALL, COVER_ALL, UI.dim, 0.5).setInteractive();
     const g = this.add.graphics();
     g.fillStyle(UI.panel, 0.97).fillRoundedRect(cx - PANEL_W / 2, top, PANEL_W, panelH, 30);
     g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - PANEL_W / 2, top, PANEL_W, panelH, 30);

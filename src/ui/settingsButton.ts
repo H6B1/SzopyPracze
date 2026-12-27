@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH } from '../config';
+import { VIEW } from '../core/view';
 import { audio } from '../audio/AudioEngine';
 import { UI } from './theme';
 
@@ -45,7 +45,7 @@ export function addSettingsButton(scene: Phaser.Scene): void {
     scene.scene.launch('Settings', { from: scene.scene.key });
   };
   const icon = scene.add
-    .image(GAME_WIDTH - 70, 70, GEAR_TEXTURE) // top-right corner
+    .image(VIEW.right - 70, VIEW.top + 70, GEAR_TEXTURE) // top-right corner
     .setDepth(1000)
     .setInteractive({ useHandCursor: true });
   icon.on('pointerdown', () => {
