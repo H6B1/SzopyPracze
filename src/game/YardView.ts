@@ -4,7 +4,7 @@ import { lineGroundY, type YardAnchors } from '../scene/drawYard';
 import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
 import { TEX, WET_TINT } from './textures';
-import { t } from '../i18n';
+import { eventWord } from '../i18n';
 import { CoverView } from './CoverView';
 import type { Friend } from './Friend';
 import { GateView } from './GateView';
@@ -176,7 +176,7 @@ export class YardView {
     });
 
     this.cover.update(m.line.covered);
-    this.gate.update(!!m.friend && m.friend.pos.row > GATE_OPEN_ROW);
+    this.gate.update(m.gate.open || !!m.friend && m.friend.pos.row > GATE_OPEN_ROW);
     this.syncGround();
     this.guide.update(dt);
     this.drawOverlay();
@@ -306,6 +306,7 @@ export class YardView {
   /** Where the guide's arrow points: just over the clothes on the line, a basket, or what lies on the lawn. */
   private above({ col, row, kind }: Task): { x: number; y: number } {
     if (kind === 'cover' || kind === 'uncover') return { x: this.yard.cover.x1, y: this.yard.cover.y - 26 };
+    if (kind === 'openGate' || kind === 'scare') return { x: this.cell(col, row).x, y: this.cell(col, row).y - 130 };
     const slot = this.yard.lineSlots.find((s) => s.col === col && s.row === row);
     if (slot) return { x: slot.pegX, y: slot.pegY - 32 };
     const at = this.cell(col, row);
@@ -348,12 +349,12 @@ export class YardView {
 
   /** Floating "+N" where something happened. */
   showEvent(e: YardEvent): void {
-    const crank = e.kind === 'cover' ? t('event.covered') : e.kind === 'uncover' ? t('event.uncovered') : null;
-    if (e.points <= 0 && !crank) return;
+    const word = eventWord(e.kind);
+    if (e.points <= 0 && !word) return;
     const at = this.cell(e.col, e.row);
     const big = e.kind === 'deliver';
     const text = this.scene.add
-      .text(at.x, at.y - 120, crank ?? `+${e.points}`, {
+      .text(at.x, at.y - 120, word ?? `+${e.points}`, {
         fontFamily: UI_FONT,
         fontSize: big ? '56px' : '36px',
         color: big ? '#ffe08a' : '#ffffff',

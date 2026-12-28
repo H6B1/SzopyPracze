@@ -33,6 +33,11 @@ export interface ObstacleHits {
   birdHit(yard: number, slot: number): boolean;
   covered(yard: number): boolean;
   ballHit(yard: number): number | null;
+  /** Whether a raccoon stands outside the gate of the yard: the kids are afraid to kick. */
+  guarded(yard: number): boolean;
+  kidsScared(yard: number): void;
+  /** The kids have kicked the ball; too late to stop it. */
+  kidsKicked(yard: number): void;
 }
 
 /** Something crossing the screen that hits yards as it passes over them. */
@@ -96,7 +101,7 @@ export class ObstacleFx {
       this.ballByBus = this.bus === null;
       if (this.ballByBus) {
         const spots = this.kidSpots(targets);
-        this.bus = new SchoolBus(this.scene, spots, (yard) => this.throwBall(yard), this.busStopX(spots));
+        this.bus = new SchoolBus(this.scene, spots, (yard) => this.kick(yard), this.busStopX(spots));
       }
     }
     if (o.type === 'rain') this.scene.tweens.add({ targets: this.darkness, alpha: RAIN_DARKNESS, duration: 1500 });
@@ -107,7 +112,7 @@ export class ObstacleFx {
       case 'bird':
         return this.startBird(targets);
       case 'ball':
-        if (!this.ballByBus) targets.forEach((t) => this.throwBall(t));
+        if (!this.ballByBus) targets.forEach((t) => this.kick(t));
         this.ballByBus = false;
         return;
       case 'rain':
@@ -249,6 +254,15 @@ export class ObstacleFx {
     return this.yardCenterX(yard) - 60;
   }
 
+  private kick(yard: number): void {
+    if (this.hits.guarded(yard)) {
+      this.hits.kidsScared(yard);
+      return;
+    }
+    this.hits.kidsKicked(yard);
+    this.throwBall(yard);
+  }
+
   /** Ball kicked from the sidewalk in front of the yard, over the fence, onto the line. */
   private throwBall(yard: number): void {
     const from = { x: this.kickX(yard), y: FENCE_Y + 20 };
@@ -317,6 +331,11 @@ export class ObstacleFx {
     }
 
     this.updateDroppings(dt);
+    for (const yard of this.bus?.playing ?? []) {
+      if (!this.hits.guarded(yard)) continue;
+      this.bus!.scare(yard);
+      this.hits.kidsScared(yard);
+    }
     if (this.bus?.done) this.bus = null;
     this.puddles.forEach((p, i) => {
       const target = this.hits.hasPuddle(i) ? 1 : 0;

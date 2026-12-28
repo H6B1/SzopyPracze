@@ -21,12 +21,15 @@ export interface KidSpot {
 
 /**
  * The ball obstacle as a little show: a school bus pulls up in the near lane, the kids hop out
- * onto the sidewalk, play for a moment, kick balls over the fences, hop back in and the bus leaves.
+ * onto the sidewalk, play for a moment, kick balls over the fences (unless somebody scares them away),
+ * hop back in and the bus leaves.
  * Driven by scene tweens and timers, so it pauses with the scene.
  */
 export class SchoolBus {
   /** True once the bus has left the screen. */
   done = false;
+  /** Yards with a kid playing in front, about to kick the ball. */
+  playing: number[] = [];
   private readonly bus: Phaser.GameObjects.Image;
   private readonly kids: Phaser.GameObjects.Image[] = [];
 
@@ -59,6 +62,7 @@ export class SchoolBus {
   }
 
   private play(): void {
+    this.playing = this.spots.flatMap((spot) => spot.yard ?? []);
     const bounce = 180; // ms up (and the same down)
     this.kids.forEach((kid, i) =>
       this.scene.tweens.add({
@@ -72,21 +76,37 @@ export class SchoolBus {
       }),
     );
     this.scene.time.delayedCall(KIDS_PLAY_TIME * 1000 + 300, () => {
-      for (const spot of this.spots) if (spot.yard !== null) this.kick(spot.yard);
+      if (this.playing.length === 0) return; // all scared, on their way already
+      for (const yard of this.playing) this.kick(yard);
+      this.playing = [];
       this.scene.time.delayedCall(1600, () => this.leave());
     });
   }
 
+  /** The kid in front of a yard jumps and runs back to the bus; once nobody is left to kick, they all do. */
+  scare(yard: number): void {
+    this.playing = this.playing.filter((y) => y !== yard);
+    if (this.playing.length === 0) {
+      this.leave();
+      return;
+    }
+    audio.play('kids');
+    this.runBack(this.kids[this.spots.findIndex((spot) => spot.yard === yard)]);
+  }
+
+  private runBack(kid: Phaser.GameObjects.Image): void {
+    const { x, y } = this.door;
+    this.scene.tweens.killTweensOf(kid);
+    kid.setDepth(BUS_DEPTH - 1);
+    this.hop(kid, x, y, HOP_TIME * 0.8, 3, () => kid.setVisible(false));
+  }
+
   private leave(): void {
     audio.play('kids');
-    const { x, y } = this.door;
-    this.kids.forEach((kid, i) =>
-      this.scene.time.delayedCall(i * KID_DELAY, () => {
-        kid.setDepth(BUS_DEPTH - 1);
-        this.hop(kid, x, y, HOP_TIME * 0.8, 3, () => kid.destroy());
-      }),
-    );
+    const out = this.kids.filter((kid) => kid.depth < BUS_DEPTH - 1); // the others have run back already
+    out.forEach((kid, i) => this.scene.time.delayedCall(i * KID_DELAY, () => this.runBack(kid)));
     this.scene.time.delayedCall((this.kids.length - 1) * KID_DELAY + HOP_TIME * 800 + 300, () => {
+      this.kids.forEach((kid) => kid.destroy());
       audio.play('busHorn');
       this.scene.tweens.add({
         targets: this.bus,

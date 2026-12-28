@@ -4,6 +4,8 @@ import type { CellPos, Dir } from './YardModel';
 export type TaskKind =
   | 'cover' // unroll the cover over the line before the rain or a bird comes
   | 'uncover' // roll the cover back: wet clothes dry slowly under it
+  | 'openGate' // kids with a ball are coming: go and scare them away
+  | 'scare' // stand outside the gate until the kids run away (no action needed)
   | 'takeWet' // washed clothes from the clean basket
   | 'takeWash' // co-op: the whole wash out of the washer
   | 'takeDirty' // co-op: dirty clothes from the floor
@@ -45,6 +47,11 @@ export interface NextTask {
 }
 
 export const STEPS: Record<Dir, readonly [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+/** Dangers that can't wait: the way to them comes first, however far. */
+export function isUrgent({ kind }: Task): boolean {
+  return kind === 'cover' || kind === 'openGate' || kind === 'scare';
+}
+
 const DIRS = Object.keys(STEPS) as Dir[];
 const key = (c: CellPos) => `${c.col},${c.row}`;
 
@@ -70,7 +77,7 @@ export function nextTask(source: TaskSource, player: number): NextTask | null {
     // the queue is ordered by distance, so the first fitting cell is the nearest one
     const stand = queue.find((c) => (source.isStation(task) ? DIRS.some((dir) => reaches(source, c, dir, task)) : c.col === task.col && c.row === task.row));
     if (!stand) continue;
-    if (task.kind === 'cover') return { task, stand: { ...stand }, steps: steps.get(key(stand))!, ready: steps.get(key(stand)) === 0 }; // it can't wait
+    if (isUrgent(task)) return { task, stand: { ...stand }, steps: steps.get(key(stand))!, ready: steps.get(key(stand)) === 0 };
     const distance = steps.get(key(stand))!;
     if (!best || distance < best.steps) best = { task, stand: { ...stand }, steps: distance, ready: distance === 0 };
   }

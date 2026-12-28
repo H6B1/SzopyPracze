@@ -143,7 +143,7 @@ export const PUDDLE_TIME = 10; // s puddles stay on the road after the rain; far
 export const BIRD_CROSS_TIME = 4; // s for the bird to fly across (visual)
 export const BALL_FLIGHT_TIME = 0.9; // s (visual)
 export const BUS_ARRIVE_TIME = 2.6; // s for the school bus to pull up (visual); the kids then hop out and kick the ball
-export const KIDS_PLAY_TIME = 1.4; // s the kids play on the sidewalk before kicking the ball over the fence (visual)
+export const KIDS_PLAY_TIME = 2.4; // s the kids play on the sidewalk before kicking the ball over the fence; a raccoon in front of the gate scares them away
 
 // ---- Controls ----
 export const KEY_BINDINGS = [

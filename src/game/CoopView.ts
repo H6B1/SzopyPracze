@@ -19,7 +19,7 @@ import { UI, UI_FONT } from '../ui/theme';
 import type { ClothesItem } from './ClothesLine';
 import { COOP_TEX, WASHER_SIZE } from './coopTextures';
 import { type CoopEvent, type CoopModel } from './CoopModel';
-import { t } from '../i18n';
+import { eventWord } from '../i18n';
 import { CoverView } from './CoverView';
 import { GateView } from './GateView';
 import { Guide } from './Guide';
@@ -219,7 +219,7 @@ export class CoopView {
     this.syncGround();
     this.syncWasher();
     this.syncKids();
-    this.gate.update(this.kidsAtGate);
+    this.gate.update(m.gate.open || this.kidsAtGate);
     this.syncChute();
     this.guides.forEach((guide) => guide.update(dt));
     this.drawOverlay();
@@ -422,6 +422,7 @@ export class CoopView {
   /** Where a guide's arrow points: just over the clothes on the line, the washer, the basket or what lies on the floor. */
   private above({ col, row, kind }: Task): { x: number; y: number } {
     if (kind === 'cover' || kind === 'uncover') return { x: this.anchors.fx.cover.x1, y: this.anchors.fx.cover.y - 26 };
+    if (kind === 'openGate' || kind === 'scare') return { x: this.cell([col, row]).x, y: this.cell([col, row]).y - 130 };
     const slot = this.anchors.lineSlots.find((s) => s.col === col && s.row === row);
     if (slot) return { x: slot.pegX, y: slot.pegY - 32 };
     if (col === COOP_WASHER_CELL[0] && row === COOP_WASHER_CELL[1]) return { x: this.washerTop.x + 10, y: this.washerTop.y - 40 };
@@ -456,11 +457,11 @@ export class CoopView {
 
   /** Floating "+N" over the raccoon that scored. */
   showEvent(e: CoopEvent): void {
-    const crank = e.kind === 'cover' ? t('event.covered') : e.kind === 'uncover' ? t('event.uncovered') : null;
-    if (e.points <= 0 && !crank) return;
+    const word = eventWord(e.kind);
+    if (e.points <= 0 && !word) return;
     const at = this.cellPos(e);
     const text = this.scene.add
-      .text(at.x, at.y - 120, crank ?? `+${e.points}`, { fontFamily: UI_FONT, fontSize: '56px', color: '#ffe08a', fontStyle: 'bold', stroke: UI.inkCss, strokeThickness: 8 })
+      .text(at.x, at.y - 120, word ?? `+${e.points}`, { fontFamily: UI_FONT, fontSize: '56px', color: '#ffe08a', fontStyle: 'bold', stroke: UI.inkCss, strokeThickness: 8 })
       .setOrigin(0.5)
       .setDepth(1200);
     this.scene.tweens.add({ targets: text, y: text.y - 70, alpha: 0, duration: 1100, ease: 'Cubic.easeOut', onComplete: () => text.destroy() });

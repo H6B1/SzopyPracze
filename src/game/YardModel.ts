@@ -23,6 +23,7 @@ import type { Rng } from '../core/rng';
 import type { FriendAnimal } from './animals';
 import { ClothesLine, type ClothesItem, type GroundItem, type LineSlot, type WindState } from './ClothesLine';
 import { Friend } from './Friend';
+import { Gate } from './Gate';
 import { STEPS, type Task, type TaskSource, type WaitKind } from './tasks';
 
 export type { ClothesItem, ClothesState, GroundItem, LineSlot, WindState } from './ClothesLine';
@@ -31,9 +32,9 @@ export type Dir = 'up' | 'down' | 'left' | 'right';
 
 /** Something the view may want to celebrate (points popup, sound later). */
 export interface YardEvent {
-  kind: 'take' | 'hang' | 'unhang' | 'deliver' | 'pickUp' | 'returnDirty' | 'putBack' | 'putDown' | 'cover' | 'uncover';
+  kind: 'take' | 'hang' | 'unhang' | 'deliver' | 'pickUp' | 'returnDirty' | 'putBack' | 'putDown' | 'cover' | 'uncover' | 'openGate' | 'closeGate' | 'scare';
   points: number;
-  item: ClothesItem | null; // null: the cover
+  item: ClothesItem | null; // null: nothing to do with clothes
   col: number;
   row: number;
 }
@@ -73,11 +74,12 @@ export class YardModel implements TaskSource {
   /** The drying line with the clothes on the lawn and the weather (see ClothesLine). */
   readonly line: ClothesLine;
   readonly player: CellPos;
+  readonly gate = new Gate({ col: GATE_COL, row: GARDEN_ROWS - 1 });
   carrying: ClothesItem | null = null;
   score = 0;
   /** A friend visiting and helping (null when nobody is there). */
   friend: Friend | null = null;
-  /** Things the friend did since the last `takeEvents()` (for popups and sounds). */
+  /** Things that happened without the player's action (the friend's work, scared kids) since the last `takeEvents()` (for popups and sounds). */
   private events: YardEvent[] = [];
 
   // helper
@@ -146,6 +148,13 @@ export class YardModel implements TaskSource {
       if (this.friend.phase === 'gone') this.friend = null;
     }
     this.line.update(dt);
+    this.gate.update([this.player]);
+  }
+
+  /** The player outside the gate has scared the kids with the ball away. */
+  scareKids(): void {
+    this.gate.kids = false;
+    this.events.push({ kind: 'scare', points: 0, item: null, ...this.player });
   }
 
   move(dir: Dir): boolean {
@@ -164,6 +173,8 @@ export class YardModel implements TaskSource {
   canStep(from: CellPos, dir: Dir): boolean {
     const col = from.col + STEPS[dir][0];
     const row = from.row + STEPS[dir][1];
+    const throughGate = this.gate.allows(from, { col, row });
+    if (throughGate !== null) return throughGate;
     return col >= 0 && col < GARDEN_COLS && row >= 0 && row < GARDEN_ROWS && !isStationCell(col, row);
   }
 
@@ -178,7 +189,8 @@ export class YardModel implements TaskSource {
   tasks(): Task[] {
     const { needsCover, needsUncover } = this.line;
     const crank: Task[] = needsCover || needsUncover ? [{ kind: needsCover ? 'cover' : 'uncover', col: COVER_CELL[0], row: COVER_CELL[1] }] : [];
-    return [...crank, ...this.laundryTasks()];
+    const gate = this.slots.some((s) => s.item) ? this.gate.tasks() : []; // the ball only matters when something hangs
+    return [...crank, ...gate, ...this.laundryTasks()];
   }
 
   private laundryTasks(): Task[] {
@@ -206,9 +218,10 @@ export class YardModel implements TaskSource {
     return this.slots.some((s) => s.item) ? 'waitDry' : 'waitWash';
   }
 
-  /** Clothes can be laid down on any free lawn: not under the line, at the crank or next to a station, where the action means something else. */
+  /** Clothes can be laid down on any free lawn: not under the line, at the crank, at the gate or next to a station, where the action means something else. */
   private canLayDown(col: number, row: number): boolean {
     const byStation = STATION_CELLS.some(([c, r]) => Math.abs(c - col) + Math.abs(r - row) === 1);
+    if (this.gate.isInside({ col, row }) || this.gate.isOutside({ col, row })) return false;
     return !byStation && !this.line.slotAt(col, row) && !(col === COVER_CELL[0] && row === COVER_CELL[1]);
   }
 
@@ -225,8 +238,12 @@ export class YardModel implements TaskSource {
       return { kind, item, points, col, row };
     };
 
-    // the crank works with full paws too
+    // the crank and the gate work with full paws too
     if (col === COVER_CELL[0] && row === COVER_CELL[1]) return event(this.line.turnCrank(), null, 0);
+    if (this.gate.isInside(this.player)) {
+      const kind = this.gate.turn([this.player]);
+      return kind && event(kind, null, 0);
+    }
 
     if (!this.carrying) {
       const g = this.line.groundAt(col, row); // topmost item of the pile in this cell
@@ -303,7 +320,7 @@ export class YardModel implements TaskSource {
     this.line.hangOn(slot, item);
   }
 
-  /** Events of the friend's work since the last call. */
+  /** Events (see `events`) since the last call. */
   takeEvents(): YardEvent[] {
     const out = this.events;
     this.events = [];

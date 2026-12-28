@@ -56,6 +56,9 @@ const YARD_SOUNDS: Record<YardEvent['kind'], Sfx> = {
   putDown: 'putDown',
   cover: 'chute',
   uncover: 'chute',
+  openGate: 'load',
+  closeGate: 'load',
+  scare: 'kids',
 };
 
 /** Sound of each co-op event. */
@@ -71,6 +74,9 @@ const COOP_SOUNDS: Record<CoopEvent['kind'], Sfx> = {
   putBack: 'putDown',
   cover: 'chute',
   uncover: 'chute',
+  openGate: 'load',
+  closeGate: 'load',
+  scare: 'kids',
 };
 
 // the part of the world that must be seen: from the roofs (co-op: the treetops) down to the first lane of the street
@@ -172,6 +178,9 @@ export class GameScene extends Phaser.Scene {
       slotTaken: (i, slot) => this.lineOf(i).slots[slot].item !== null,
       covered: (i) => this.lineOf(i).covered,
       ballHit: (i) => this.lineOf(i).ballHit(),
+      guarded: (i) => (this.coop ? this.coop.model.players.map((p) => p.pos) : [this.players[i].model.player]).some((p) => this.modelOf(i).gate.isOutside(p)),
+      kidsScared: (i) => this.modelOf(i).scareKids(),
+      kidsKicked: (i) => (this.modelOf(i).gate.kids = false),
     });
     this.timeLeft = session.durationMin * 60;
     this.ended = false;
@@ -338,6 +347,7 @@ export class GameScene extends Phaser.Scene {
       }
       model.update(dt);
       for (const event of model.takeEvents()) {
+        if (event.kind === 'scare') this.learn(i, null, 'scare');
         view.showEvent(event);
         audio.play(YARD_SOUNDS[event.kind]);
       }
@@ -372,6 +382,7 @@ export class GameScene extends Phaser.Scene {
     });
     model.update(dt);
     for (const event of model.takeEvents()) {
+      if (event.kind === 'scare') this.learn(event.player, null, 'scare');
       view.showEvent(event);
       audio.play(COOP_SOUNDS[event.kind]);
     }
@@ -404,16 +415,17 @@ export class GameScene extends Phaser.Scene {
 
   /** The player has done something: no more instructions about it. */
   private learn(i: number, next: NextTask | null, kind: YardEvent['kind'] | CoopEvent['kind']): void {
-    if (kind === 'cover' || kind === 'uncover') this.lessons?.learn(i, kind);
-    else if (next?.ready && kind !== 'putBack' && kind !== 'putDown') this.lessons?.learn(i, next.task.kind);
+    if (kind === 'cover' || kind === 'uncover' || kind === 'openGate' || kind === 'scare') this.lessons?.learn(i, kind);
+    else if (next?.ready && kind !== 'putBack' && kind !== 'putDown' && kind !== 'closeGate') this.lessons?.learn(i, next.task.kind);
   }
 
   /** The tutorial says in words what the nearest arrow shows, or why there is nothing to do yet; each thing until it's learned. */
   private showHint(i: number, source: TaskSource, next: NextTask | null, dt: number, player = 0): void {
-    this.inputs[i].setReady(!!next?.ready);
+    const press = !!next?.ready && next.task.kind !== 'scare'; // for the kids it's enough to be there
+    this.inputs[i].setReady(press);
     const wait = source.waiting(player);
     if (!this.lessons?.wants(i, next?.task.kind ?? wait)) this.hints[i].hide();
-    else if (next) this.hints[i].show(t(`do.${next.task.kind}`), next.ready ? 'press' : 'go');
+    else if (next) this.hints[i].show(t(`do.${next.task.kind}`), press ? 'press' : 'go');
     else {
       this.hints[i].show(t(`wait.${wait}`), 'wait');
       this.lessons.wait(i, wait, dt);
@@ -427,7 +439,11 @@ export class GameScene extends Phaser.Scene {
 
   /** The drying line of a yard (the obstacles hit it); co-op has one. */
   private lineOf(i: number): ClothesLine {
-    return this.coop ? this.coop.model.line : this.players[i].model.line;
+    return this.modelOf(i).line;
+  }
+
+  private modelOf(i: number): YardModel | CoopModel {
+    return this.coop ? this.coop.model : this.players[i].model;
   }
 
   private handleObstacle({ phase, obstacle }: ObstacleEvent): void {
@@ -440,6 +456,7 @@ export class GameScene extends Phaser.Scene {
       this.asUi(() => this.banner.show(title, this.lessons?.first(kind) ? t(`info.${kind}`) : null, ICON[kind], !good, EVENT_INFO_TIME));
       audio.play(obstacle.type === 'rain' ? 'thunder' : obstacle.type === 'sun' ? 'sun' : 'warning');
       this.obstacleTargets.forEach((i) => this.lineOf(i).threaten(threatTime(obstacle, session.tempo)));
+      if (obstacle.type === 'ball') this.obstacleTargets.forEach((i) => (this.modelOf(i).gate.kids = true));
       this.obstacleFx.warn(obstacle, this.obstacleTargets);
       return;
     }

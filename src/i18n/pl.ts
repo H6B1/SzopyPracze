@@ -89,6 +89,9 @@ export const pl: Record<TranslationKey, string> = {
   // what to do now, why to wait, the goal, and what the events mean
   'do.cover': 'Szybko! Zakręć korbą i przykryj pranie',
   'do.uncover': 'Zwiń daszek: na słońcu pranie schnie szybciej',
+  'do.openGate': 'Dzieci z piłką! Otwórz furtkę',
+  'do.scare': 'Wyjdź i przegoń dzieci',
+  'event.scare': 'A sio!',
   'event.covered': 'Przykryte!',
   'event.uncovered': 'Odkryte!',
   'do.takeWet': 'Weź mokre pranie z kosza z kroplami',
@@ -113,7 +116,7 @@ export const pl: Record<TranslationKey, string> = {
   'goal.title': 'Pierz, susz, zbieraj punkty!',
   'goal.versus': 'Idź za strzałką: powieś mokre, poczekaj aż wyschnie, zanieś do gwiazdki.',
   'goal.coop': 'Idź za swoją strzałką: upierz, powieś, wysusz, zanieś do gwiazdki.',
-  'info.ball': 'Piłka strąca pranie. Podnieś je i powieś jeszcze raz.',
+  'info.ball': 'Piłka strąca pranie. Wyjdź za furtkę i przegoń dzieci!',
   'info.bird': 'Może ubrudzić pranie. Przykryj je korbą!',
   'info.windLight': 'Pranie schnie teraz szybciej.',
   'info.sun': 'Wieszaj wszystko, co masz! Daszek musi być zwinięty.',

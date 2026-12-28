@@ -87,6 +87,9 @@ export const en = {
   // what to do now, why to wait, the goal, and what the events mean
   'do.cover': 'Quick! Turn the crank to cover the laundry',
   'do.uncover': 'Roll the cover back: laundry dries faster in the sun',
+  'do.openGate': 'Kids with a ball! Open the gate',
+  'do.scare': 'Go out and scare the kids away',
+  'event.scare': 'Shoo!',
   'event.covered': 'Covered!',
   'event.uncovered': 'Open!',
   'do.takeWet': 'Take wet laundry from the basket with drops',
@@ -111,7 +114,7 @@ export const en = {
   'goal.title': 'Wash, dry, score points!',
   'goal.versus': 'Follow the arrow: hang wet laundry, let it dry, bring it to the star.',
   'goal.coop': 'Follow your arrow: wash, hang, let it dry, bring it to the star.',
-  'info.ball': 'The ball knocks laundry down. Pick it up and hang it again.',
+  'info.ball': 'The ball knocks laundry down. Go out of the gate to scare them away!',
   'info.bird': 'Its droppings make laundry dirty. Cover it with the crank!',
   'info.windLight': 'Laundry dries faster now.',
   'info.sun': 'Hang up everything you have! The cover must be rolled back.',

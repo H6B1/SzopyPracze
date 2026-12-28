@@ -22,9 +22,12 @@ export interface GardenGrid {
   pointAt(c: number, depth: number): Point;
   /** Corner point at (c, r). */
   corner(c: number, r: number): Point;
+  /** Row `rows` is the strip of sidewalk in front of the garden (narrower than a cell). */
   cellCenter(col: number, row: number): Point;
   cellCorners(col: number, row: number): [Point, Point, Point, Point];
 }
+
+const SIDEWALK = [0.12, 0.52]; // back and front edge of the sidewalk, in cells from the front of the garden
 
 /** Grid of `cols` x `rows` cells with its front-left corner at `leftX` (default: one versus garden). */
 export function gardenGrid(leftX: number, cols = GARDEN_COLS, rows = GARDEN_ROWS): GardenGrid {
@@ -40,8 +43,11 @@ export function gardenGrid(leftX: number, cols = GARDEN_COLS, rows = GARDEN_ROWS
     leftX,
     pointAt,
     corner,
-    cellCenter: (col, row) => corner(col + 0.5, row + 0.5),
-    cellCorners: (col, row) => [corner(col, row), corner(col + 1, row), corner(col + 1, row + 1), corner(col, row + 1)],
+    cellCenter: (col, row) => corner(col + 0.5, row === rows ? rows + (SIDEWALK[0] + SIDEWALK[1]) / 2 : row + 0.5),
+    cellCorners: (col, row) => {
+      const [back, front] = row === rows ? [rows + SIDEWALK[0], rows + SIDEWALK[1]] : [row, row + 1];
+      return [corner(col, back), corner(col + 1, back), corner(col + 1, front), corner(col, front)];
+    },
   };
 }
 

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { GardenGrid } from '../scene/gardenGrid';
 import { PAL } from '../scene/palette';
 import { COOP_TEX } from './coopTextures';
-import { nextTask, type NextTask, type Task, type TaskSource } from './tasks';
+import { isUrgent, nextTask, type NextTask, type Task, type TaskSource } from './tasks';
 
 const TILE_ALPHA = 0.35;
 const ARROW_SCALE = 1.2;
@@ -53,13 +53,13 @@ export class Guide {
       const side = this.player === 0 ? -8 : 8; // two players' arrows over the same thing stay visible
       // over the thing in reach the arrow hops faster: now press the button
       const hop = Math.abs(Math.sin(this.time * (here ? 9 : 5) + this.player)) * ARROW_HOP;
-      arrow.setTint(task.kind === 'cover' ? PAL.coral : this.color).setPosition(at.x + side, at.y - hop); // a warning looks different
+      arrow.setTint(isUrgent(task) ? PAL.coral : this.color).setPosition(at.x + side, at.y - hop); // a warning looks different
     });
   }
 
-  /** One arrow per place; covering the laundry can't wait, so then only the crank gets one. */
+  /** One arrow per place; a danger can't wait, so then only the way to stop it gets one. */
   private targets(): Task[] {
-    if (this.next?.task.kind === 'cover') return [this.next.task];
+    if (this.next && isUrgent(this.next.task)) return [this.next.task];
     const seen = new Set<string>();
     return this.source.tasks(this.player).filter(({ col, row }) => {
       const key = `${col},${row}`;

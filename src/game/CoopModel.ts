@@ -7,6 +7,7 @@ import {
   COOP_DIRTY_MAX,
   COOP_GARDEN_COL,
   COOP_GARDEN_DOOR_ROW,
+  COOP_GATE_COL,
   COOP_KIDS_COUNT,
   COOP_KIDS_INTERVAL,
   COOP_KIDS_ITEMS,
@@ -30,6 +31,7 @@ import {
 } from '../config';
 import type { Rng } from '../core/rng';
 import { ClothesLine, type ClothesItem } from './ClothesLine';
+import { Gate } from './Gate';
 import { STEPS, type Task, type TaskSource, type WaitKind } from './tasks';
 import type { CellPos, Dir } from './YardModel';
 
@@ -53,7 +55,7 @@ export interface Pile {
 /** Something to show and play: which player, what happened, where, and the points. */
 export interface CoopEvent {
   player: number;
-  kind: 'take' | 'pickUp' | 'putDown' | 'hang' | 'unhang' | 'load' | 'unload' | 'deliver' | 'putBack' | 'cover' | 'uncover';
+  kind: 'take' | 'pickUp' | 'putDown' | 'hang' | 'unhang' | 'load' | 'unload' | 'deliver' | 'putBack' | 'cover' | 'uncover' | 'openGate' | 'closeGate' | 'scare';
   item: ClothesItem | null;
   points: number;
   col: number;
@@ -93,6 +95,7 @@ export class CoopModel implements TaskSource {
   readonly piles: Pile[] = [];
   /** The drying line in the garden, with the weather (same as in versus). */
   readonly line: ClothesLine;
+  readonly gate = new Gate({ col: COOP_GATE_COL, row: COOP_ROWS - 1 });
   score = 0;
 
   // washer
@@ -144,6 +147,18 @@ export class CoopModel implements TaskSource {
     this.line.update(dt);
     this.updateKids(dt);
     this.updateWasher(dt);
+    this.gate.update(this.positions);
+  }
+
+  private get positions(): CellPos[] {
+    return this.players.map((p) => p.pos);
+  }
+
+  /** A raccoon outside the gate has scared the kids with the ball away. */
+  scareKids(): void {
+    this.gate.kids = false;
+    const player = this.positions.findIndex((p) => this.gate.isOutside(p));
+    if (player >= 0) this.events.push({ player, kind: 'scare', item: null, points: 0, ...this.gate.outside });
   }
 
   /** Events since the last call (for popups and sounds). */
@@ -167,6 +182,8 @@ export class CoopModel implements TaskSource {
 
   canStep(from: CellPos, dir: Dir): boolean {
     const to = { col: from.col + STEPS[dir][0], row: from.row + STEPS[dir][1] };
+    const throughGate = this.gate.allows(from, to);
+    if (throughGate !== null) return throughGate;
     if (to.col < 0 || to.col >= COOP_COLS || to.row < 0 || to.row >= COOP_ROWS) return false;
     return !isCoopStation(to.col, to.row) && !isCoopStairs(to.col, to.row) && !coopWallBetween(from, to);
   }
@@ -191,9 +208,10 @@ export class CoopModel implements TaskSource {
     return COOP_WASHER_CAPACITY - this.washer.length - this.players.filter((p) => p.carrying[0]?.state === 'dirty').length;
   }
 
-  /** Things can be laid down anywhere but under the line, at the crank and next to a station. */
+  /** Things can be laid down anywhere but under the line, at the crank, at the gate and next to a station. */
   private canLayDown(player: number): boolean {
     const { col, row } = this.players[player].pos;
+    if (this.gate.isInside({ col, row }) || this.gate.isOutside({ col, row })) return false;
     return !this.line.slotAt(col, row) && !STATIONS.some((cell) => this.isNext(player, cell)) && !(col === COOP_COVER_CELL[0] && row === COOP_COVER_CELL[1]);
   }
 
@@ -214,8 +232,12 @@ export class CoopModel implements TaskSource {
     };
     const slot = this.line.slotAt(col, row);
 
-    // the crank works with full paws too
+    // the crank and the gate work with full paws too
     if (col === COOP_COVER_CELL[0] && row === COOP_COVER_CELL[1]) return event(this.line.turnCrank(), null);
+    if (this.gate.isInside(pl.pos)) {
+      const kind = this.gate.turn(this.positions);
+      return kind && event(kind, null);
+    }
 
     if (held[0]?.state === 'dirty') {
       if (this.isNext(player, COOP_WASHER_CELL) && this.washerState === 'open' && this.washer.length < COOP_WASHER_CAPACITY) {
@@ -303,12 +325,15 @@ export class CoopModel implements TaskSource {
   /** What a player's action could usefully do right now, and where (see tasks.ts). */
   tasks(player: number): Task[] {
     const [col, row] = COOP_COVER_CELL;
-    // one raccoon at the crank is enough: the nearer one
-    const far = ({ pos }: CoopPlayer) => Math.abs(pos.col - col) + Math.abs(pos.row - row);
-    const nearest = this.players.reduce((best, p, i) => (far(p) < far(this.players[best]) ? i : best), 0);
+    // one raccoon at the crank or the gate is enough: the nearer one
+    const nearest = (to: CellPos) => {
+      const far = (pos: CellPos) => Math.abs(pos.col - to.col) + Math.abs(pos.row - to.row);
+      return this.positions.reduce((best, p, i, all) => (far(p) < far(all[best]) ? i : best), 0);
+    };
     const { needsCover, needsUncover } = this.line;
-    const crank: Task[] = (needsCover || needsUncover) && nearest === player ? [{ kind: needsCover ? 'cover' : 'uncover', col, row }] : [];
-    return [...crank, ...this.laundryTasks(player)];
+    const crank: Task[] = (needsCover || needsUncover) && nearest({ col, row }) === player ? [{ kind: needsCover ? 'cover' : 'uncover', col, row }] : [];
+    const gate = this.line.slots.some((s) => s.item) && nearest(this.gate.outside) === player ? this.gate.tasks() : [];
+    return [...crank, ...gate, ...this.laundryTasks(player)];
   }
 
   private laundryTasks(player: number): Task[] {
