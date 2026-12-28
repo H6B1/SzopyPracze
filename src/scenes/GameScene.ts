@@ -27,7 +27,8 @@ import { YardView } from '../game/YardView';
 import { t } from '../i18n';
 import type { Sfx } from '../audio/AudioEngine';
 import { bakeLayers, bakeStatic } from '../scene/bake';
-import { addCoopWalls, coopLeft, coopLineGroundY, drawCoopScene } from '../scene/drawCoop';
+import { addPiece } from '../scene/pieces';
+import { coopLeft, coopLineGroundY, drawCoopScene } from '../scene/drawCoop';
 import { drawHills, drawSky } from '../scene/drawBackdrop';
 import { drawYards, FRONT_LAYER_Y, lineGroundY, type YardAnchors, type YardLayers } from '../scene/drawYard';
 import { gardenGrid } from '../scene/gardenGrid';
@@ -299,12 +300,11 @@ export class GameScene extends Phaser.Scene {
   /** One shared house and garden; the obstacles only see the garden (as one yard). */
   private createCoop(seed: number, obstacleSeed: number): void {
     const anchors = this.setStatics(coopLineGroundY(gardenGrid(coopLeft(), COOP_COLS, COOP_ROWS)), drawCoopScene);
-    addCoopWalls(this, anchors.walls);
-    const [gateLeaf] = addCoopWalls(this, [anchors.gate]);
+    anchors.walls.forEach((wall) => addPiece(this, wall));
     this.yards = [anchors.fx];
     const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, activeObstacles().puddles);
     const raccoons = model.players.map((_, i) => session.players[i].raccoon);
-    this.coop = { model, view: new CoopView(this, model, anchors, raccoons, gateLeaf) };
+    this.coop = { model, view: new CoopView(this, model, anchors, raccoons) };
   }
 
   update(_time: number, delta: number): void {

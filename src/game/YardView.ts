@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CLEAN_BASKET_CELL, DIRTY_BASKET_CELL, DRY_CRATE_CELL, MOVE_TIME, RACCOON_COLORS, TOSS_TIME } from '../config';
+import { CLEAN_BASKET_CELL, DIRTY_BASKET_CELL, DRY_CRATE_CELL, GARDEN_ROWS, MOVE_TIME, RACCOON_COLORS, TOSS_TIME } from '../config';
 import { lineGroundY, type YardAnchors } from '../scene/drawYard';
 import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
@@ -7,6 +7,7 @@ import { TEX, WET_TINT } from './textures';
 import { t } from '../i18n';
 import { CoverView } from './CoverView';
 import type { Friend } from './Friend';
+import { GateView } from './GateView';
 import { Guide } from './Guide';
 import type { Task } from './tasks';
 import type { ClothesItem, YardEvent, YardModel } from './YardModel';
@@ -25,6 +26,7 @@ interface BasketView {
   rim: { x: number; y: number };
   depth: number;
 }
+const GATE_OPEN_ROW = GARDEN_ROWS - 1.1; // the gate is open while the friend is in front of this row
 const LAWN_SPREAD = 16; // px between clothes lying in one cell
 const CARRY_OFFSET_Y = -122; // carried item above the raccoon's head (and hat)
 
@@ -52,6 +54,7 @@ export class YardView {
   /** Shows what to do next. */
   readonly guide: Guide;
   private readonly cover: CoverView;
+  private readonly gate: GateView;
   private readonly top: Phaser.GameObjects.Graphics; // drying bars and the washing bubble, above everything
   private readonly washIcon: Phaser.GameObjects.Image;
   private readonly groundItems = new Map<number, Phaser.GameObjects.Image>(); // by clothes id
@@ -82,6 +85,7 @@ export class YardView {
     );
 
     this.cover = new CoverView(scene, yard.cover, lineGroundY(yard.grid) + 0.6);
+    this.gate = new GateView(scene, yard.gate);
 
     // washing bubble icon next to the door
     this.washIcon = scene.add.image(0, 0, TEX.clothes('shirt')).setScale(0.55).setVisible(false).setDepth(901);
@@ -172,6 +176,7 @@ export class YardView {
     });
 
     this.cover.update(m.line.covered);
+    this.gate.update(!!m.friend && m.friend.pos.row > GATE_OPEN_ROW);
     this.syncGround();
     this.guide.update(dt);
     this.drawOverlay();

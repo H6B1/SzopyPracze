@@ -21,6 +21,7 @@ import { COOP_TEX, WASHER_SIZE } from './coopTextures';
 import { type CoopEvent, type CoopModel } from './CoopModel';
 import { t } from '../i18n';
 import { CoverView } from './CoverView';
+import { GateView } from './GateView';
 import { Guide } from './Guide';
 import type { Task } from './tasks';
 import { BUS_DOOR_DX, BUS_W, TEX, WET_TINT } from './textures';
@@ -56,7 +57,6 @@ const KID_HOP = [0.1, 0.17] as const;
 const KID_WALK = [0.17, 0.68] as const; // gate, garden, doors, room
 const KID_CLIMB = [0.68, 0.83] as const;
 const GATE_OPEN = [0.14, 0.34] as const; // the last kid is through by then
-const GATE_OPEN_SCALE = 0.16; // the open leaf, seen almost edge on
 const KID_FADE = 0.05;
 const BADGE_DEPTH = 880; // count badges stay readable over the walls (below the progress bars)
 
@@ -97,6 +97,7 @@ export class CoopView {
   /** Show each player what to do next. */
   readonly guides: Guide[];
   private readonly cover: CoverView;
+  private readonly gate: GateView;
   private readonly top: Phaser.GameObjects.Graphics; // progress bars and rings, above everything
   private readonly slotItems: Phaser.GameObjects.Image[];
   private readonly groundItems = new Map<number, Phaser.GameObjects.Image>();
@@ -120,7 +121,6 @@ export class CoopView {
     private readonly model: CoopModel,
     private readonly anchors: CoopAnchors,
     raccoons: number[],
-    private readonly gateLeaf: Phaser.GameObjects.Image,
   ) {
     this.top = scene.add.graphics().setDepth(900);
 
@@ -143,6 +143,7 @@ export class CoopView {
     );
 
     this.cover = new CoverView(scene, anchors.fx.cover, coopLineGroundY(anchors.grid) + 0.6);
+    this.gate = new GateView(scene, anchors.fx.gate);
 
     // the kids coming home on the school bus (shown while the model has an arrival)
     this.bus = scene.add.image(0, LANE_Y.near, TEX.bus).setOrigin(0.5, 0.81).setDepth(BUS_DEPTH).setVisible(false);
@@ -218,6 +219,7 @@ export class CoopView {
     this.syncGround();
     this.syncWasher();
     this.syncKids();
+    this.gate.update(this.kidsAtGate);
     this.syncChute();
     this.guides.forEach((guide) => guide.update(dt));
     this.drawOverlay();
@@ -301,6 +303,13 @@ export class CoopView {
     return this.bus.visible && this.bus.x < VIEW.right + BUS_W / 2;
   }
 
+  /** The gate swings open for the kids coming home and shuts behind them. */
+  private get kidsAtGate(): boolean {
+    const a = this.model.arrival;
+    const t = a ? 1 - a.left / a.total : 0;
+    return t > GATE_OPEN[0] && t < GATE_OPEN[1];
+  }
+
   /**
    * The bus pulls up at the garden gate, the kids hop out, walk through the gate, the garden and the doors
    * to the stairs and vanish upstairs.
@@ -310,7 +319,6 @@ export class CoopView {
     this.bus.setVisible(!!a);
     if (!a) {
       this.kids.forEach((k) => k.setVisible(false));
-      this.gateLeaf.scaleX = 1;
       return;
     }
     if (this.model.arrivals !== this.arrivalsSeen) {
@@ -324,9 +332,6 @@ export class CoopView {
     const route = this.anchors.kidsRoute;
     const gate = route[0];
     const stopX = gate.x + 40 - BUS_DOOR_DX;
-    // the gate swings open for the kids and shuts behind them
-    const open = t > GATE_OPEN[0] && t < GATE_OPEN[1];
-    this.gateLeaf.scaleX = Phaser.Math.Linear(this.gateLeaf.scaleX, open ? GATE_OPEN_SCALE : 1, 0.2);
     const busX =
       t < BUS_IN
         ? VIEW.left - BUS_W + (stopX - VIEW.left + BUS_W) * Phaser.Math.Easing.Cubic.Out(part(0, BUS_IN))

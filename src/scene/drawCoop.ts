@@ -4,6 +4,7 @@ import {
   COOP_COLS,
   COOP_GARDEN_COL,
   COOP_GARDEN_DOOR_ROW,
+  COOP_GATE_COL,
   COOP_READY_BASKET_CELL,
   COOP_LAUNDRY_COL,
   COOP_LINE_COLS,
@@ -18,10 +19,10 @@ import {
 } from '../config';
 import { Rng } from '../core/rng';
 import { drawBush, drawCrank, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawTree, drawWire } from './drawProps';
-import { CRANK_Y, FRONT_LAYER_Y, type YardAnchors } from './drawYard';
+import { CRANK_Y, gateLeaf, type YardAnchors } from './drawYard';
 import { gardenGrid, type GardenGrid, type Point } from './gardenGrid';
 import { CELL_H, CELL_W, DEPTH_DX_PER_DY, GARDEN_FRONT_Y, YARD_DEPTH } from './layout';
-import { bake } from '../game/textures';
+import type { Piece } from './pieces';
 import { PAL, shade } from './palette';
 import { dashedLine, line, poly, type Pt } from './shapes';
 
@@ -41,12 +42,10 @@ export interface CoopAnchors {
   fx: YardAnchors;
   /** The kids' way home: from the sidewalk through the garden gate and both doors to the foot of the stairs. */
   kidsRoute: Point[];
-  /** The leaf of the garden gate, to be placed with addCoopGate (it swings open for the kids). */
-  gate: WallPiece;
   /** Point on the stairs `u` of the way up (0: on the floor at the bottom step, 1: on the top step), with the floor y under it (for the depth). */
   stairs: (u: number) => Point & { groundY: number };
-  /** The inner walls, to be placed with addCoopWalls (they sort with the raccoons). */
-  walls: WallPiece[];
+  /** The inner walls, to be placed with addPiece (they sort with the raccoons). */
+  walls: Piece[];
 }
 
 const BACK_WALL_H = 190; // outer walls of the house (back and left), full height
@@ -96,14 +95,6 @@ export function coopWallDepth(grid: GardenGrid, c: number, r: number): number {
   return floorDepth(grid.corner(c, r + 0.5).x, grid.cellCenter(0, r).y, 0.2);
 }
 
-/** A wall piece drawn into its own small texture, so it can sort with the raccoons. */
-export interface WallPiece {
-  key: string;
-  depth: number;
-  bounds: { x: number; y: number; w: number; h: number };
-  draw: (g: G) => void;
-}
-
 /**
  * A half-height wall running into the depth from `a` (back) to `b` (front), `h` high: its right face
  * and a wooden cap rail on top (a deliberate half wall, like a room divider).
@@ -126,12 +117,12 @@ function post(g: G, p: Point, h: number): void {
 }
 
 /** The inner walls (room | laundry room | garden) split into one piece per row, each sorted on its own. */
-function wallPieces(grid: GardenGrid): WallPiece[] {
+function wallPieces(grid: GardenGrid): Piece[] {
   const walls = [
     { c: COOP_LAUNDRY_COL, door: COOP_ROOM_DOOR_ROW, color: WALLPAPER },
     { c: COOP_GARDEN_COL, door: COOP_GARDEN_DOOR_ROW, color: OUTER_WALL },
   ];
-  const pieces: WallPiece[] = [];
+  const pieces: Piece[] = [];
   for (const w of walls) {
     for (let r = 0; r < COOP_ROWS; r++) {
       const a = grid.corner(w.c, r);
@@ -155,17 +146,6 @@ function wallPieces(grid: GardenGrid): WallPiece[] {
 }
 
 /** Bakes the wall pieces into textures and places them (call after the scene layers). */
-export function addCoopWalls(scene: Phaser.Scene, pieces: WallPiece[]): Phaser.GameObjects.Image[] {
-  return pieces.map((piece) => {
-    const { x, y, w, h } = piece.bounds;
-    bake(scene, piece.key, w, h, (g) => {
-      g.translateCanvas(-x, -y);
-      piece.draw(g);
-    });
-    return scene.add.image(x, y, piece.key).setOrigin(0).setDepth(piece.depth);
-  });
-}
-
 /** The outer left wall of the house, full height (we see its inside), cut cleanly at the front like a doll's house. */
 function leftWall(g: G, grid: GardenGrid): void {
   const a = grid.corner(0, COOP_ROWS);
@@ -554,20 +534,15 @@ export function drawCoopScene(layers: { ground: G; line: G; front: G }): CoopAnc
   // front: the garden fence with a gate (the house is open to the front, like a doll's house)
   const front = layers.front;
   const fy = GARDEN_FRONT_Y;
-  const gateX = grid.corner(COOP_GARDEN_COL + 2.5, COOP_ROWS).x;
+  const gateX = grid.corner(COOP_GATE_COL + 0.5, COOP_ROWS).x;
   const gateW = CELL_W - 26;
   drawFenceRun(front, grid.corner(COOP_GARDEN_COL, COOP_ROWS), { x: gateX - gateW / 2, y: fy }, 62);
   drawFenceRun(front, { x: gateX + gateW / 2, y: fy }, grid.corner(COOP_COLS, COOP_ROWS), 62);
   drawGate(front, gateX, fy, gateW, PAL.teal, [PAL.coral, 0xffffff], 'frame');
-  const gate: WallPiece = {
-    key: 'coop-gate-leaf',
-    depth: FRONT_LAYER_Y + 0.1,
-    bounds: { x: Math.floor(gateX - gateW / 2), y: fy - 76, w: Math.ceil(gateW) + 2, h: 78 },
-    draw: (leaf) => drawGate(leaf, gateX, fy, gateW, PAL.teal, [], 'leaf'),
-  };
+  const gate = gateLeaf('coop', gateX, gateW, PAL.teal);
 
   // the kids' way: gate, garden, garden door, laundry room, room door, around to the front of the stairs
-  const gateCol = COOP_GARDEN_COL + 2.5;
+  const gateCol = COOP_GATE_COL + 0.5;
   const gardenRow = COOP_GARDEN_DOOR_ROW + 0.5;
   const roomRow = COOP_ROOM_DOOR_ROW + 0.5;
   const kidsRoute = [
@@ -590,6 +565,7 @@ export function drawCoopScene(layers: { ground: G; line: G; front: G }): CoopAnc
     houseX: garden.corner(garden.cols / 2, COOP_ROWS).x,
     lineSlots: lineSlots.map((s) => ({ ...s, col: s.col - COOP_GARDEN_COL })),
     cover: { x0: poleXl, x1: poleXr, y: topY + 8 },
+    gate,
   };
-  return { grid, gardenGrid: garden, lineSlots, chute, fx, kidsRoute, gate, stairs: (u) => stairsAt(grid, u), walls: wallPieces(grid) };
+  return { grid, gardenGrid: garden, lineSlots, chute, fx, kidsRoute, stairs: (u) => stairsAt(grid, u), walls: wallPieces(grid) };
 }
