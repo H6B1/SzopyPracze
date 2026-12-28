@@ -3,6 +3,7 @@
  * Run: npm run sim  (prints average score and activity per difficulty level)
  */
 import {
+  BUS_ARRIVE_TIME,
   CLEAN_BASKET_CELL,
   COVER_CELL,
   DIRTY_BASKET_CELL,
@@ -10,6 +11,7 @@ import {
   GARDEN_COLS,
   GARDEN_ROWS,
   HELP_OPTIONS,
+  KIDS_PLAY_TIME,
   OBSTACLE_OPTIONS,
   type ObstacleOption,
   MATCH_DURATIONS_MIN,
@@ -18,7 +20,7 @@ import {
 } from '../src/config';
 import { Rng } from '../src/core/rng';
 import { ObstacleScheduler, threatTime } from '../src/game/ObstacleScheduler';
-import { nextTask } from '../src/game/tasks';
+import { isUrgent, nextTask } from '../src/game/tasks';
 import { Traffic } from '../src/game/Traffic';
 import { isStationCell, YardModel, type CellPos, type Dir } from '../src/game/YardModel';
 import { lineSlotCols } from '../src/scene/gardenGrid';
@@ -26,6 +28,9 @@ import { lineSlotCols } from '../src/scene/gardenGrid';
 const DT = 1 / 30;
 const ALL_ON = Object.fromEntries([...OBSTACLE_OPTIONS, ...HELP_OPTIONS].map((o) => [o, true])) as Record<ObstacleOption, boolean>;
 const RUNS = 40;
+// s from the warning until the kids stand on the sidewalk, and until they kick (see effects/SchoolBus)
+const KIDS_OUT = BUS_ARRIVE_TIME + 1.6;
+const KIDS_KICK = KIDS_OUT + KIDS_PLAY_TIME + 0.3;
 
 /** Human-like pacing of the bot. */
 interface Pace {
@@ -44,7 +49,7 @@ const STEPS: [Dir, number, number][] = [['up', 0, -1], ['down', 0, 1], ['left', 
 const inside = (c: CellPos) => c.col >= 0 && c.col < GARDEN_COLS && c.row >= 0 && c.row < GARDEN_ROWS;
 
 /** Walking distance and first step from the player to every reachable cell (stations block the way). */
-function paths(from: CellPos): Map<string, { dist: number; first: Dir | null }> {
+function paths(m: YardModel, from: CellPos): Map<string, { dist: number; first: Dir | null }> {
   const out = new Map([[key(from), { dist: 0, first: null as Dir | null }]]);
   const queue = [from];
   while (queue.length) {
@@ -52,7 +57,7 @@ function paths(from: CellPos): Map<string, { dist: number; first: Dir | null }> 
     const here = out.get(key(c))!;
     for (const [dir, dc, dr] of STEPS) {
       const n = { col: c.col + dc, row: c.row + dr };
-      if (!inside(n) || isStationCell(n.col, n.row) || out.has(key(n))) continue;
+      if (!m.canStep(c, dir) || out.has(key(n))) continue;
       out.set(key(n), { dist: here.dist + 1, first: here.first ?? dir });
       queue.push(n);
     }
@@ -70,7 +75,9 @@ function standCells(t: CellPos): CellPos[] {
 function chooseTarget(m: YardModel, reach: Map<string, { dist: number }>): CellPos | null {
   const distTo = (t: CellPos) => Math.min(...standCells(t).map((c) => reach.get(key(c))?.dist ?? Infinity));
   const nearest = (cells: CellPos[]) => cells.sort((a, b) => distTo(a) - distTo(b))[0] ?? null;
-  if (m.line.needsCover || (m.line.needsUncover && !m.carrying)) return cell(COVER_CELL);
+  const urgent = m.tasks().find(isUrgent);
+  if (urgent) return urgent;
+  if (m.line.needsUncover && !m.carrying) return cell(COVER_CELL);
   const c = m.carrying;
   if (c) {
     if (c.state === 'dry') return cell(DRY_CRATE_CELL);
@@ -102,17 +109,21 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace, useCover
   const obstacles = new ObstacleScheduler(new Rng((seed ^ 0x5bd1e995) + 1), tempo, ALL_ON);
   const traffic = new Traffic(new Rng((seed ^ 0x5bd1e995) + 3), 1);
   let busy = 0;
+  let kids = -1; // s since the kids with the ball were announced
   let delivered = 0;
   let lost = 0;
   let idle = 0;
   for (let time = 0; time < minutes * 60; time += DT) {
     for (const { phase, obstacle } of obstacles.update(DT)) {
       if (phase === 'warn' && useCover) m.line.threaten(threatTime(obstacle, tempo));
+      if (phase === 'warn' && obstacle.type === 'ball') {
+        kids = 0;
+        m.gate.kids = useCover;
+      }
       if (phase === 'start') {
         if (obstacle.type === 'bird') {
           if (m.birdHit(m.birdAim())) lost++;
         }
-        if (obstacle.type === 'ball') lost += m.ballHit() !== null ? 1 : 0;
         if (obstacle.type === 'rain') m.setRain(true);
         if (obstacle.type === 'wind') m.setWind(obstacle.strength!);
         if (obstacle.type === 'sun') m.setSun(true);
@@ -123,6 +134,17 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace, useCover
         if (obstacle.type === 'sun') m.setSun(false);
       }
     }
+    if (kids >= 0) {
+      kids += DT;
+      if (kids >= KIDS_OUT && m.gate.isOutside(m.player)) {
+        m.scareKids();
+        kids = -1;
+      } else if (kids >= KIDS_KICK) {
+        m.gate.kids = false;
+        lost += m.ballHit() !== null ? 1 : 0;
+        kids = -1;
+      }
+    }
     // cars in the lane next to the sidewalk splash through rain puddles (timing approximated: instantly)
     for (const car of traffic.update(DT)) if (car.lane === 'far') lost += m.splashByCar().length;
     const groundBefore = m.ground.length;
@@ -131,7 +153,7 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace, useCover
 
     busy -= DT;
     if (busy > 0) continue;
-    const reach = paths(m.player);
+    const reach = paths(m, m.player);
     const target = chooseTarget(m, reach);
     if (!target) continue;
     const goals = standCells(target);
@@ -158,7 +180,7 @@ for (const pace of PACES) {
     const avg = (f: (r: Result) => number) => (rs.reduce((s, r) => s + f(r), 0) / rs.length).toFixed(1);
     const scores = rs.map((r) => r.score).sort((a, b) => a - b);
     console.log(
-      `${pace.name.padEnd(8)} tempo ${String(tempo).padEnd(4)} ${useCover ? 'cover   ' : 'no cover'} score avg ${avg((r) => r.score).padStart(6)}` +
+      `${pace.name.padEnd(8)} tempo ${String(tempo).padEnd(4)} ${useCover ? 'defends ' : 'no defence'} score avg ${avg((r) => r.score).padStart(6)}` +
         `  min ${String(scores[0]).padStart(4)} max ${String(scores[scores.length - 1]).padStart(4)}` +
         `  delivered ${avg((r) => r.delivered)}  hit by obstacles ${avg((r) => r.lostToObstacles)}  idle ${avg((r) => r.idle * 100)}%`,
     );
