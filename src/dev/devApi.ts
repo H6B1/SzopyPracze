@@ -18,8 +18,8 @@ export interface DevApi {
   help(): string;
   /** Key of the scene on top (e.g. 'Mode', 'Menu', 'Game'). */
   scene(): string;
-  /** Opens a scene right away, e.g. start('Game') skips the menus (uses the saved session). */
-  start(key: string): void;
+  /** Opens a scene right away, e.g. start('Game') skips the menus (uses the saved session); start('Game', { ask: true }) asks about the tutorial. */
+  start(key: string, data?: object): void;
   /** Sets the game mode of the session ('versus' | 'coop'); start('Game') then opens a match of it. */
   mode(mode: GameMode): void;
   /** Changes any session settings, e.g. setup({ mode: 'versus', playerCount: 1 }); start('Game') then uses them. */
@@ -79,9 +79,9 @@ export function installDevApi(game: Phaser.Game): void {
         'szopy.state()                          models snapshot',
       ].join('\n'),
     scene: () => game.scene.getScenes(true).map((s) => s.sys.settings.key).pop() ?? '',
-    start: (key) => {
+    start: (key, data = { ask: false }) => {
       game.scene.getScenes(true).forEach((s) => s.sys.settings.key !== key && s.scene.stop()); // start() restarts a running scene itself
-      game.scene.start(key);
+      game.scene.start(key, data);
     },
     mode: (mode) => {
       session.mode = mode;

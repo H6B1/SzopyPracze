@@ -33,6 +33,8 @@ export interface SessionSettings {
   fps: number;
   musicOn: boolean;
   soundsOn: boolean;
+  /** Somebody has played with the tutorial here: next time skipping it is preselected. */
+  tutorialSeen: boolean;
   /** Which obstacles and helps happen in the game. */
   obstacles: Record<ObstacleOption, boolean>;
   /** The same for co-op, kept apart: there the obstacles are off unless somebody switches them on. */
@@ -57,6 +59,7 @@ function defaults(): SessionSettings {
     fps: DEFAULT_FPS,
     musicOn: true,
     soundsOn: true,
+    tutorialSeen: false,
     obstacles: Object.fromEntries([...OBSTACLE_OPTIONS, ...HELP_OPTIONS].map((o) => [o, true])) as Record<ObstacleOption, boolean>,
     coopObstacles: Object.fromEntries([...OBSTACLE_OPTIONS.map((o) => [o, false]), ...HELP_OPTIONS.map((o) => [o, true])]) as Record<ObstacleOption, boolean>,
   };
@@ -76,6 +79,7 @@ function load(): SessionSettings {
     if ((FPS_OPTIONS as readonly number[]).includes(raw.fps)) base.fps = raw.fps;
     if (typeof raw.musicOn === 'boolean') base.musicOn = raw.musicOn;
     if (typeof raw.soundsOn === 'boolean') base.soundsOn = raw.soundsOn;
+    if (typeof raw.tutorialSeen === 'boolean') base.tutorialSeen = raw.tutorialSeen;
     for (const o of Object.keys(base.obstacles) as ObstacleOption[]) {
       if (typeof raw.obstacles?.[o] === 'boolean') base.obstacles[o] = raw.obstacles[o];
       if (typeof raw.coopObstacles?.[o] === 'boolean') base.coopObstacles[o] = raw.coopObstacles[o];

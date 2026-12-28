@@ -4,7 +4,8 @@ import { addIcon } from './icons';
 import { UI, UI_FONT } from './theme';
 
 const DEPTH = 2000;
-const H = 104;
+const TALL = 104;
+const LOW = 76; // the title alone
 const PAD = 26;
 const ICON_W = 72;
 const TOP = 16;
@@ -12,7 +13,7 @@ const TOP_SHARED = 104; // below the score chips
 const CORNER_W = 340; // the score, the clock and the gear in the top corners
 const IN_MS = 260;
 
-/** What is happening and what it means, in two lines with an icon; slides in from the top and leaves by itself. */
+/** What is happening and what it means (unless that is known already), with an icon; slides in from the top and leaves by itself. */
 export class EventBanner {
   private box: Phaser.GameObjects.Container | null = null;
 
@@ -24,14 +25,15 @@ export class EventBanner {
   ) {}
 
   /** `alert`: something bad is coming (coral frame), otherwise it's good news. */
-  show(title: string, info: string, icon: string | null, alert: boolean, seconds: number): void {
+  show(title: string, info: string | null, icon: string | null, alert: boolean, seconds: number): void {
     this.destroy();
     const { scene } = this;
     const { w, hud, safe } = this.layout;
+    const H = info ? TALL : LOW;
     const x0 = icon ? ICON_W + 10 : 0;
     const style = (size: number, color: string) => ({ fontFamily: UI_FONT, fontSize: `${size}px`, color, fontStyle: 'bold' });
-    const head = scene.add.text(0, -21, title, style(36, alert ? UI.titleCss : UI.inkCss)).setOrigin(0, 0.5);
-    const line = scene.add.text(0, 23, info, style(27, UI.inkCss)).setOrigin(0, 0.5);
+    const head = scene.add.text(0, info ? -21 : 0, title, style(36, alert ? UI.titleCss : UI.inkCss)).setOrigin(0, 0.5);
+    const line = scene.add.text(0, 23, info ?? '', style(27, UI.inkCss)).setOrigin(0, 0.5);
     const width = Math.max(head.width, line.width) + x0 + 2 * PAD;
     const left = -width / 2 + PAD;
     head.setX(left + x0);

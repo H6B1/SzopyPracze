@@ -43,13 +43,14 @@ export class HintPlate {
     const dots = [-13, 0, 13].map((x) => scene.add.circle(x, 0, 5, UI.ink, 0.6));
     this.signs = { go: scene.add.container(0, 0, [arrow]), press: scene.add.container(0, 0, press), wait: scene.add.container(0, 0, dots) };
     this.signW = { go: 40, press: keys ? KEYCAP_WIDE_W : 54, wait: 40 };
-    this.box = scene.add.container(spot.hint.x, spot.hint.y, [this.bg, ...Object.values(this.signs), this.text]).setScale(scale).setDepth(DEPTH);
+    this.box = scene.add.container(spot.hint.x, spot.hint.y, [this.bg, ...Object.values(this.signs), this.text]).setScale(scale).setDepth(DEPTH).setVisible(false);
   }
 
   show(message: string, mood: HintMood): void {
     const key = `${mood}|${message}`;
     if (key === this.shown) return;
     this.shown = key;
+    this.box.setVisible(true);
     for (const [m, sign] of Object.entries(this.signs)) sign.setVisible(m === mood);
     this.text.setText(message);
     const w = this.text.width + this.signW[mood] + GAP + 2 * PAD;
@@ -68,9 +69,16 @@ export class HintPlate {
     this.scene.tweens.add({ targets: this.box, scale: fit * 1.06, duration: 110, yoyo: true, ease: 'Sine.easeOut' });
   }
 
+  hide(): void {
+    if (!this.shown) return;
+    this.shown = '';
+    this.scene.tweens.killTweensOf(this.box);
+    this.box.setVisible(false);
+  }
+
   /** The action did nothing here: shake, so the player looks at the instruction. */
   nudge(): void {
-    if (this.scene.tweens.isTweening(this.box)) return;
+    if (!this.shown || this.scene.tweens.isTweening(this.box)) return;
     this.scene.tweens.add({ targets: this.box, x: this.spot.hint.x + 12, duration: 55, yoyo: true, repeat: 2, onComplete: () => this.box.setX(this.spot.hint.x) });
   }
 

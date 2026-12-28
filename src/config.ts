@@ -160,6 +160,9 @@ export const TOUCH_ACTION_SLOP = 24; // px of extra touch area around the action
 export const TOUCH_ACTION_SIZE = 164; // action button (diameter)
 export const TOUCH_PAD_ALPHA = 0.8;
 
+// ---- Tutorial ----
+export const WAIT_HINT_TIME = 5; // s each "wait a moment" is shown, all in all
+
 // ---- Raccoons ----
 export const RACCOON_COUNT = 10;
 // Signature color of each raccoon: outfit, highlights, touch pad ring, HUD.

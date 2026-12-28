@@ -93,7 +93,7 @@ export class MenuScene extends Phaser.Scene {
       fill: UI.accent,
       onClick: () => {
         saveSession();
-        this.scene.start('Game');
+        this.scene.start('Game', { ask: true });
       },
     });
   }
