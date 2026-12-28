@@ -31,7 +31,7 @@ export type Dir = 'up' | 'down' | 'left' | 'right';
 
 /** Something the view may want to celebrate (points popup, sound later). */
 export interface YardEvent {
-  kind: 'take' | 'hang' | 'unhang' | 'deliver' | 'pickUp' | 'returnDirty' | 'cover' | 'uncover';
+  kind: 'take' | 'hang' | 'unhang' | 'deliver' | 'pickUp' | 'returnDirty' | 'putBack' | 'putDown' | 'cover' | 'uncover';
   points: number;
   item: ClothesItem | null; // null: the cover
   col: number;
@@ -206,7 +206,16 @@ export class YardModel implements TaskSource {
     return this.slots.some((s) => s.item) ? 'waitDry' : 'waitWash';
   }
 
-  /** The single context action: take / hang / take down / hand in. */
+  /** Clothes can be laid down on any free lawn: not under the line, at the crank or next to a station, where the action means something else. */
+  private canLayDown(col: number, row: number): boolean {
+    const byStation = STATION_CELLS.some(([c, r]) => Math.abs(c - col) + Math.abs(r - row) === 1);
+    return !byStation && !this.line.slotAt(col, row) && !(col === COVER_CELL[0] && row === COVER_CELL[1]);
+  }
+
+  /**
+   * The single context action: take / hang / take down / hand in. Where there is nothing to go on with, it undoes:
+   * clothes go back where they came from (with the point for taking or hanging them), or down on the lawn.
+   */
   action(): YardEvent | null {
     const { col, row } = this.player;
     // stations are used from a cell next to them (sharing a side)
@@ -239,11 +248,15 @@ export class YardModel implements TaskSource {
         return event('hang', item, POINTS.hangOnLine);
       }
       // dry clothes go to the crate, dirty ones (splashed) back to the dirty basket
-      if (!this.carrying && (slot.item?.state === 'dry' || slot.item?.state === 'dirty')) {
-        const item = slot.item;
-        slot.item = null;
-        this.carrying = item;
-        return event('unhang', item, POINTS.collectDry);
+      if (!this.carrying && swappable) {
+        this.carrying = this.line.takeOff(slot);
+        return event('unhang', this.carrying, POINTS.collectDry);
+      }
+      if (this.carrying?.state === 'dry' && !slot.item) {
+        const item = this.carrying;
+        this.carrying = null;
+        this.hangOn(slot, item);
+        return event('putBack', item, -POINTS.collectDry);
       }
     }
 
@@ -251,6 +264,16 @@ export class YardModel implements TaskSource {
     if (!this.carrying && at(CLEAN_BASKET_CELL) && this.cleanBasket.length > 0) {
       this.carrying = this.cleanBasket.shift()!;
       return event('take', this.carrying, POINTS.takeFromBasket);
+    }
+    if (this.carrying?.state === 'wet' && at(CLEAN_BASKET_CELL)) {
+      const item = this.carrying;
+      this.carrying = null;
+      this.cleanBasket.unshift(item);
+      return event('putBack', item, -POINTS.takeFromBasket);
+    }
+    if (!this.carrying && slot?.item) {
+      this.carrying = this.line.takeOff(slot); // still wet: hung by mistake
+      return event('unhang', this.carrying, -POINTS.hangOnLine);
     }
 
     if (this.carrying?.state === 'dirty' && at(DIRTY_BASKET_CELL)) {
@@ -265,10 +288,17 @@ export class YardModel implements TaskSource {
       this.carrying = null;
       return event('deliver', item, CLOTHES[item.type].points);
     }
+
+    if (this.carrying && this.canLayDown(col, row)) {
+      const item = this.carrying;
+      this.carrying = null;
+      this.line.layDown(item, col, row);
+      return event('putDown', item, 0);
+    }
     return null;
   }
 
-  /** Puts wet clothes on a line slot; drying starts from the beginning. */
+  /** Puts clothes on a line slot (see ClothesLine). */
   hangOn(slot: LineSlot, item: ClothesItem): void {
     this.line.hangOn(slot, item);
   }

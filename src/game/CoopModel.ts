@@ -29,7 +29,7 @@ import {
   type ClothesType,
 } from '../config';
 import type { Rng } from '../core/rng';
-import { ClothesLine, type ClothesItem, type LineSlot } from './ClothesLine';
+import { ClothesLine, type ClothesItem } from './ClothesLine';
 import { STEPS, type Task, type TaskSource, type WaitKind } from './tasks';
 import type { CellPos, Dir } from './YardModel';
 
@@ -53,7 +53,7 @@ export interface Pile {
 /** Something to show and play: which player, what happened, where, and the points. */
 export interface CoopEvent {
   player: number;
-  kind: 'take' | 'pickUp' | 'putDown' | 'hang' | 'unhang' | 'load' | 'unload' | 'deliver' | 'cover' | 'uncover';
+  kind: 'take' | 'pickUp' | 'putDown' | 'hang' | 'unhang' | 'load' | 'unload' | 'deliver' | 'putBack' | 'cover' | 'uncover';
   item: ClothesItem | null;
   points: number;
   col: number;
@@ -191,7 +191,13 @@ export class CoopModel implements TaskSource {
     return COOP_WASHER_CAPACITY - this.washer.length - this.players.filter((p) => p.carrying[0]?.state === 'dirty').length;
   }
 
-  /** The single context action of a player. */
+  /** Things can be laid down anywhere but under the line, at the crank and next to a station. */
+  private canLayDown(player: number): boolean {
+    const { col, row } = this.players[player].pos;
+    return !this.line.slotAt(col, row) && !STATIONS.some((cell) => this.isNext(player, cell)) && !(col === COOP_COVER_CELL[0] && row === COOP_COVER_CELL[1]);
+  }
+
+  /** The single context action of a player. Where there is nothing to go on with, it undoes: things go back or down on the floor. */
   action(player: number): CoopEvent | null {
     const pl = this.players[player];
     const { col, row } = pl.pos;
@@ -218,8 +224,7 @@ export class CoopModel implements TaskSource {
         this.startLeft = COOP_WASHER_START_DELAY;
         return event('load', item);
       }
-      // only when the washer can't take it at all: back onto the floor (never next to a station)
-      if (this.washerState === 'open' || STATIONS.some((cell) => this.isNext(player, cell))) return null;
+      if (!this.canLayDown(player)) return null;
       const item = held.pop()!;
       this.addToPile(col, row, item);
       return event('putDown', item);
@@ -228,7 +233,14 @@ export class CoopModel implements TaskSource {
     const room = held.length < COOP_BASKET_CAPACITY;
     const g = this.line.groundAt(col, row);
     if (g >= 0 && room && (held.length === 0 || this.line.ground[g].item.state !== 'dirty')) {
-      return take(this.line.ground.splice(g, 1)[0].item, 'pickUp');
+      const e = take(this.line.ground.splice(g, 1)[0].item, 'pickUp');
+      // a whole basket laid down is picked up again at once
+      while (e.item!.state !== 'dirty' && held.length < COOP_BASKET_CAPACITY) {
+        const i = this.line.groundAt(col, row);
+        if (i < 0 || this.line.ground[i].item.state === 'dirty') break;
+        held.push(this.line.ground.splice(i, 1)[0].item);
+      }
+      return e;
     }
 
     if (held.length === 0) {
@@ -238,12 +250,14 @@ export class CoopModel implements TaskSource {
         if (pile.items.length === 0) this.piles.splice(this.piles.indexOf(pile), 1);
         return take(item, 'take');
       }
-      if (slot?.item && slot.item.state !== 'wet') return take(this.unhang(slot), 'unhang');
+      if (slot?.item && slot.item.state !== 'wet') return take(this.line.takeOff(slot), 'unhang');
       if (this.isNext(player, COOP_WASHER_CELL) && this.washerState === 'done') {
         held.push(...this.washer.splice(0));
         this.washerState = 'open';
         return event('unload', held[0]);
       }
+      if (this.isNext(player, COOP_WASHER_CELL) && this.washerState === 'open' && this.washer.length > 0) return take(this.washer.pop()!, 'take');
+      if (slot?.item) return take(this.line.takeOff(slot), 'unhang'); // still wet: hung by mistake
       return null;
     }
 
@@ -252,14 +266,19 @@ export class CoopModel implements TaskSource {
     if (slot) {
       if (wet >= 0 && (!slot.item || slot.item.state !== 'wet')) {
         const item = held.splice(wet, 1)[0];
-        const old = slot.item ? this.unhang(slot) : null;
+        const old = slot.item ? this.line.takeOff(slot) : null;
         // a dry thing comes down into the basket, a dirty one drops to the floor
         if (old?.state === 'dirty') this.addToPile(col, row, old);
         else if (old) held.push(old);
         this.line.hangOn(slot, item);
         return event('hang', item);
       }
-      if (slot.item?.state === 'dry' && room) return take(this.unhang(slot), 'unhang');
+      if (slot.item && slot.item.state !== 'dirty' && room) return take(this.line.takeOff(slot), 'unhang');
+      if (!slot.item) {
+        const item = held.pop()!; // only dry ones here
+        this.line.hangOn(slot, item);
+        return event('putBack', item);
+      }
     }
     if (this.isNext(player, COOP_READY_BASKET_CELL)) {
       const dry = held.filter((i) => i.state === 'dry');
@@ -267,6 +286,16 @@ export class CoopModel implements TaskSource {
       held.splice(0, held.length, ...held.filter((i) => i.state !== 'dry'));
       const points = dry.reduce((sum, i) => sum + CLOTHES[i.type].points, 0) * COOP_POINTS_MULTIPLIER;
       return event('deliver', dry[0], points);
+    }
+    if (this.isNext(player, COOP_WASHER_CELL) && this.washerState === 'open' && this.washer.length === 0) {
+      if (held.length > COOP_WASHER_CAPACITY || held.some((i) => i.state !== 'wet')) return null;
+      this.washer.push(...held.splice(0));
+      this.washerState = 'done';
+      return event('putBack', this.washer[0]);
+    }
+    if (this.canLayDown(player) && !this.piles.some((p) => p.col === col && p.row === row)) {
+      for (const item of held.splice(0)) this.line.layDown(item, col, row);
+      return event('putDown', this.line.ground[this.line.ground.length - 1].item);
     }
     return null;
   }
@@ -312,12 +341,6 @@ export class CoopModel implements TaskSource {
     if (held.length > 0) return 'waitDry';
     if (this.washerState === 'washing' || this.washer.length > 0) return 'waitWash';
     return this.line.slots.some((s) => s.item) ? 'waitDry' : 'waitDirty';
-  }
-
-  private unhang(slot: LineSlot): ClothesItem {
-    const item = slot.item!;
-    slot.item = null;
-    return item;
   }
 
   private addDirty(col: number, row: number): void {

@@ -71,7 +71,7 @@ function goals(m: CoopModel, i: number): CellPos[] | null {
   const cells = chosen.flatMap((c) => (isCoopStation(c.col, c.row) ? standNext([c.col, c.row]) : [c]));
   if (cells.length) return cells;
   // a dirty thing with the washer busy: put it down by the door
-  return m.players[i].carrying.length ? [{ col: COOP_LAUNDRY_COL - 1, row: COOP_ROOM_DOOR_ROW }] : null;
+  return m.players[i].carrying[0]?.state === 'dirty' ? [{ col: COOP_LAUNDRY_COL - 1, row: COOP_ROOM_DOOR_ROW }] : null;
 }
 
 function play(tempo: number, minutes: number, seed: number, pace: Pace, hazards: Record<ObstacleOption, boolean>): number {

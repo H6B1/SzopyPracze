@@ -49,6 +49,8 @@ const YARD_SOUNDS: Record<YardEvent['kind'], Sfx> = {
   deliver: 'deliver',
   pickUp: 'pickUp',
   returnDirty: 'returnDirty',
+  putBack: 'putDown',
+  putDown: 'putDown',
   cover: 'chute',
   uncover: 'chute',
 };
@@ -63,6 +65,7 @@ const COOP_SOUNDS: Record<CoopEvent['kind'], Sfx> = {
   load: 'load',
   unload: 'pickUp',
   deliver: 'deliver',
+  putBack: 'putDown',
   cover: 'chute',
   uncover: 'chute',
 };

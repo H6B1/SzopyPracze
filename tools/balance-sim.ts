@@ -18,6 +18,7 @@ import {
 } from '../src/config';
 import { Rng } from '../src/core/rng';
 import { ObstacleScheduler, threatTime } from '../src/game/ObstacleScheduler';
+import { nextTask } from '../src/game/tasks';
 import { Traffic } from '../src/game/Traffic';
 import { isStationCell, YardModel, type CellPos, type Dir } from '../src/game/YardModel';
 import { lineSlotCols } from '../src/scene/gardenGrid';
@@ -135,7 +136,7 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace, useCover
     if (!target) continue;
     const goals = standCells(target);
     if (goals.some((g) => g.col === m.player.col && g.row === m.player.row)) {
-      const e = m.action();
+      const e = nextTask(m, 0)?.ready ? m.action() : null; // waiting: an early press would take wet clothes down
       if (e?.kind === 'deliver') delivered++;
       if (!e) idle += 0.1;
       busy = e ? pace.act : 0.1;

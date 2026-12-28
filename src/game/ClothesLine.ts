@@ -17,6 +17,8 @@ export interface ClothesItem {
   id: number;
   type: ClothesType;
   state: ClothesState;
+  /** How dry wet clothes were when taken off the line early (0..1); hung again they go on from there. */
+  dried?: number;
 }
 
 export interface LineSlot {
@@ -28,12 +30,12 @@ export interface LineSlot {
   dryTotal: number;
 }
 
-/** Clothes lying on the lawn (blown or knocked off the line); pick them up with the action. */
+/** Clothes lying on the lawn (blown or knocked off the line, or laid down by a player); pick them up with the action. */
 export interface GroundItem {
   item: ClothesItem;
   col: number;
   row: number;
-  /** Slot it fell from (for the falling animation). */
+  /** Slot it fell from (for the falling animation); -1: a player laid it down. */
   fromSlot: number;
 }
 
@@ -135,11 +137,25 @@ export class ClothesLine {
     return g;
   }
 
-  /** Puts wet clothes on a line slot; drying starts from the beginning. */
+  /** Puts clothes on a line slot: wet ones start drying (or go on, when they were taken down early), dry ones just hang. */
   hangOn(slot: LineSlot, item: ClothesItem): void {
     slot.item = item;
     slot.dryTotal = CLOTHES[item.type].dryTime / this.tempo;
-    slot.dryLeft = slot.dryTotal;
+    slot.dryLeft = item.state === 'wet' ? slot.dryTotal * (1 - (item.dried ?? 0)) : 0;
+    delete item.dried;
+  }
+
+  /** Takes the clothes off a slot (there must be some). */
+  takeOff(slot: LineSlot): ClothesItem {
+    const item = slot.item!;
+    slot.item = null;
+    if (item.state === 'wet') item.dried = 1 - slot.dryLeft / slot.dryTotal;
+    return item;
+  }
+
+  /** A player lays clothes down on the ground. */
+  layDown(item: ClothesItem, col: number, row: number): void {
+    this.ground.push({ item, col, row, fromSlot: -1 });
   }
 
   // ---- obstacles and weather ----
@@ -198,7 +214,11 @@ export class ClothesLine {
         s.dryLeft = s.dryTotal;
       }
     }
-    for (const g of this.ground) if (g.item.state === 'dry') g.item.state = 'wet';
+    for (const { item, col } of this.ground) {
+      if (col < this.drop.minCol || item.state === 'dirty') continue; // under a roof (the co-op house)
+      item.state = 'wet';
+      delete item.dried;
+    }
   }
 
   setWind(strength: WindState): void {

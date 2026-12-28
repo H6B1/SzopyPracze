@@ -28,6 +28,7 @@ import type { CellPos } from './YardModel';
 
 type Cell = readonly [number, number];
 
+const LAWN_SPREAD = 16; // px between clothes lying in one cell
 const CARRY_OFFSET_Y = -122; // carried item above the raccoon's head
 const BASKET_SPOTS = [
   [-16, -26, -12],
@@ -254,10 +255,11 @@ export class CoopView {
       present.add(g.item.id);
       let img = this.groundItems.get(g.item.id);
       if (!img) {
-        const peg = this.anchors.lineSlots[g.fromSlot];
-        const to = this.cellPos(g);
+        const at = this.cellPos(g);
+        const to = { x: at.x + ((g.item.id % 3) - 1) * LAWN_SPREAD, y: at.y }; // several in one cell stay visible
+        const from = g.fromSlot < 0 ? { x: at.x, y: at.y - 100 } : { x: this.anchors.lineSlots[g.fromSlot].pegX, y: this.anchors.lineSlots[g.fromSlot].pegY + 6 }; // off the line or out of the paws
         const angle = (g.item.id % 2 ? 1 : -1) * 70;
-        img = this.scene.add.image(peg.pegX, peg.pegY + 6, TEX.clothes(g.item.type)).setOrigin(0.5, 0.5).setDepth(floorDepth(to.x, to.y, 0.1));
+        img = this.scene.add.image(from.x, from.y, TEX.clothes(g.item.type)).setOrigin(0.5, 0.5).setDepth(floorDepth(to.x, to.y, 0.1));
         this.scene.tweens.add({ targets: img, x: to.x, y: to.y - 8, angle, scale: 0.85, duration: 450, ease: 'Bounce.easeOut' });
         this.groundItems.set(g.item.id, img);
       }
