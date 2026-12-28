@@ -46,11 +46,13 @@ Every raccoon has their own house and garden. Whoever brings in the most laundry
 3. **Wait** until they are dry.
 4. **Put them in the crate** with the star to score.
 
-The arrow, the paw print on the grass and the instruction in words always show what to do next.
+Arrows in your color show everything you can use right now. The tutorial explains each step in words the first time;
+player 1 can skip it before the match. Changed your mind? Press the action again to put things back or lay them down.
 
 Watch out for rain, strong wind, a cheeky bird, puddle-splashing cars and kids with a ball.
 Sometimes you get help too: a light breeze, sunshine, or a friend who drops by.
 When rain, wind or a bird is coming, run to the **crank** on the pole and unroll the cover over your laundry.
+Roll it back afterwards: laundry dries slower without the sun.
 Every obstacle and help can be switched off in the menu.
 
 ### Co-op
@@ -67,7 +69,7 @@ it is meant to be playable by someone who is using a computer for the first time
 3. **Hang** it on the line in the garden.
 4. **Collect** the dry clothes and drop them in the basket with the star.
 
-A bouncing arrow in your color shows what to do next. Earn up to **three stars** together.
+Bouncing arrows in your color show what to do next. Earn up to **three stars** together.
 The kids come home on the school bus now and then, and bring more laundry.
 
 ## Controls

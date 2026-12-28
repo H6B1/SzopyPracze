@@ -43,12 +43,16 @@ Na start w koszu z czystym praniem czekają już `START_WET_ITEMS` mokre rzeczy,
 ## Podpowiedzi (wspólne dla obu trybów)
 Jedna reguła w `src/game/tasks.ts`: kosze, skrzynka i pralka – z pola obok; drut, sterty i rzeczy na trawie – z ich własnego pola.
 Z niej wynika wszystko, co widzi gracz (zawsze zgodne ze sobą):
-- strzałka w kolorze gracza nad najbliższą rzeczą do zrobienia, obwódki wszystkich przydatnych miejsc i **ślad łapy** na polu, na którym trzeba stanąć (`src/game/Guide.ts`);
-- instrukcja słowami dla każdego gracza (`src/ui/HintPlate.ts`): co zrobić, albo na co czekamy; gdy szop stoi dobrze, pokazuje klawisz akcji, a przycisk dotykowy pulsuje. Akcja, która nic nie robi, potrząsa instrukcją;
-- baner u góry (`src/ui/EventBanner.ts`): cel gry na starcie oraz każde zdarzenie – co się dzieje i co to znaczy.
+- strzałki w kolorze gracza nad każdym miejscem, którego można teraz użyć (trzy wolne miejsca na drucie = trzy strzałki; `src/game/Guide.ts`). Na ziemi kolorowe jest tylko pole, na którym stoi szop;
+- samouczek (`src/game/Lessons.ts`, `src/ui/HintPlate.ts`): instrukcja słowami dla każdego gracza – co zrobić albo na co czekamy. Każda znika na dobre, gdy gracz raz to zrobi. Gdy szop stoi dobrze, pokazuje klawisz akcji, a przycisk dotykowy pulsuje;
+- baner u góry (`src/ui/EventBanner.ts`): cel gry na starcie i każde zdarzenie; wyjaśnienie, co zdarzenie znaczy, tylko za pierwszym razem.
+
+Przed meczem pytanie „Pokaż, jak grać” / „Pomiń samouczek” (`src/ui/TutorialChoice.ts`). Decyduje tylko gracz 1, swoim sterowaniem; bez samouczka zostają strzałki i nazwy zdarzeń. „Zagraj ponownie” już nie pyta.
 
 ## Sterowanie (styl Overcooked)
 - **Jeden przycisk akcji** kontekstowy: wziąć / powiesić / zdjąć / podnieść z ziemi.
+- **Cofanie tym samym przyciskiem:** gdy nie ma tu nic dalej do zrobienia, rzecz wraca tam, skąd ją wzięto (kosz, pralka, drut), albo ląduje na wolnym polu.
+  Cofnięcie oddaje punkt za wzięcie lub powieszenie, a mokre pranie zdjęte za wcześnie schnie potem dalej od tego samego miejsca.
 - Stałe punkty za każdą interakcję (konfigurowalne, oprócz punktów za ubranie).
 - **Ruch po polach (siatka, jak w szachach)**, nie analogowo: jeden krok = jedno pole (góra/dół/lewo/prawo).
 - Każdy gracz ma własne sterowanie: klawiatura (własny zestaw klawiszy) lub własna strefa dotykowa z przyciskami kierunków i przyciskiem akcji.
@@ -81,9 +85,9 @@ tykanie w ostatnich 10 s, fanfara na koniec. Muzykę i efekty włącza się osob
 ## Utrudnienia
 Każde ma **zapowiedź** (`OBSTACLE_WARNING_TIME`), żeby można było się przygotować.
 
-**Daszek nad drutem (obrona):** w czasie zapowiedzi lub samego zdarzenia akcja przy korbie na prawym słupku (`COVER_CELL`, `COOP_COVER_CELL`)
-rozwija pasiasty daszek na `COVER_TIME` s. Chroni przed deszczem (pranie dalej schnie), ptakiem, silnym wiatrem i ochlapaniem; piłka i tak strąca pranie.
-Działa też z praniem w łapach. Gdy coś wisi i nadchodzi zagrożenie, strzałka robi się koralowa i prowadzi do korby (w kooperacji bliższego szopa).
+**Daszek nad drutem (obrona):** akcja przy korbie na prawym słupku (`COVER_CELL`, `COOP_COVER_CELL`) rozwija pasiasty daszek, następna go zwija; w każdej chwili.
+Chroni przed deszczem, ptakiem, silnym wiatrem i ochlapaniem (piłka i tak strąca pranie), ale zasłania słońce i wiaterek: pranie schnie pod nim wolniej (`COVER_DRY_RATE`).
+Działa też z praniem w łapach. Gdy coś wisi i nadchodzi zagrożenie, zostaje jedna, koralowa strzałka do korby; po zagrożeniu zwykła strzałka przypomina, żeby zwinąć daszek (w kooperacji bliższemu szopowi).
 1. **Kałuże po deszczu** – po ulicy cały czas jeżdżą auta (w obu pasach) i zwykle nic nie robią. Po deszczu przez chwilę leżą kałuże;
    auto jadące pasem przy chodniku ochlapuje wtedy pranie → brudne, trzeba prać od nowa. Zapowiedź: widoczne kałuże, klakson.
 2. **Dzieci z piłką** – podjeżdża szkolny autobus, wyskakują z niego małe szopy, bawią się na chodniku i kopią piłkę przez płot;

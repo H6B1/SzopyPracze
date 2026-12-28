@@ -12,7 +12,8 @@ Dokładnie 2 graczy, bez kumpla. Chodzenie i jeden przycisk akcji jak w rywaliza
 Miska przyjmuje naraz mokre i suche: mokra rzecz powieszona w miejsce suchej zamienia się z nią. Dzięki temu gra nigdy się nie blokuje.
 
 ## Podpowiedzi
-Nad następnym miejscem skacze strzałka w kolorze gracza, pole jest podświetlone.
+Nad każdym miejscem, którego można użyć, skacze strzałka w kolorze gracza. Samouczek i cofanie akcji jak w rywalizacji (`docs/GAME_DESIGN.md`);
+miskę można też wstawić z powrotem do pralki albo postawić na podłodze.
 
 ## Punkty
 Wspólny wynik, 1–3 gwiazdki zapalane w trakcie gry (progi `COOP_STARS_PER_MIN`, celowo łatwe).
@@ -23,10 +24,10 @@ wbiegają po schodach i po chwili ich brudne ubrania spadają zsypem.
 Przeszkody w kooperacji są **domyślnie wyłączone** (osobne przełączniki od rywalizacji), ułatwienia włączone.
 
 ## Czego celowo nie ma
-Proszku do pralki, składania, odkładania i zamieniania rzeczy w łapkach, okna do podawania, zamówień na czas,
+Proszku do pralki, składania i zamieniania rzeczy w łapkach, okna do podawania, zamówień na czas,
 rzeczy dla dwóch graczy, sortowania kolorów, awarii.
 
 ## Technicznie
-Model `src/game/CoopModel.ts` (cele podpowiedzi: `targets()`), widok `src/game/CoopView.ts`, scena `src/scene/drawCoop.ts`.
+Model `src/game/CoopModel.ts` (cele podpowiedzi: `tasks()`), widok `src/game/CoopView.ts`, scena `src/scene/drawCoop.ts`.
 Balans: `npm run sim:coop` (boty idą za celami; `child` to bardzo wolny gracz). Test w przeglądarce (dev):
 `szopy.mode("coop")`, `szopy.start("Game")`, `szopy.act(0)`, `szopy.state()`.
