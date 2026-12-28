@@ -9,5 +9,5 @@
 - [ ] Opcjonalnie PWA (offline).
 
 Odrzucone (gra ma zostać prosta):
-- Osobna obrona przed każdą przeszkodą – za dużo zasad. Od 1.2.0 jest jedna wspólna: daszek nad drutem rozwijany korbą.
+- Osobna obrona przed każdą przeszkodą – za dużo zasad. Od 1.2.0 są dwie: daszek na korbę (deszcz, ptak, kałuże) i przeganianie dzieci z piłką sprzed furtki. Przed wiatrem nic nie chroni.
 - Więcej miejsc na drucie – 3 są w sam raz.

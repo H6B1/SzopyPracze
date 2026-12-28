@@ -53,6 +53,7 @@ Watch out for rain, strong wind, a cheeky bird, puddle-splashing cars and kids w
 Sometimes you get help too: a light breeze, sunshine, or a friend who drops by.
 When rain or a bird is coming, run to the **crank** on the pole and unroll the cover over your laundry.
 Roll it back afterwards: laundry dries slower without the sun.
+When the school bus comes, open the **gate** and step out to scare the kids away before they kick the ball.
 Every obstacle and help can be switched off in the menu.
 
 ### Co-op

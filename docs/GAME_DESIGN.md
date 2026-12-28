@@ -91,6 +91,8 @@ Działa też z praniem w łapach. Gdy coś wisi i nadchodzi zagrożenie, zostaje
 1. **Kałuże po deszczu** – po ulicy cały czas jeżdżą auta (w obu pasach) i zwykle nic nie robią. Po deszczu przez chwilę leżą kałuże;
    auto jadące pasem przy chodniku ochlapuje wtedy pranie → brudne, trzeba prać od nowa. Zapowiedź: widoczne kałuże, klakson.
 2. **Dzieci z piłką** – podjeżdża szkolny autobus, wyskakują z niego małe szopy, bawią się na chodniku i kopią piłkę przez płot;
+   **Obrona:** akcja przy furtce ją otwiera (zamknięta nie przepuszcza), a szop stojący na chodniku przed furtką przegania dzieci, zanim kopną (`src/game/Gate.ts`).
+   Furtka zamyka się sama, gdy nikt przy niej nie stoi. W rywalizacji każdy pilnuje swojego ogródka, w kooperacji wystarczy jeden szop. Bez obrony
    piłka zrzuca pranie na ziemię → podnieść i powiesić ponownie (pranie czyste, schnięcie od nowa). Zapowiedź: autobus, komunikat.
 3. **Ptak** – leci nad drutami i zrzuca kupę, która widocznie spada na pranie → brudne. Zapowiedź: ćwierkanie.
 4. **Deszcz** – chmury, pranie znów mokre, schnięcie od nowa. Zapowiedź: ciemniejące chmury, grzmot.
