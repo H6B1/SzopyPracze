@@ -51,7 +51,7 @@ player 1 can skip it before the match. Changed your mind? Press the action again
 
 Watch out for rain, strong wind, a cheeky bird, puddle-splashing cars and kids with a ball.
 Sometimes you get help too: a light breeze, sunshine, or a friend who drops by.
-When rain, wind or a bird is coming, run to the **crank** on the pole and unroll the cover over your laundry.
+When rain or a bird is coming, run to the **crank** on the pole and unroll the cover over your laundry.
 Roll it back afterwards: laundry dries slower without the sun.
 Every obstacle and help can be switched off in the menu.
 

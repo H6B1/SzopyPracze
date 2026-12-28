@@ -2,7 +2,7 @@ import type { CellPos, Dir } from './YardModel';
 
 /** Something the player's action can do now, at the thing standing or lying in cell (col, row). */
 export type TaskKind =
-  | 'cover' // unroll the cover over the line before the rain, a bird or strong wind comes
+  | 'cover' // unroll the cover over the line before the rain or a bird comes
   | 'uncover' // roll the cover back: wet clothes dry slowly under it
   | 'takeWet' // washed clothes from the clean basket
   | 'takeWash' // co-op: the whole wash out of the washer

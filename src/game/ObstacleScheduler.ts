@@ -41,7 +41,7 @@ export interface ObstacleEvent {
 export function threatTime(o: Obstacle, tempo: number): number {
   const warning = OBSTACLE_WARNING_TIME / tempo;
   if (o.type === 'bird') return warning + BIRD_CROSS_TIME;
-  if (o.type === 'rain' || (o.type === 'wind' && o.strength === 'strong')) return warning + o.duration;
+  if (o.type === 'rain') return warning + o.duration;
   return 0;
 }
 

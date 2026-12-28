@@ -116,7 +116,7 @@ export const en = {
   'info.windLight': 'Laundry dries faster now.',
   'info.sun': 'Hang up everything you have! The cover must be rolled back.',
   'info.friend': 'They will do some jobs for you.',
-  'info.windStrong': 'It blows laundry off the line. Cover it with the crank!',
+  'info.windStrong': 'It blows laundry off the line. Take it down, or pick it up later.',
   'info.rain': 'It soaks the laundry. Cover it with the crank!',
 } as const;
 

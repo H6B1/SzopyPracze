@@ -109,10 +109,11 @@ export class ClothesLine {
   update(dt: number): void {
     this.threatLeft = Math.max(0, this.threatLeft - dt);
     if (this.puddleLeft > 0) this.puddleLeft = Math.max(0, this.puddleLeft - dt);
-    const dryRate = this.covered ? COVER_DRY_RATE : this.raining ? 0 : this.wind === 'light' ? WIND_LIGHT_DRY_SPEEDUP : 1;
+    const shade = this.covered ? COVER_DRY_RATE : this.raining ? 0 : 1;
+    const dryRate = shade * (this.wind === 'light' ? WIND_LIGHT_DRY_SPEEDUP : 1); // the wind blows under the cover too
     this.slots.forEach((s, i) => {
       if (!s.item) return;
-      if (this.wind === 'strong' && !this.covered && this.rng.next() < 1 - Math.pow(1 - WIND_STRONG_DROP_CHANCE, dt)) {
+      if (this.wind === 'strong' && this.rng.next() < 1 - Math.pow(1 - WIND_STRONG_DROP_CHANCE, dt)) {
         this.dropFromSlot(i, 1); // blown to the right, with the wind
         return;
       }

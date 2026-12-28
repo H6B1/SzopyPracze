@@ -86,7 +86,7 @@ tykanie w ostatnich 10 s, fanfara na koniec. Muzykę i efekty włącza się osob
 Każde ma **zapowiedź** (`OBSTACLE_WARNING_TIME`), żeby można było się przygotować.
 
 **Daszek nad drutem (obrona):** akcja przy korbie na prawym słupku (`COVER_CELL`, `COOP_COVER_CELL`) rozwija pasiasty daszek, następna go zwija; w każdej chwili.
-Chroni przed deszczem, ptakiem, silnym wiatrem i ochlapaniem (piłka i tak strąca pranie), ale zasłania słońce i wiaterek: pranie schnie pod nim wolniej (`COVER_DRY_RATE`).
+Chroni przed deszczem, ptakiem i ochlapaniem (wiatr i piłka i tak dosięgną prania), ale zasłania słońce: pranie schnie pod nim wolniej (`COVER_DRY_RATE`).
 Działa też z praniem w łapach. Gdy coś wisi i nadchodzi zagrożenie, zostaje jedna, koralowa strzałka do korby; po zagrożeniu zwykła strzałka przypomina, żeby zwinąć daszek (w kooperacji bliższemu szopowi).
 1. **Kałuże po deszczu** – po ulicy cały czas jeżdżą auta (w obu pasach) i zwykle nic nie robią. Po deszczu przez chwilę leżą kałuże;
    auto jadące pasem przy chodniku ochlapuje wtedy pranie → brudne, trzeba prać od nowa. Zapowiedź: widoczne kałuże, klakson.

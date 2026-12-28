@@ -118,6 +118,6 @@ export const pl: Record<TranslationKey, string> = {
   'info.windLight': 'Pranie schnie teraz szybciej.',
   'info.sun': 'Wieszaj wszystko, co masz! Daszek musi być zwinięty.',
   'info.friend': 'Zrobi za ciebie kilka rzeczy.',
-  'info.windStrong': 'Zrywa pranie ze sznurka. Przykryj je korbą!',
+  'info.windStrong': 'Zrywa pranie ze sznurka. Zdejmij je albo podnieś potem.',
   'info.rain': 'Moczy pranie na sznurku. Przykryj je korbą!',
 };
