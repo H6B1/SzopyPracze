@@ -125,10 +125,9 @@ export const OBSTACLE_MAX_INTERVAL = 25;
 export const OBSTACLE_WARNING_TIME = 4; // s of warning before the effect (divided by tempo): time to run to the crank and cover the line
 export const SAME_OBSTACLES_FOR_ALL = true; // same obstacle sequence/timing for every player
 export const SAME_CLOTHES_FOR_ALL = true; // same clothes order for every player
-// Cover over the drying line: during a warning (or the event itself) the action at the crank unrolls it.
-// It keeps off rain, birds, strong wind and splashes; the ball still gets through.
-export const COVER_TIME = 14; // s it stays out (divided by tempo)
-export const COVER_TIME_MIN = 6; // s, at any tempo (a bird needs BIRD_CROSS_TIME to fly over)
+// Cover over the drying line: the action at the crank unrolls it, another one rolls it back; it stays as it was left.
+// It keeps off rain, birds, strong wind and splashes; the ball still gets through. It also keeps off the sun and the breeze.
+export const COVER_DRY_RATE = 0.5; // drying speed under the cover (1 = in the open)
 export const FIRST_OBSTACLE_DELAY = 15; // s before the first obstacle (divided by tempo)
 export const CAR_SPLASH_CHANCE = 0.35; // chance that each hung item gets splashed (dirty) by a car driving through a puddle
 export const RAIN_DURATION = 6; // s (divided by tempo); clothes don't dry while it rains

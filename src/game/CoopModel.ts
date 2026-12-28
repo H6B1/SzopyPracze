@@ -53,7 +53,7 @@ export interface Pile {
 /** Something to show and play: which player, what happened, where, and the points. */
 export interface CoopEvent {
   player: number;
-  kind: 'take' | 'pickUp' | 'putDown' | 'hang' | 'unhang' | 'load' | 'unload' | 'deliver' | 'cover';
+  kind: 'take' | 'pickUp' | 'putDown' | 'hang' | 'unhang' | 'load' | 'unload' | 'deliver' | 'cover' | 'uncover';
   item: ClothesItem | null;
   points: number;
   col: number;
@@ -209,7 +209,7 @@ export class CoopModel implements TaskSource {
     const slot = this.line.slotAt(col, row);
 
     // the crank works with full paws too
-    if (col === COOP_COVER_CELL[0] && row === COOP_COVER_CELL[1] && this.line.coverUp()) return event('cover', null);
+    if (col === COOP_COVER_CELL[0] && row === COOP_COVER_CELL[1]) return event(this.line.turnCrank(), null);
 
     if (held[0]?.state === 'dirty') {
       if (this.isNext(player, COOP_WASHER_CELL) && this.washerState === 'open' && this.washer.length < COOP_WASHER_CAPACITY) {
@@ -277,8 +277,9 @@ export class CoopModel implements TaskSource {
     // one raccoon at the crank is enough: the nearer one
     const far = ({ pos }: CoopPlayer) => Math.abs(pos.col - col) + Math.abs(pos.row - row);
     const nearest = this.players.reduce((best, p, i) => (far(p) < far(this.players[best]) ? i : best), 0);
-    const cover: Task[] = this.line.needsCover && nearest === player ? [{ kind: 'cover', col, row }] : [];
-    return [...cover, ...this.laundryTasks(player)];
+    const { needsCover, needsUncover } = this.line;
+    const crank: Task[] = (needsCover || needsUncover) && nearest === player ? [{ kind: needsCover ? 'cover' : 'uncover', col, row }] : [];
+    return [...crank, ...this.laundryTasks(player)];
   }
 
   private laundryTasks(player: number): Task[] {

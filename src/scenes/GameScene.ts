@@ -21,7 +21,7 @@ import { CAR_PAINTS } from '../game/textures';
 import type { PlayerInput } from '../game/PlayerInput';
 import type { NextTask, TaskSource } from '../game/tasks';
 import { TouchInput } from '../game/TouchInput';
-import { YardModel } from '../game/YardModel';
+import { YardModel, type YardEvent } from '../game/YardModel';
 import { YardView } from '../game/YardView';
 import { t } from '../i18n';
 import type { Sfx } from '../audio/AudioEngine';
@@ -41,6 +41,18 @@ import { isUpright } from '../ui/rotateHint';
 import { createKeyHint } from '../ui/keyHint';
 import { addSettingsButton } from '../ui/settingsButton';
 
+/** Sound of each versus event. */
+const YARD_SOUNDS: Record<YardEvent['kind'], Sfx> = {
+  take: 'take',
+  hang: 'hang',
+  unhang: 'unhang',
+  deliver: 'deliver',
+  pickUp: 'pickUp',
+  returnDirty: 'returnDirty',
+  cover: 'chute',
+  uncover: 'chute',
+};
+
 /** Sound of each co-op event. */
 const COOP_SOUNDS: Record<CoopEvent['kind'], Sfx> = {
   take: 'take',
@@ -52,6 +64,7 @@ const COOP_SOUNDS: Record<CoopEvent['kind'], Sfx> = {
   unload: 'pickUp',
   deliver: 'deliver',
   cover: 'chute',
+  uncover: 'chute',
 };
 
 // the part of the world that must be seen: from the roofs (co-op: the treetops) down to the first lane of the street
@@ -291,13 +304,13 @@ export class GameScene extends Phaser.Scene {
         const event = model.action();
         if (event) {
           view.showEvent(event);
-          audio.play(event.kind === 'cover' ? 'chute' : event.kind);
+          audio.play(YARD_SOUNDS[event.kind]);
         } else this.hints[i].nudge();
       }
       model.update(dt);
       for (const event of model.takeEvents()) {
         view.showEvent(event);
-        audio.play(event.kind === 'cover' ? 'chute' : event.kind);
+        audio.play(YARD_SOUNDS[event.kind]);
       }
       view.update(dt);
       this.showHint(i, model, view.guide.next);

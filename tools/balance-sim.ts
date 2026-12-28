@@ -69,7 +69,7 @@ function standCells(t: CellPos): CellPos[] {
 function chooseTarget(m: YardModel, reach: Map<string, { dist: number }>): CellPos | null {
   const distTo = (t: CellPos) => Math.min(...standCells(t).map((c) => reach.get(key(c))?.dist ?? Infinity));
   const nearest = (cells: CellPos[]) => cells.sort((a, b) => distTo(a) - distTo(b))[0] ?? null;
-  if (m.line.needsCover) return cell(COVER_CELL);
+  if (m.line.needsCover || (m.line.needsUncover && !m.carrying)) return cell(COVER_CELL);
   const c = m.carrying;
   if (c) {
     if (c.state === 'dry') return cell(DRY_CRATE_CELL);

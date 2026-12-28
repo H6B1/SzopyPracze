@@ -224,7 +224,7 @@ export class YardView {
 
   /** In the sun, steam rises from the wet clothes on the line while they dry. */
   private updateSteam(dt: number): void {
-    if (!this.model.sunny) return;
+    if (!this.model.sunny || this.model.line.covered) return;
     this.steamLeft -= dt;
     if (this.steamLeft > 0) return;
     this.steamLeft = STEAM_EVERY;
@@ -298,7 +298,7 @@ export class YardView {
 
   /** Where the guide's arrow points: just over the clothes on the line, a basket, or what lies on the lawn. */
   private above({ col, row, kind }: Task): { x: number; y: number } {
-    if (kind === 'cover') return { x: this.yard.cover.x1, y: this.yard.cover.y - 26 };
+    if (kind === 'cover' || kind === 'uncover') return { x: this.yard.cover.x1, y: this.yard.cover.y - 26 };
     const slot = this.yard.lineSlots.find((s) => s.col === col && s.row === row);
     if (slot) return { x: slot.pegX, y: slot.pegY - 32 };
     const at = this.cell(col, row);
@@ -320,8 +320,8 @@ export class YardView {
       const k = 1 - s.dryLeft / s.dryTotal;
       top.fillStyle(UI.ink, 0.6).fillRoundedRect(x - 3, y - 3, w + 6, 14, 6);
       top.fillStyle(0xffffff, 1).fillRoundedRect(x, y, w, 8, 4);
-      // grey while it rains: drying is paused
-      top.fillStyle(m.raining ? 0x9aa5ab : PAL.teal, 1).fillRoundedRect(x, y, Math.max(8, w * k), 8, 4);
+      // grey while the rain keeps it from drying
+      top.fillStyle(m.raining && !m.line.covered ? 0x9aa5ab : PAL.teal, 1).fillRoundedRect(x, y, Math.max(8, w * k), 8, 4);
     });
 
     // washing: bubble with a progress ring next to the door
@@ -341,12 +341,12 @@ export class YardView {
 
   /** Floating "+N" where something happened. */
   showEvent(e: YardEvent): void {
-    const covered = e.kind === 'cover';
-    if (e.points <= 0 && !covered) return;
+    const crank = e.kind === 'cover' ? t('event.covered') : e.kind === 'uncover' ? t('event.uncovered') : null;
+    if (e.points <= 0 && !crank) return;
     const at = this.cell(e.col, e.row);
     const big = e.kind === 'deliver';
     const text = this.scene.add
-      .text(at.x, at.y - 120, covered ? t('event.covered') : `+${e.points}`, {
+      .text(at.x, at.y - 120, crank ?? `+${e.points}`, {
         fontFamily: UI_FONT,
         fontSize: big ? '56px' : '36px',
         color: big ? '#ffe08a' : '#ffffff',

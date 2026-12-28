@@ -86,7 +86,9 @@ export const en = {
   'obstacle.rain': 'Rain is coming!',
   // what to do now, why to wait, the goal, and what the events mean
   'do.cover': 'Quick! Turn the crank to cover the laundry',
+  'do.uncover': 'Roll the cover back: laundry dries faster in the sun',
   'event.covered': 'Covered!',
+  'event.uncovered': 'Open!',
   'do.takeWet': 'Take wet laundry from the basket with drops',
   'do.takeWash': 'Take the clean laundry out of the washer',
   'do.takeDirty': 'Pick up the dirty clothes',
@@ -108,7 +110,7 @@ export const en = {
   'info.ball': 'The ball knocks laundry down. Pick it up and hang it again.',
   'info.bird': 'Its droppings make laundry dirty. Cover it with the crank!',
   'info.windLight': 'Laundry dries faster now.',
-  'info.sun': 'Hang up everything you have!',
+  'info.sun': 'Hang up everything you have! The cover must be rolled back.',
   'info.friend': 'They will do some jobs for you.',
   'info.windStrong': 'It blows laundry off the line. Cover it with the crank!',
   'info.rain': 'It soaks the laundry. Cover it with the crank!',

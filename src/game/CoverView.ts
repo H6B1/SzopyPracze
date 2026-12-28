@@ -11,7 +11,7 @@ const STRIPE = 36;
 const UNROLL_MS = 380;
 const CREAM = 0xfbf3dc;
 
-/** The striped awning over a drying line: unrolls from the pole with the crank and rolls back when its time is up. */
+/** The striped awning over a drying line: unrolls from the pole with the crank and rolls back into it. */
 export class CoverView {
   private readonly img: Phaser.GameObjects.Image;
   private out = false;

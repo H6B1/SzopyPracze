@@ -64,7 +64,7 @@ function standNext([col, row]: readonly [number, number]): CellPos[] {
 function goals(m: CoopModel, i: number): CellPos[] | null {
   const garden = i === 1;
   const all = m.tasks(i);
-  const urgent = all.find((c) => c.kind === 'cover');
+  const urgent = all.find((c) => c.kind === 'cover' || c.kind === 'uncover');
   if (urgent) return [urgent];
   const mine = all.filter((c) => c.col >= COOP_GARDEN_COL === garden);
   const chosen = mine.length && m.players[i].carrying.length === 0 ? mine : all;

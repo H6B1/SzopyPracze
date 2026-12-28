@@ -400,7 +400,7 @@ export class CoopView {
     m.line.slots.forEach((s, i) => {
       if (s.item?.state !== 'wet') return;
       const peg = this.anchors.lineSlots[i];
-      bar(peg.pegX, peg.pegY - 26, 1 - s.dryLeft / s.dryTotal, m.line.raining ? 0x9aa5ab : PAL.teal);
+      bar(peg.pegX, peg.pegY - 26, 1 - s.dryLeft / s.dryTotal, m.line.raining && !m.line.covered ? 0x9aa5ab : PAL.teal);
     });
 
     if (m.washerState === 'washing') {
@@ -414,7 +414,7 @@ export class CoopView {
 
   /** Where a guide's arrow points: just over the clothes on the line, the washer, the basket or what lies on the floor. */
   private above({ col, row, kind }: Task): { x: number; y: number } {
-    if (kind === 'cover') return { x: this.anchors.fx.cover.x1, y: this.anchors.fx.cover.y - 26 };
+    if (kind === 'cover' || kind === 'uncover') return { x: this.anchors.fx.cover.x1, y: this.anchors.fx.cover.y - 26 };
     const slot = this.anchors.lineSlots.find((s) => s.col === col && s.row === row);
     if (slot) return { x: slot.pegX, y: slot.pegY - 32 };
     if (col === COOP_WASHER_CELL[0] && row === COOP_WASHER_CELL[1]) return { x: this.washerTop.x + 10, y: this.washerTop.y - 40 };
@@ -424,7 +424,7 @@ export class CoopView {
 
   /** In the sun, steam rises from the wet clothes on the line while they dry. */
   private updateSteam(dt: number): void {
-    if (!this.model.line.sunny) return;
+    if (!this.model.line.sunny || this.model.line.covered) return;
     this.steamLeft -= dt;
     if (this.steamLeft > 0) return;
     this.steamLeft = STEAM_EVERY;
@@ -449,11 +449,11 @@ export class CoopView {
 
   /** Floating "+N" over the raccoon that scored. */
   showEvent(e: CoopEvent): void {
-    const covered = e.kind === 'cover';
-    if (e.points <= 0 && !covered) return;
+    const crank = e.kind === 'cover' ? t('event.covered') : e.kind === 'uncover' ? t('event.uncovered') : null;
+    if (e.points <= 0 && !crank) return;
     const at = this.cellPos(e);
     const text = this.scene.add
-      .text(at.x, at.y - 120, covered ? t('event.covered') : `+${e.points}`, { fontFamily: UI_FONT, fontSize: '56px', color: '#ffe08a', fontStyle: 'bold', stroke: UI.inkCss, strokeThickness: 8 })
+      .text(at.x, at.y - 120, crank ?? `+${e.points}`, { fontFamily: UI_FONT, fontSize: '56px', color: '#ffe08a', fontStyle: 'bold', stroke: UI.inkCss, strokeThickness: 8 })
       .setOrigin(0.5)
       .setDepth(1200);
     this.scene.tweens.add({ targets: text, y: text.y - 70, alpha: 0, duration: 1100, ease: 'Cubic.easeOut', onComplete: () => text.destroy() });

@@ -31,7 +31,7 @@ export type Dir = 'up' | 'down' | 'left' | 'right';
 
 /** Something the view may want to celebrate (points popup, sound later). */
 export interface YardEvent {
-  kind: 'take' | 'hang' | 'unhang' | 'deliver' | 'pickUp' | 'returnDirty' | 'cover';
+  kind: 'take' | 'hang' | 'unhang' | 'deliver' | 'pickUp' | 'returnDirty' | 'cover' | 'uncover';
   points: number;
   item: ClothesItem | null; // null: the cover
   col: number;
@@ -176,8 +176,9 @@ export class YardModel implements TaskSource {
   }
 
   tasks(): Task[] {
-    const cover: Task[] = this.line.needsCover ? [{ kind: 'cover', col: COVER_CELL[0], row: COVER_CELL[1] }] : [];
-    return [...cover, ...this.laundryTasks()];
+    const { needsCover, needsUncover } = this.line;
+    const crank: Task[] = needsCover || needsUncover ? [{ kind: needsCover ? 'cover' : 'uncover', col: COVER_CELL[0], row: COVER_CELL[1] }] : [];
+    return [...crank, ...this.laundryTasks()];
   }
 
   private laundryTasks(): Task[] {
@@ -216,7 +217,7 @@ export class YardModel implements TaskSource {
     };
 
     // the crank works with full paws too
-    if (col === COVER_CELL[0] && row === COVER_CELL[1] && this.line.coverUp()) return event('cover', null, 0);
+    if (col === COVER_CELL[0] && row === COVER_CELL[1]) return event(this.line.turnCrank(), null, 0);
 
     if (!this.carrying) {
       const g = this.line.groundAt(col, row); // topmost item of the pile in this cell
