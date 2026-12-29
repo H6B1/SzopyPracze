@@ -228,6 +228,20 @@ export class ClothesLine {
     if (!this.covered) this.soak();
   }
 
+  /** Foam: dirty clothes on the line and the lawn are clean and wet again in the cells it covers. */
+  rinse(covers: (cell: { col: number; row: number }) => boolean): void {
+    const rinsed = (item: ClothesItem) => {
+      item.state = 'wet';
+      delete item.sooty;
+    };
+    for (const s of this.slots) {
+      if (s.item?.state !== 'dirty' || !covers(s)) continue;
+      rinsed(s.item);
+      s.dryLeft = s.dryTotal;
+    }
+    for (const g of this.ground) if (g.item.state === 'dirty' && covers(g)) rinsed(g.item);
+  }
+
   /** Unpaid pigeons: everything on the line gets dirty, covered or not. */
   bombard(): void {
     for (const { item } of this.slots) {

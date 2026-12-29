@@ -146,7 +146,7 @@ export const BUS_ARRIVE_TIME = 2.6; // s for the school bus to pull up (visual);
 export const KIDS_PLAY_TIME = 2.4; // s the kids play on the sidewalk before kicking the ball over the fence; a raccoon in front of the gate scares them away
 
 // ---- DLC: extras that change the whole game, all off by default (switched on in the DLC window of the menus) ----
-export const DLC_IDS = ['disasters', 'cracow', 'winter', 'pigeons'] as const;
+export const DLC_IDS = ['disasters', 'cracow', 'winter', 'pigeons', 'foam'] as const;
 export type DlcId = (typeof DLC_IDS)[number];
 
 // ---- DLC: Cracow (smog outdoors: washed clothes are black again as soon as they leave the house) ----
@@ -171,6 +171,16 @@ export const PIGEON_PATIENCE = 12; // s they wait for the bread
 export const PIGEON_PRICE = 3; // points the bread costs (never below 0)
 export const PIGEON_CELLS = [[0, 2], [2, 2], [3, 2], [0, 3], [2, 3]] as const; // where the boss may stand: lawn with no other use
 export const COOP_PIGEON_CELLS = [[7, 2], [9, 2], [10, 2], [10, 3]] as const;
+
+// ---- DLC: foam party (too much detergent: foam comes out of the house and fills everything) ----
+// Not affected by tempo. Foam is slippery (a step into it slides one cell further) and rinses dirty laundry on the line and the lawn.
+export const FOAM_FIRST = 15; // s before the first party
+export const FOAM_INTERVAL = [32, 42] as const; // s from one party to the next
+export const FOAM_TIME = 14; // s until the foam starts to go down
+export const FOAM_SPREAD = 0.3; // s for the foam to get one cell further
+export const FOAM_RISE_TIME = 1.2; // s for a cell to fill up
+export const FOAM_REGROW_TIME = 6; // s for a trodden path to fill up again
+export const FOAM_FALL_TIME = 2; // s for the foam to go down at the end
 
 // ---- DLC: natural disasters ----
 // Not balanced on purpose: every now and then something absurd wrecks everything. Not affected by tempo, and no cover helps.

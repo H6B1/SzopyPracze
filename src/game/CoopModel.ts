@@ -39,6 +39,7 @@ import {
 import { Rng } from '../core/rng';
 import { exposeToClimate, MILD, type Climate } from './climate';
 import { NO_EXTRAS, type Extras } from './extras';
+import { Foam } from './foam';
 import { PigeonGang } from './pigeons';
 import { ClothesLine, dropAll, type ClothesItem, type PlacedLaundry } from './ClothesLine';
 import type { DisasterTarget } from './disasters';
@@ -124,6 +125,8 @@ export class CoopModel implements TaskSource, DisasterTarget {
   score = 0;
   /** Only with the pigeon mafia DLC. */
   readonly pigeons: PigeonGang | null;
+  /** Only with the foam party DLC. */
+  readonly foam: Foam | null;
   /** Locusts are about: the raccoons in the garden should run into the house. */
   private locusts = false;
 
@@ -182,6 +185,8 @@ export class CoopModel implements TaskSource, DisasterTarget {
     this.washTotal = COOP_WASH_TIME / tempo;
     this.kidsLeft = COOP_KIDS_INTERVAL / tempo;
     this.pigeons = extras.pigeons ? new PigeonGang(new Rng(extras.seed), this.line, COOP_PIGEON_CELLS) : null;
+    const washerFront = { col: COOP_WASHER_CELL[0], row: COOP_WASHER_CELL[1] + 1 };
+    this.foam = extras.foam ? new Foam(new Rng(extras.seed + 1), washerFront, (from, dir) => this.canStep(from, dir)) : null;
   }
 
   /** Dirty clothes lying on the floor. */
@@ -195,6 +200,8 @@ export class CoopModel implements TaskSource, DisasterTarget {
     this.updateWasher(dt);
     this.gate.update(this.positions);
     this.pigeons?.update(dt);
+    this.foam?.update(dt);
+    if (this.foam?.active) this.line.rinse((cell) => this.foam!.covers(cell));
     if (this.climate.winter) this.updateCold(dt);
     // the weather only gets at what is out of the house
     exposeToClimate(this.climate, this.laundry().filter((l) => this.line.inGarden(l.col)).map((l) => l.item));
@@ -253,9 +260,14 @@ export class CoopModel implements TaskSource, DisasterTarget {
     const { pos: p, frozen } = this.players[player];
     if (frozen || !this.canStep(p, dir)) return false;
     const pulled = this.players.find((q) => q.pulledBy === player);
-    if (pulled) Object.assign(pulled.pos, p); // slides along behind
-    p.col += STEPS[dir][0];
-    p.row += STEPS[dir][1];
+    const step = () => {
+      this.foam?.tread(p);
+      if (pulled) Object.assign(pulled.pos, p); // slides along behind
+      p.col += STEPS[dir][0];
+      p.row += STEPS[dir][1];
+    };
+    step();
+    if (this.foam?.covers(p) && this.canStep(p, dir)) step(); // whee!
     return true;
   }
 

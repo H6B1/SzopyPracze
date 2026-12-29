@@ -123,6 +123,11 @@ Co jakiś czas (`PIGEON_*` w configu) szef z dwoma gołębiami staje na trawniku
 Akcja na polu szefa płaci (`PIGEON_PRICE` punktów, nigdy poniżej 0; działa z praniem w łapach) i gołębie do następnej wizyty siedzą na drucie:
 chronią przed ptakiem, piłką i ochlapaniem (nie przed deszczem i wiatrem). Bez zapłaty po `PIGEON_PATIENCE` s brudzą wszystko na drucie, także pod daszkiem.
 
+### Impreza w pianie
+Co jakiś czas (`FOAM_*` w configu) z domu (w kooperacji: z pralki) wylewa się piana i pole po polu zalewa wszystko (`src/game/foam.ts`, `src/effects/FoamFx.ts`).
+Szopom widać tylko uszy i to, co niosą. Piana jest śliska: krok w nią przesuwa o jedno pole dalej, ale szop wydeptuje ścieżkę, na której przez chwilę się nie ślizga,
+więc da się dojść wszędzie. Na pocieszenie spłukuje brudne pranie na drucie i trawie (znów jest czyste i mokre).
+
 ### Klęski żywiołowe
 Celowo niezbalansowane: mają śmieszyć i wszystko psuć.
 Osobny harmonogram (`src/game/disasters.ts`, efekty w `src/effects/DisasterFx.ts`, wartości `DISASTER_*` w configu), niezależny od przeszkód i tempa; daszek nie pomaga. Każda klęska zdarza się raz, zanim któraś się powtórzy.

@@ -42,6 +42,7 @@ export const ICON = {
   smog: 'icon-smog',
   snow: 'icon-snow',
   pigeon: 'icon-pigeon',
+  foam: 'icon-foam',
 } as const;
 
 const CORAL = '#e2674a';
@@ -159,6 +160,13 @@ const ICONS: Record<string, IconDef> = {
       `<circle cx="33" cy="26" r="14" fill="#a3adbb" ${stroke}/><path d="M45 26 L58 31 L45 34 Z" fill="#e0b04a" ${stroke}/>` +
       `<path d="M28 23 H46 V29 Q37 33 28 29 Z" fill="${INK}"/>` +
       `<path d="M10 16 H56 M20 15 L23 4 H43 L46 15 Z" fill="#3a3f4a" stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`,
+  },
+  [ICON.foam]: {
+    w: 64,
+    h: 64,
+    body: [[20, 42, 16], [44, 42, 17], [32, 26, 15], [51, 18, 7], [13, 16, 6]]
+      .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#eaf7ff" ${stroke}/><circle cx="${x - r * 0.35}" cy="${y - r * 0.35}" r="${r * 0.25}" fill="#8fc9ee"/>`)
+      .join(''),
   },
   [ICON.friend]: {
     w: 64,

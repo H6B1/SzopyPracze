@@ -7,6 +7,7 @@ import { audio } from '../audio/AudioEngine';
 import { setMusicForMode } from '../audio/Music';
 import { Clouds } from '../effects/Clouds';
 import { DisasterFx } from '../effects/DisasterFx';
+import { FoamFx } from '../effects/FoamFx';
 import { PigeonFx } from '../effects/PigeonFx';
 import { SnowFx } from '../effects/SnowFx';
 import { SmogFx } from '../effects/SmogFx';
@@ -335,16 +336,19 @@ export class GameScene extends Phaser.Scene {
 
   /** The DLC visitors; the same seed brings them to every yard at the same time. */
   private extras(obstacleSeed: number): Extras {
-    return { pigeons: session.dlc.pigeons, seed: obstacleSeed + 5 };
+    return { pigeons: session.dlc.pigeons, foam: session.dlc.foam, seed: obstacleSeed + 5 };
   }
 
   /** Every yard shows its own; the first one speaks for all of them. */
   private createExtraFx(): { update(dt: number): void }[] {
     const announce = (title: string, info: string, icon: string) => this.asUi(() => this.banner.show(title, info, icon, true, EVENT_INFO_TIME));
     return this.yards.flatMap(({ lineSlots }, i) => {
-      const { pigeons } = this.modelOf(i);
+      const { pigeons, foam } = this.modelOf(i);
       const grid = this.disasterGrids[i];
-      return pigeons ? [new PigeonFx(this, pigeons, grid, lineSlots, () => i === 0 && announce(t('pigeons.title'), t('pigeons.info'), ICON.pigeon))] : [];
+      return [
+        ...(pigeons ? [new PigeonFx(this, pigeons, grid, lineSlots, () => i === 0 && announce(t('pigeons.title'), t('pigeons.info'), ICON.pigeon))] : []),
+        ...(foam ? [new FoamFx(this, foam, grid, () => i === 0 && announce(t('foam.title'), t('foam.info'), ICON.foam))] : []),
+      ];
     });
   }
 

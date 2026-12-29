@@ -26,6 +26,7 @@ import type { FriendAnimal } from './animals';
 import type { DisasterTarget } from './disasters';
 import { exposeToClimate, MILD, type Climate } from './climate';
 import { NO_EXTRAS, type Extras } from './extras';
+import { Foam } from './foam';
 import { PigeonGang } from './pigeons';
 import { ClothesLine, dropAll, type PlacedLaundry, type ClothesItem, type GroundItem, type LineSlot, type WindState } from './ClothesLine';
 import { Friend } from './Friend';
@@ -84,6 +85,8 @@ export class YardModel implements TaskSource, DisasterTarget {
   carrying: ClothesItem | null = null;
   /** Only with the pigeon mafia DLC. */
   readonly pigeons: PigeonGang | null;
+  /** Only with the foam party DLC. */
+  readonly foam: Foam | null;
   /** Locusts are about: the door is open to hide behind it. */
   locusts = false;
   /** The player hides in the house. */
@@ -125,6 +128,7 @@ export class YardModel implements TaskSource, DisasterTarget {
     this.spawnLeft = FIRST_SPAWN_DELAY / tempo;
     this.washTotal = WASH_TIME / tempo;
     this.pigeons = extras.pigeons ? new PigeonGang(new Rng(extras.seed), this.line, PIGEON_CELLS) : null;
+    this.foam = extras.foam ? new Foam(new Rng(extras.seed + 1), { col: GATE_COL, row: 0 }, (from, dir) => this.canStep(from, dir)) : null;
     this.expose();
   }
 
@@ -166,6 +170,8 @@ export class YardModel implements TaskSource, DisasterTarget {
     this.line.update(dt);
     this.gate.update([this.player]);
     this.pigeons?.update(dt);
+    this.foam?.update(dt);
+    if (this.foam?.active) this.line.rinse((cell) => this.foam!.covers(cell));
     this.expose();
   }
 
@@ -192,8 +198,13 @@ export class YardModel implements TaskSource, DisasterTarget {
       return true;
     }
     if (!this.canStep(this.player, dir)) return false;
-    this.player.col += STEPS[dir][0];
-    this.player.row += STEPS[dir][1];
+    const step = () => {
+      this.foam?.tread(this.player);
+      this.player.col += STEPS[dir][0];
+      this.player.row += STEPS[dir][1];
+    };
+    step();
+    if (this.foam?.covers(this.player) && this.canStep(this.player, dir)) step(); // whee!
     return true;
   }
 
@@ -284,7 +295,7 @@ export class YardModel implements TaskSource, DisasterTarget {
     // stations are used from a cell next to them (sharing a side)
     const at = (cell: readonly [number, number]) => Math.abs(cell[0] - col) + Math.abs(cell[1] - row) === 1;
     const event = (kind: YardEvent['kind'], item: ClothesItem | null, points: number): YardEvent => {
-      this.score += points;
+      this.score = Math.max(0, this.score + points); // undoing can cost a point that is already gone (locusts, pigeons)
       return { kind, item, points, col, row };
     };
 
