@@ -11,6 +11,8 @@ export class PigeonGang {
   cell: CellPos;
   /** s they still wait for the bread. */
   patience = 0;
+  /** The player who has the bread for this visit. */
+  breadWith: number | null = null;
   /** Count the visits, and the ones that ended badly (for the pictures and sounds). */
   visits = 0;
   bombings = 0;
@@ -34,12 +36,13 @@ export class PigeonGang {
       this.phase = 'waiting';
       this.patience = PIGEON_PATIENCE;
       this.visits++;
+      this.breadWith = null;
       return;
     }
     if (this.phase !== 'waiting') return;
     this.patience -= dt;
     if (this.patience > 0) return;
-    this.phase = 'away';
+    this.leave();
     this.bombings++;
     for (const item of this.prey()) {
       item.state = 'dirty';
@@ -47,16 +50,28 @@ export class PigeonGang {
     }
   }
 
-  /** Somebody in this cell hands the bread over, if that's what the boss is waiting for there; they take it and fly away. */
-  pay({ col, row }: CellPos): boolean {
-    if (this.phase !== 'waiting' || col !== this.cell.col || row !== this.cell.row) return false;
-    this.phase = 'away';
+  /** They wait for bread and nobody has fetched it yet. */
+  get wantsBread(): boolean {
+    return this.phase === 'waiting' && this.breadWith === null;
+  }
+
+  /** The player hands the bread over to the boss in this cell; they take it and fly away. */
+  pay(player: number, { col, row }: CellPos): boolean {
+    if (this.breadWith !== player || col !== this.cell.col || row !== this.cell.row) return false;
+    this.leave();
     return true;
   }
 
-  /** Paying is worth the way only when there is something clean to lose. */
-  tasks(): Task[] {
+  /** Bread that nobody wants any more is eaten on the spot. */
+  private leave(): void {
+    this.phase = 'away';
+    this.breadWith = null;
+  }
+
+  /** What to do about them, with the bread at `bread`; worth the way only when there is something clean to lose. */
+  tasks(player: number, [col, row]: readonly [number, number]): Task[] {
     if (this.phase !== 'waiting' || this.prey().length === 0) return [];
-    return [{ kind: 'payPigeons', ...this.cell }];
+    if (this.breadWith === null) return [{ kind: 'fetchBread', col, row }];
+    return this.breadWith === player ? [{ kind: 'payPigeons', ...this.cell }] : [];
   }
 }

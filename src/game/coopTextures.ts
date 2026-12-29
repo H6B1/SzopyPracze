@@ -20,6 +20,8 @@ export const COOP_TEX = {
   rack: 'coop-rack',
   jacket: 'coop-jacket',
   ice: 'coop-ice',
+  bread: 'bread',
+  breadTable: 'coop-bread-table',
   star: (on: boolean) => `coop-star-${on ? 'on' : 'off'}`,
 } as const;
 
@@ -48,6 +50,30 @@ function drawWasher(g: G): void {
   g.fillStyle(0xffffff, 0.25).fillEllipse(p.x - 10, p.y - 12, 16, 9);
   // feet
   g.fillStyle(INK, 1).fillRect(l + 6, foot.y, 12, 5).fillRect(r - 18, foot.y, 12, 5);
+}
+
+/** A loaf, as the pigeons like it. */
+function drawBread(g: G): void {
+  g.fillStyle(0xc98a4b, 1).fillRoundedRect(3, 5, 42, 24, 12);
+  g.lineStyle(3, INK, 1).strokeRoundedRect(3, 5, 42, 24, 12);
+  g.lineStyle(3, 0xf4d9a6, 1).lineBetween(13, 11, 18, 20).lineBetween(22, 10, 27, 20).lineBetween(31, 10, 36, 19);
+}
+
+/** Small table with loaves of bread. */
+export const BREAD_TABLE_SIZE = { w: 100, h: 100, foot: { x: 40, y: 94 } };
+
+function drawBreadTable(g: G): void {
+  for (const x of [8, 64]) fillOutlined(g, [[x, 56], [x + 7, 56], [x + 7, 94], [x, 94]], PAL.woodDark, 2);
+  fillOutlined(g, [[84, 40], [90, 40], [90, 78], [84, 78]], PAL.woodDark, 2);
+  fillOutlined(g, [[2, 52], [22, 32], [98, 32], [78, 52]], shade(PAL.wood, 1.25));
+  fillOutlined(g, [[2, 52], [78, 52], [78, 60], [2, 60]], PAL.wood);
+  fillOutlined(g, [[78, 52], [98, 32], [98, 40], [78, 60]], shade(PAL.wood, 0.75));
+  for (const [x, y] of [[36, 14], [18, 22]]) {
+    g.save();
+    g.translateCanvas(x, y);
+    drawBread(g);
+    g.restore();
+  }
 }
 
 /** Coat rack: a pole on a round foot with two arms; the jackets hang on it as images of their own. */
@@ -110,6 +136,8 @@ export function createCoopTextures(scene: Phaser.Scene): void {
   bake(scene, COOP_TEX.readyBasket, 110, 80, (g) => drawBasket(g, 0xe8cf8a, 'ready'));
   bake(scene, COOP_TEX.rack, RACK_SIZE.w, RACK_SIZE.h, drawRack);
   bake(scene, COOP_TEX.jacket, 54, 66, drawJacket);
+  bake(scene, COOP_TEX.bread, 48, 34, drawBread);
+  bake(scene, COOP_TEX.breadTable, BREAD_TABLE_SIZE.w, BREAD_TABLE_SIZE.h, drawBreadTable);
   bake(scene, COOP_TEX.ice, ICE.w, ICE.h, drawIce);
   bake(scene, COOP_TEX.arrow, ARROW_SIZE.w, ARROW_SIZE.h, drawArrow);
 }

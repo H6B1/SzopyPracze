@@ -1,6 +1,7 @@
 import {
   BASKET_MAX_ITEMS,
   BASKET_SPAWN_INTERVAL,
+  BREAD_TIME,
   CLEAN_BASKET_CELL,
   CLOTHES,
   COVER_CELL,
@@ -12,7 +13,6 @@ import {
   GATE_COL,
   HELPER_SPEED,
   PIGEON_CELLS,
-  PIGEON_PRICE,
   PLAYER_START_CELL,
   START_WET_ITEMS,
   POINTS,
@@ -39,7 +39,7 @@ export type Dir = 'up' | 'down' | 'left' | 'right';
 
 /** Something the view may want to celebrate (points popup, sound later). */
 export interface YardEvent {
-  kind: 'take' | 'hang' | 'unhang' | 'deliver' | 'pickUp' | 'returnDirty' | 'putBack' | 'putDown' | 'cover' | 'uncover' | 'openGate' | 'closeGate' | 'scare' | 'hide' | 'pay';
+  kind: 'take' | 'hang' | 'unhang' | 'deliver' | 'pickUp' | 'returnDirty' | 'putBack' | 'putDown' | 'cover' | 'uncover' | 'openGate' | 'closeGate' | 'scare' | 'hide' | 'pay' | 'goIn' | 'bread';
   points: number;
   item: ClothesItem | null; // null: nothing to do with clothes
   col: number;
@@ -91,6 +91,8 @@ export class YardModel implements TaskSource, DisasterTarget {
   locusts = false;
   /** The player hides in the house. */
   indoors = false;
+  /** s until the player comes out of the house with bread for the pigeons (0: not looking for it). */
+  private breadLeft = 0;
   score = 0;
   /** A friend visiting and helping (null when nobody is there). */
   friend: Friend | null = null;
@@ -170,9 +172,26 @@ export class YardModel implements TaskSource, DisasterTarget {
     this.line.update(dt);
     this.gate.update([this.player]);
     this.pigeons?.update(dt);
+    this.updateBread(dt);
     this.foam?.update(dt);
     if (this.foam?.active) this.line.rinse((cell) => this.foam!.covers(cell));
     this.expose();
+  }
+
+  private updateBread(dt: number): void {
+    if (this.breadLeft === 0) return;
+    this.breadLeft = Math.max(0, this.breadLeft - dt);
+    if (this.breadLeft > 0) return;
+    this.indoors = false;
+    if (!this.pigeons!.wantsBread) return; // too late
+    this.pigeons!.breadWith = 0;
+    this.events.push({ kind: 'bread', points: 0, item: null, ...this.player });
+  }
+
+  /** Into the house for bread. */
+  private goIn(): void {
+    this.indoors = true;
+    this.breadLeft = BREAD_TIME;
   }
 
   /** Clean laundry on the line and in the clean basket. */
@@ -194,12 +213,17 @@ export class YardModel implements TaskSource, DisasterTarget {
 
   move(dir: Dir): boolean {
     if (this.indoors) {
-      if (dir !== 'down') return false;
+      if (dir !== 'down' || this.breadLeft > 0) return false;
       this.indoors = false;
       return true;
     }
     if (this.locusts && dir === 'up' && this.atDoor) {
       this.hide();
+      return true;
+    }
+    if (this.pigeons?.wantsBread && dir === 'up' && this.atDoor) {
+      this.goIn();
+      this.events.push({ kind: 'goIn', points: 0, item: null, ...this.player });
       return true;
     }
     if (!this.canStep(this.player, dir)) return false;
@@ -250,7 +274,7 @@ export class YardModel implements TaskSource, DisasterTarget {
     const { needsCover, needsUncover } = this.line;
     const crank: Task[] = needsCover || needsUncover ? [{ kind: needsCover ? 'cover' : 'uncover', col: COVER_CELL[0], row: COVER_CELL[1] }] : [];
     const gate = this.slots.some((s) => s.item) ? this.gate.tasks() : []; // the ball only matters when something hangs
-    return [...(this.pigeons?.tasks() ?? []), ...crank, ...gate, ...this.laundryTasks()];
+    return [...(this.pigeons?.tasks(0, [GATE_COL, 0]) ?? []), ...crank, ...gate, ...this.laundryTasks()];
   }
 
   private laundryTasks(): Task[] {
@@ -300,12 +324,16 @@ export class YardModel implements TaskSource, DisasterTarget {
     // stations are used from a cell next to them (sharing a side)
     const at = (cell: readonly [number, number]) => Math.abs(cell[0] - col) + Math.abs(cell[1] - row) === 1;
     const event = (kind: YardEvent['kind'], item: ClothesItem | null, points: number): YardEvent => {
-      this.score = Math.max(0, this.score + points); // undoing can cost a point that is already gone (locusts, pigeons)
+      this.score = Math.max(0, this.score + points); // undoing can cost a point that is already gone (locusts)
       return { kind, item, points, col, row };
     };
 
-    // paying, the crank and the gate work with full paws too
-    if (this.pigeons?.pay(this.player)) return event('pay', null, -Math.min(PIGEON_PRICE, this.score));
+    // bread, paying, the crank and the gate work with full paws too
+    if (this.pigeons?.wantsBread && this.atDoor) {
+      this.goIn();
+      return event('goIn', null, 0);
+    }
+    if (this.pigeons?.pay(0, this.player)) return event('pay', null, 0);
     if (col === COVER_CELL[0] && row === COVER_CELL[1]) return event(this.line.turnCrank(), null, 0);
     if (this.gate.isInside(this.player)) {
       const kind = this.gate.turn([this.player]);
@@ -430,7 +458,7 @@ export class YardModel implements TaskSource, DisasterTarget {
 
   setLocusts(on: boolean): void {
     this.locusts = on;
-    if (!on) this.indoors = false;
+    if (!on && this.breadLeft === 0) this.indoors = false;
   }
 
   // ---- obstacles and weather (on the line) ----

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { audio } from '../audio/AudioEngine';
 import { PIGEON_PATIENCE } from '../config';
 import { VIEW } from '../core/view';
+import { COOP_TEX } from '../game/coopTextures';
 import type { PigeonGang } from '../game/pigeons';
 import { bake, fillOutlined, TEX } from '../game/textures';
 import { floorDepth } from '../scene/drawCoop';
@@ -11,7 +12,7 @@ import { UI } from '../ui/theme';
 
 type G = Phaser.GameObjects.Graphics;
 
-const PIGEON_TEX = { boss: 'pigeon-boss', pal: 'pigeon-pal', bread: 'pigeon-bread' } as const;
+const PIGEON_TEX = { boss: 'pigeon-boss', pal: 'pigeon-pal' } as const;
 const INK = PAL.outline;
 const W = 70;
 const H = 84;
@@ -45,16 +46,9 @@ function drawPigeon(g: G, boss: boolean): void {
   g.lineStyle(3, PAL.mustard, 1).beginPath().arc(38, 48, 11, 0.3, 2.6).strokePath(); // gold chain
 }
 
-function drawBread(g: G): void {
-  g.fillStyle(0xc98a4b, 1).fillRoundedRect(3, 5, 42, 24, 12);
-  g.lineStyle(3, INK, 1).strokeRoundedRect(3, 5, 42, 24, 12);
-  g.lineStyle(3, 0xf4d9a6, 1).lineBetween(13, 11, 18, 20).lineBetween(22, 10, 27, 20).lineBetween(31, 10, 36, 19);
-}
-
 export function createPigeonTextures(scene: Phaser.Scene): void {
   bake(scene, PIGEON_TEX.boss, W, H, (g) => drawPigeon(g, true));
   bake(scene, PIGEON_TEX.pal, W, H, (g) => drawPigeon(g, false));
-  bake(scene, PIGEON_TEX.bread, 48, 34, drawBread);
 }
 
 /** The pigeon mafia of one yard: on the lawn asking for bread, or gone. */
@@ -70,15 +64,15 @@ export class PigeonFx {
     private readonly scene: Phaser.Scene,
     private readonly gang: PigeonGang,
     private readonly grid: GardenGrid,
-    /** Where the droppings land: the clothes on the line and the clean basket. */
-    private readonly targets: Point[],
+    /** Where the droppings land right now: only where there is laundry. */
+    private readonly targets: () => Point[],
     private readonly onVisit: () => void,
   ) {
     this.birds = SPOTS.map((_, i) => scene.add.image(0, 0, i ? PIGEON_TEX.pal : PIGEON_TEX.boss).setOrigin(0.5, 0.97).setScale(i ? 0.85 : 1.1).setPosition(this.sky(i).x, this.sky(i).y));
     const g = scene.add.graphics();
     g.fillStyle(0xffffff, 1).fillRoundedRect(-40, -30, 80, 60, 18).lineStyle(4, UI.ink, 1).strokeRoundedRect(-40, -30, 80, 60, 18);
     this.bar = scene.add.graphics();
-    this.bubble = scene.add.container(0, 0, [g, scene.add.image(0, -6, PIGEON_TEX.bread), this.bar]).setDepth(AIR_DEPTH + 1).setVisible(false);
+    this.bubble = scene.add.container(0, 0, [g, scene.add.image(0, -6, COOP_TEX.bread), this.bar]).setDepth(AIR_DEPTH + 1).setVisible(false);
   }
 
   update(dt: number): void {
@@ -119,20 +113,22 @@ export class PigeonFx {
   /** What happens to laundry that nobody has paid for. */
   private bomb(): void {
     audio.play('splat');
-    for (const { x, y } of this.targets) {
+    const boss = this.grid.cellCenter(this.gang.cell.col, this.gang.cell.row);
+    const laundry = this.targets();
+    for (const { x, y } of laundry.length > 0 ? laundry : [boss]) { // nothing to hit: onto the lawn
       for (let k = 0; k < 4; k++) {
         const img = this.scene.add.image(x + Phaser.Math.Between(-60, 60), y - 260, TEX.dropping).setScale(1.4).setDepth(AIR_DEPTH).setVisible(false);
         this.scene.tweens.add({
           targets: img,
-          x: x + Phaser.Math.Between(-24, 24),
-          y: y + Phaser.Math.Between(16, 56),
+          x: x + Phaser.Math.Between(-16, 16),
+          y: y + Phaser.Math.Between(-12, 12),
           delay: k * 110,
           duration: 320,
           ease: 'Quad.easeIn',
           onStart: () => img.setVisible(true),
           onComplete: () => {
             img.setScale(1.9, 0.9);
-            this.scene.tweens.add({ targets: img, alpha: 0, delay: 900, duration: 500, onComplete: () => img.destroy() });
+            this.scene.tweens.add({ targets: img, alpha: 0, delay: 350, duration: 350, onComplete: () => img.destroy() });
           },
         });
       }

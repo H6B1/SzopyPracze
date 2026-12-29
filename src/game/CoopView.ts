@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { VIEW } from '../core/view';
 import {
+  COOP_BREAD_CELL,
   COOP_CHUTE_CELL,
   COOP_KIDS_COUNT,
   COOP_RACK_CELL,
@@ -18,7 +19,7 @@ import { coopLineGroundY, floorDepth, type CoopAnchors } from '../scene/drawCoop
 import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
 import type { ClothesItem } from './ClothesLine';
-import { COOP_TEX, RACK_SIZE, WASHER_SIZE } from './coopTextures';
+import { BREAD_TABLE_SIZE, COOP_TEX, RACK_SIZE, WASHER_SIZE } from './coopTextures';
 import { type CoopEvent, type CoopModel } from './CoopModel';
 import { eventWord } from '../i18n';
 import { CoverView } from './CoverView';
@@ -90,6 +91,8 @@ interface PlayerView {
   look: number;
   /** The block of ice around a frozen one. */
   ice: Phaser.GameObjects.Image;
+  /** For the pigeons, in the paw. */
+  bread: Phaser.GameObjects.Image;
   /** Its jacket on the coat rack (only in winter). */
   hung: Phaser.GameObjects.Image | null;
   /** One dirty thing above the head. */
@@ -163,6 +166,8 @@ export class CoopView {
     // the coat rack with a jacket for each raccoon
     const rack = winter ? this.station(COOP_RACK_CELL, COOP_TEX.rack, RACK_SIZE) : null;
 
+    if (model.pigeons) this.station(COOP_BREAD_CELL, COOP_TEX.breadTable, BREAD_TABLE_SIZE);
+
     // the two raccoons
     this.players = model.players.map((p, i) => {
       const dirty = scene.add.image(0, CARRY_OFFSET_Y, TEX.clothes('shirt')).setOrigin(0.5, 1).setVisible(false);
@@ -172,6 +177,7 @@ export class CoopView {
         .setVisible(false);
       const raccoon = scene.add.image(0, 4, TEX.raccoon(raccoons[i])).setOrigin(0.5, 0.95);
       const ice = scene.add.image(0, 10, COOP_TEX.ice).setOrigin(0.5, 1).setVisible(false);
+      const bread = scene.add.image(-28, -34, COOP_TEX.bread).setScale(0.8).setVisible(false);
       const hook = RACK_SIZE.hooks[i];
       const hung = rack && scene.add
         .image(rack.x + hook.x - RACK_SIZE.foot.x, rack.y + hook.y - RACK_SIZE.foot.y, COOP_TEX.jacket)
@@ -184,10 +190,11 @@ export class CoopView {
         ice,
         dirty,
         basket,
+        bread,
       ]);
       const at = this.cellPos(p.pos);
       body.setPosition(at.x, at.y);
-      return { body, raccoon, look: raccoons[i], ice, hung, dirty, basket, clothes, last: { ...p.pos }, color: RACCOON_COLORS[raccoons[i]] };
+      return { body, raccoon, look: raccoons[i], ice, bread, hung, dirty, basket, clothes, last: { ...p.pos }, color: RACCOON_COLORS[raccoons[i]] };
     });
 
     this.guides = this.players.map((v, i) => new Guide(scene, model, i, anchors.grid, v.color, (task) => this.above(task)));
@@ -229,6 +236,7 @@ export class CoopView {
       if (p.frozen) v.raccoon.setTint(ICE_TINT);
       else v.raccoon.clearTint();
       v.ice.setVisible(p.frozen);
+      v.bread.setVisible(m.pigeons?.breadWith === i);
       v.hung?.setVisible(!p.jacket);
       const dirty = p.carrying.length === 1 && p.carrying[0].state === 'dirty'; // a basket that got dirty stays a basket
       setClothes(v.dirty, dirty ? p.carrying[0] : null);
@@ -462,7 +470,7 @@ export class CoopView {
     if (slot) return { x: slot.pegX, y: slot.pegY - 32 };
     if (col === COOP_WASHER_CELL[0] && row === COOP_WASHER_CELL[1]) return { x: this.washerTop.x + 10, y: this.washerTop.y - 40 };
     const at = this.cell([col, row]);
-    if (kind === 'jacket' || kind === 'payPigeons' || kind === 'rescue') return { x: at.x, y: at.y - 130 };
+    if (kind === 'jacket' || kind === 'fetchBread' || kind === 'payPigeons' || kind === 'rescue') return { x: at.x, y: at.y - 130 };
     return { x: at.x, y: at.y - 58 };
   }
 

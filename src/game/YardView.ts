@@ -5,6 +5,7 @@ import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
 import { SOOT_TINT, TEX, WET_TINT } from './textures';
 import { eventWord } from '../i18n';
+import { COOP_TEX } from './coopTextures';
 import { CoverView } from './CoverView';
 import type { Friend } from './Friend';
 import { GateView } from './GateView';
@@ -47,6 +48,7 @@ function setClothes(img: Phaser.GameObjects.Image, item: ClothesItem | null): vo
 export class YardView {
   private readonly player: Phaser.GameObjects.Container;
   private readonly carried: Phaser.GameObjects.Image;
+  private readonly bread: Phaser.GameObjects.Image; // for the pigeons, in the paw
   private readonly helper: Phaser.GameObjects.Container;
   private readonly helperItem: Phaser.GameObjects.Image;
   private readonly dirtyBasket: BasketView;
@@ -104,10 +106,12 @@ export class YardView {
 
     // player
     this.carried = scene.add.image(0, CARRY_OFFSET_Y, TEX.clothes('shirt')).setOrigin(0.5, 1).setVisible(false);
+    this.bread = scene.add.image(-28, -34, COOP_TEX.bread).setScale(0.8).setVisible(false);
     this.player = scene.add.container(0, 0, [
       scene.add.image(0, 0, TEX.shadow),
       scene.add.image(0, 4, winter ? TEX.raccoonWinter(raccoon) : TEX.raccoon(raccoon)).setOrigin(0.5, 0.95),
       this.carried,
+      this.bread,
     ]);
     const start = this.cell(model.player.col, model.player.row);
     this.player.setPosition(start.x, start.y);
@@ -157,6 +161,7 @@ export class YardView {
     }
     this.player.setVisible(!m.indoors).setDepth(groundDepth(this.player.y) + 0.2);
     setClothes(this.carried, m.carrying);
+    this.bread.setVisible(m.pigeons?.breadWith === 0);
 
     // helper
     this.helper.setVisible(m.helperVisible);
@@ -310,7 +315,7 @@ export class YardView {
   /** Where the guide's arrow points: just over the clothes on the line, a basket, or what lies on the lawn. */
   private above({ col, row, kind }: Task): { x: number; y: number } {
     if (kind === 'cover' || kind === 'uncover') return { x: this.yard.cover.x1, y: this.yard.cover.y - 26 };
-    if (kind === 'openGate' || kind === 'scare' || kind === 'hide' || kind === 'payPigeons') return { x: this.cell(col, row).x, y: this.cell(col, row).y - 130 };
+    if (kind === 'openGate' || kind === 'scare' || kind === 'hide' || kind === 'fetchBread' || kind === 'payPigeons') return { x: this.cell(col, row).x, y: this.cell(col, row).y - 130 };
     const slot = this.yard.lineSlots.find((s) => s.col === col && s.row === row);
     if (slot) return { x: slot.pegX, y: slot.pegY - 32 };
     const at = this.cell(col, row);

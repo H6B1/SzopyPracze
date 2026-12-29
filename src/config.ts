@@ -167,8 +167,9 @@ export const SNOWFLAKES = 130;
 // Not affected by tempo; the cover doesn't help: they walk in under it.
 export const PIGEON_FIRST = 12; // s before the first visit
 export const PIGEON_INTERVAL = [28, 38] as const; // s from one visit to the next
-export const PIGEON_PATIENCE = 12; // s they wait for the bread
-export const PIGEON_PRICE = 3; // points the bread costs (never below 0)
+export const PIGEON_PATIENCE = 16; // s they wait for the bread: time to fetch it from the house
+export const BREAD_TIME = 1.5; // versus: s the raccoon looks for bread in the house
+export const COOP_BREAD_CELL = [3, 0] as const; // co-op: the table with bread, beside the washer
 export const PIGEON_CELLS = [[0, 2], [2, 2], [3, 2], [0, 3], [2, 3]] as const; // where the boss may stand: lawn with no other use
 export const COOP_PIGEON_CELLS = [[7, 2], [9, 2], [10, 2], [10, 3]] as const;
 

@@ -2,6 +2,7 @@ import {
   CLOTHES,
   COOP_ALL_FROZEN_TIME,
   COOP_BASKET_CAPACITY,
+  COOP_BREAD_CELL,
   COOP_CHUTE_CELL,
   COOP_COLS,
   COOP_COVER_CELL,
@@ -33,7 +34,6 @@ import {
   COOP_WASHER_START_DELAY,
   COOP_WINTER_START,
   COOP_WIRE_ROW,
-  PIGEON_PRICE,
   type ClothesType,
 } from '../config';
 import { Rng } from '../core/rng';
@@ -80,7 +80,7 @@ export interface Pile {
 /** Something to show and play: which player, what happened, where, and the points. */
 export interface CoopEvent {
   player: number;
-  kind: 'take' | 'pickUp' | 'putDown' | 'hang' | 'unhang' | 'load' | 'unload' | 'deliver' | 'putBack' | 'cover' | 'uncover' | 'openGate' | 'closeGate' | 'scare' | 'jacket' | 'freeze' | 'grab' | 'thaw' | 'pay';
+  kind: 'take' | 'pickUp' | 'putDown' | 'hang' | 'unhang' | 'load' | 'unload' | 'deliver' | 'putBack' | 'cover' | 'uncover' | 'openGate' | 'closeGate' | 'scare' | 'jacket' | 'freeze' | 'grab' | 'thaw' | 'pay' | 'bread';
   item: ClothesItem | null;
   points: number;
   col: number;
@@ -161,7 +161,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
     private readonly climate: Climate = MILD,
     extras: Extras = NO_EXTRAS,
   ) {
-    this.stations = climate.winter ? [...STATIONS, COOP_RACK_CELL] : STATIONS;
+    this.stations = [...STATIONS, ...(climate.winter ? [COOP_RACK_CELL] : []), ...(extras.pigeons ? [COOP_BREAD_CELL] : [])];
     this.players = (climate.winter ? COOP_WINTER_START : COOP_START).map(([col, row]) => ({
       pos: { col, row },
       carrying: [],
@@ -397,8 +397,12 @@ export class CoopModel implements TaskSource, DisasterTarget {
       }
     }
 
-    // paying, the crank and the gate work with full paws too
-    if (this.pigeons?.pay(pl.pos)) return event('pay', null, -Math.min(PIGEON_PRICE, this.score));
+    // bread, paying, the crank and the gate work with full paws too
+    if (this.pigeons?.wantsBread && this.isNext(player, COOP_BREAD_CELL)) {
+      this.pigeons.breadWith = player;
+      return event('bread', null);
+    }
+    if (this.pigeons?.pay(player, pl.pos)) return event('pay', null);
     if (col === COOP_COVER_CELL[0] && row === COOP_COVER_CELL[1]) return event(this.line.turnCrank(), null);
     if (this.gate.isInside(pl.pos)) {
       const kind = this.gate.turn(this.positions);
@@ -506,7 +510,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
     };
     const { needsCover, needsUncover } = this.line;
     const crank: Task[] = (needsCover || needsUncover) && nearest({ col, row }) === player ? [{ kind: needsCover ? 'cover' : 'uncover', col, row }] : [];
-    const pigeons = (this.pigeons?.tasks() ?? []).filter((task) => nearest(task) === player);
+    const pigeons = (this.pigeons?.tasks(player, COOP_BREAD_CELL) ?? []).filter((task) => task.kind === 'payPigeons' || nearest(task) === player);
     const gate = this.line.slots.some((s) => s.item) && nearest(this.gate.outside) === player ? this.gate.tasks() : [];
     return [...pigeons, ...crank, ...gate, ...this.laundryTasks(player)];
   }

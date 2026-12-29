@@ -120,7 +120,8 @@ ale nigdy nie wyschną, więc nigdy nie trafią do skrzynki ani kosza z gwiazdk�
 
 ### Gołębia mafia
 Co jakiś czas (`PIGEON_*` w configu) szef z dwoma gołębiami staje na trawniku i chce chleba (`src/game/pigeons.ts`, `src/effects/PigeonFx.ts`).
-Akcja na polu szefa płaci (`PIGEON_PRICE` punktów, nigdy poniżej 0; działa z praniem w łapach) i gołębie odlatują do następnej wizyty.
+Chleb jest w domu, więc zapłata kosztuje czas, nie punkty: w rywalizacji akcja (albo krok w górę) przy drzwiach, szop znika w domu na `BREAD_TIME` s;
+w kooperacji akcja przy stoliku z chlebem obok pralki (`COOP_BREAD_CELL`). Potem akcja na polu szefa i gołębie odlatują do następnej wizyty. Pranie można mieć przy tym w łapach.
 W niczym nie pomagają, tylko żądają. Bez zapłaty po `PIGEON_PATIENCE` s brudzą wszystko na drucie (także pod daszkiem) i w koszu z czystym praniem;
 w kooperacji, gdzie takiego kosza w ogrodzie nie ma, także miski niesione przez szopy na dworze.
 

@@ -69,7 +69,9 @@ const YARD_SOUNDS: Record<YardEvent['kind'], Sfx> = {
   closeGate: 'load',
   scare: 'kids',
   pay: 'take',
+  bread: 'pickUp',
   hide: 'load',
+  goIn: 'load',
 };
 
 /** Sound of each co-op event. */
@@ -89,6 +91,7 @@ const COOP_SOUNDS: Record<CoopEvent['kind'], Sfx> = {
   closeGate: 'load',
   scare: 'kids',
   pay: 'take',
+  bread: 'pickUp',
   jacket: 'pickUp',
   freeze: 'freeze',
   grab: 'unhang',
@@ -345,13 +348,31 @@ export class GameScene extends Phaser.Scene {
     return this.yards.flatMap(({ lineSlots }, i) => {
       const { pigeons, foam } = this.modelOf(i);
       const grid = this.disasterGrids[i];
-      const basket = grid.cellCenter(...CLEAN_BASKET_CELL);
-      const droppingsAt = [...lineSlots.map((s) => ({ x: s.pegX, y: s.pegY })), ...(this.coop ? [] : [{ x: basket.x, y: basket.y - 70 }])];
       return [
-        ...(pigeons ? [new PigeonFx(this, pigeons, grid, droppingsAt, () => i === 0 && announce(t('pigeons.title'), t('pigeons.info'), ICON.pigeon))] : []),
+        ...(pigeons ? [new PigeonFx(this, pigeons, grid, () => this.pigeonTargets(i), () => i === 0 && announce(t('pigeons.title'), t('pigeons.info'), ICON.pigeon))] : []),
         ...(foam ? [new FoamFx(this, foam, grid, () => i === 0 && announce(t('foam.title'), t('foam.info'), ICON.foam))] : []),
       ];
     });
+  }
+
+  /** The middle of every piece on the line and of every basket the pigeons can hit; empty places don't count. */
+  private pigeonTargets(i: number): { x: number; y: number }[] {
+    const grid = this.disasterGrids[i];
+    const slots = this.lineOf(i).slots;
+    const targets = this.yards[i].lineSlots.filter((_, k) => slots[k].item).map((s) => ({ x: s.pegX, y: s.pegY + 36 }));
+    if (this.coop) {
+      const { model } = this.coop;
+      const outdoors = model.outdoors();
+      for (const { pos, carrying } of model.players) {
+        if (carrying.length === 0 || !outdoors.includes(pos)) continue;
+        const { x, y } = grid.cellCenter(pos.col, pos.row);
+        targets.push({ x, y: y - 145 });
+      }
+    } else if (this.players[i].model.cleanBasket.length > 0) {
+      const { x, y } = grid.cellCenter(...CLEAN_BASKET_CELL);
+      targets.push({ x, y: y - 48 });
+    }
+    return targets;
   }
 
   /** One yard per player, each with its own model and view. */
