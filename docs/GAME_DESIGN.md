@@ -38,10 +38,21 @@ Rozmieszczenie (komórki w `src/config.ts`): kosz z brudnym praniem na lewo od d
 kosz z czystym, mokrym praniem na prawo od drzwi (rząd 0), metalowy drut na metalowych słupkach (oba wewnątrz ogrodu) w rzędzie `WIRE_ROW`,
 skrzynka na suche pranie w przednim prawym rogu ogrodu (`DRY_CRATE_CELL`). Na kosze i skrzynkę nie da się wejść:
 gracz podchodzi do nich i używa ich z sąsiedniego pola (stykającego się bokiem). Drut i rzeczy na trawie – akcja na polu, na którym stoi gracz.
-Pola, na których akcja ma teraz sens, pulsują na żółto (podpowiedź dla dzieci).
+Na start w koszu z czystym praniem czekają już `START_WET_ITEMS` mokre rzeczy, więc od razu jest co wieszać. Szop zaczyna na otwartym polu (`PLAYER_START_CELL`).
+
+## Podpowiedzi (wspólne dla obu trybów)
+Jedna reguła w `src/game/tasks.ts`: kosze, skrzynka i pralka – z pola obok; drut, sterty i rzeczy na trawie – z ich własnego pola.
+Z niej wynika wszystko, co widzi gracz (zawsze zgodne ze sobą):
+- strzałki w kolorze gracza nad każdym miejscem, którego można teraz użyć (trzy wolne miejsca na drucie = trzy strzałki; `src/game/Guide.ts`). Na ziemi kolorowe jest tylko pole, na którym stoi szop;
+- samouczek (`src/game/Lessons.ts`, `src/ui/HintPlate.ts`): instrukcja słowami dla każdego gracza – co zrobić albo na co czekamy. Każda znika na dobre, gdy gracz raz to zrobi. Gdy szop stoi dobrze, pokazuje klawisz akcji, a przycisk dotykowy pulsuje;
+- baner u góry (`src/ui/EventBanner.ts`): cel gry na starcie i każde zdarzenie; wyjaśnienie, co zdarzenie znaczy, tylko za pierwszym razem.
+
+Przed meczem pytanie „Pokaż, jak grać” / „Pomiń samouczek” (`src/ui/TutorialChoice.ts`). Decyduje tylko gracz 1, swoim sterowaniem; bez samouczka zostają strzałki i nazwy zdarzeń. „Zagraj ponownie” już nie pyta.
 
 ## Sterowanie (styl Overcooked)
 - **Jeden przycisk akcji** kontekstowy: wziąć / powiesić / zdjąć / podnieść z ziemi.
+- **Cofanie tym samym przyciskiem:** gdy nie ma tu nic dalej do zrobienia, rzecz wraca tam, skąd ją wzięto (kosz, pralka, drut), albo ląduje na wolnym polu.
+  Cofnięcie oddaje punkt za wzięcie lub powieszenie, a mokre pranie zdjęte za wcześnie schnie potem dalej od tego samego miejsca.
 - Stałe punkty za każdą interakcję (konfigurowalne, oprócz punktów za ubranie).
 - **Ruch po polach (siatka, jak w szachach)**, nie analogowo: jeden krok = jedno pole (góra/dół/lewo/prawo).
 - Każdy gracz ma własne sterowanie: klawiatura (własny zestaw klawiszy) lub własna strefa dotykowa z przyciskami kierunków i przyciskiem akcji.
@@ -72,10 +83,16 @@ Co dwa powtórzenia nowa fraza melodii; przy zmianie stylu muzyka na chwilę prz
 tykanie w ostatnich 10 s, fanfara na koniec. Muzykę i efekty włącza się osobno w ustawieniach (zębatka). Głośności w `src/config.ts`.
 
 ## Utrudnienia
-Każde ma **zapowiedź** (żeby można było się przygotować; baza pod późniejszą obronę).
+Każde ma **zapowiedź** (`OBSTACLE_WARNING_TIME`), żeby można było się przygotować.
+
+**Daszek nad drutem (obrona):** akcja przy korbie na prawym słupku (`COVER_CELL`, `COOP_COVER_CELL`) rozwija pasiasty daszek, następna go zwija; w każdej chwili.
+Chroni przed deszczem, ptakiem i ochlapaniem (wiatr i piłka i tak dosięgną prania), ale zasłania słońce: pranie schnie pod nim wolniej (`COVER_DRY_RATE`).
+Działa też z praniem w łapach. Gdy coś wisi i nadchodzi zagrożenie, zostaje jedna, koralowa strzałka do korby; po zagrożeniu zwykła strzałka przypomina, żeby zwinąć daszek (w kooperacji bliższemu szopowi).
 1. **Kałuże po deszczu** – po ulicy cały czas jeżdżą auta (w obu pasach) i zwykle nic nie robią. Po deszczu przez chwilę leżą kałuże;
    auto jadące pasem przy chodniku ochlapuje wtedy pranie → brudne, trzeba prać od nowa. Zapowiedź: widoczne kałuże, klakson.
 2. **Dzieci z piłką** – podjeżdża szkolny autobus, wyskakują z niego małe szopy, bawią się na chodniku i kopią piłkę przez płot;
+   **Obrona:** akcja przy furtce ją otwiera (zamknięta nie przepuszcza), a szop stojący na chodniku przed furtką przegania dzieci, zanim kopną (`src/game/Gate.ts`).
+   Furtka zamyka się sama, gdy nikt przy niej nie stoi. W rywalizacji każdy pilnuje swojego ogródka, w kooperacji wystarczy jeden szop. Bez obrony
    piłka zrzuca pranie na ziemię → podnieść i powiesić ponownie (pranie czyste, schnięcie od nowa). Zapowiedź: autobus, komunikat.
 3. **Ptak** – leci nad drutami i zrzuca kupę, która widocznie spada na pranie → brudne. Zapowiedź: ćwierkanie.
 4. **Deszcz** – chmury, pranie znów mokre, schnięcie od nowa. Zapowiedź: ciemniejące chmury, grzmot.
@@ -113,8 +130,14 @@ Wybór przeszkód (menu, przycisk „Przeszkody”, okienko `ObstaclesScene`): p
 
 Reguły losowania:
 - Odstęp między zdarzeniami losowy, domyślnie **10–25 s** (dzielony przez tempo), konfigurowalny.
-- Zdarzenia **bez obrony**, losowe (na start).
+- Zdarzenia losowe; przed częścią z nich chroni daszek (wyżej).
 - Flaga w configu: czy wszyscy gracze dostają **te same przeszkody** (ta sama sekwencja, ten sam czas) czy każdy własne losowe.
+
+## Ekran i kamera
+Gra wypełnia całe okno przy każdym kształcie ekranu (`src/core/view.ts`; widoczny obszar świata to `VIEW` – nic nie może zakładać szerokości 1920).
+W meczu są dwie kamery: kamera świata przybliża posesje tak, żeby wypełniły ekran (`src/scene/gameLayout.ts`), a kamera UI pokazuje HUD i sterowanie.
+Na małych ekranach HUD i przyciski rosną (`uiScale`), z uwzględnieniem wycięcia w telefonie. Telefon trzymany pionowo prosi o obrócenie i zatrzymuje mecz.
+Na urządzeniach tylko dotykowych domyślne jest sterowanie dotykiem i jeden gracz.
 
 ## Scena
 Rzut ukośny (oś głębi biegnie w górę i w prawo), światło z lewej góry, cieniowanie w trzech tonach.
@@ -150,7 +173,7 @@ Potwierdzone:
 - Ruch po polach siatki + jeden przycisk akcji.
 - Dotyk: każdy gracz ma strefę na ekranie z własnymi przyciskami (duże, multi-touch).
 - Klawiatura: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H (retro-styl, konfigurowalne).
-- Dotyk: pad gracza leży na ulicy pod jego podwórkiem: krzyżak po lewej (strzałki góra/dół przechylone jak oś głębi ogrodu),
+- Dotyk: jeden gracz ma krzyżak w lewym dolnym rogu, a akcję w prawym (pod kciukami); przy większej liczbie graczy każdy ma swoją część dolnej krawędzi. Krzyżak po lewej (strzałki góra/dół przechylone jak oś głębi ogrodu),
   duży przycisk akcji z klamerką po prawej, obwódka w kolorze szopa. Cały krzyżak to jedna strefa dotyku: liczy się najbliższa strzałka
   (z małą martwą strefą w środku), przycisk akcji ma dodatkowy margines dotyku (`TOUCH_ACTION_SLOP`). Przytrzymanie = kolejne kroki,
   przesunięcie palca zmienia kierunek.

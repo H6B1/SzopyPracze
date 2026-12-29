@@ -49,12 +49,21 @@ export const CLOTHES_COLORS: Record<ClothesType, number> = {
   pants: PAL.mustard,
 };
 
+const TEXTURE_RESOLUTION = 2; // textures stay sharp when the game camera zooms in
+
+/** Draws a texture once, `w` x `h` in game px. */
 export function bake(scene: Phaser.Scene, key: string, w: number, h: number, draw: (g: G) => void): void {
   if (scene.textures.exists(key)) return;
   const g = scene.make.graphics({}, false);
   draw(g);
-  g.generateTexture(key, w, h);
+  g.setScale(TEXTURE_RESOLUTION).generateTexture(key, Math.ceil(w * TEXTURE_RESOLUTION), Math.ceil(h * TEXTURE_RESOLUTION));
   g.destroy();
+  // more pixels, same size: everything using the texture still sees it as w x h
+  const frame = scene.textures.getFrame(key)!;
+  frame.source.resolution = TEXTURE_RESOLUTION;
+  const { sourceSize } = (frame as unknown as { data: { sourceSize: { w: number; h: number } } }).data;
+  Object.assign(sourceSize, { w: Math.ceil(w), h: Math.ceil(h) });
+  Object.assign(frame, { width: Math.ceil(w), height: Math.ceil(h), halfWidth: w / 2, halfHeight: h / 2, centerX: w / 2, centerY: h / 2 });
 }
 
 export function fillOutlined(g: G, pts: number[][], fill: number, lw = 3): void {

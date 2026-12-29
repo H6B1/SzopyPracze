@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { COVER_ALL, VIEW } from '../core/view';
 import { Rng } from '../core/rng';
+import { skyY } from './Clouds';
 
-const SUN_X = 170;
+const SUN_DX = 170; // from the left edge of the screen
 const SUN_Y = 160;
 const SUN_R = 56;
 const RAY_COUNT = 16;
@@ -124,23 +125,33 @@ export class Sun {
   private readonly cover: Phaser.GameObjects.Container;
   private readonly glow: Phaser.GameObjects.Rectangle;
   private waveTime = 0;
+  private shining = false;
+  private x = SUN_DX;
 
   constructor(private readonly scene: Phaser.Scene) {
     createSunTextures(scene);
     this.rays = scene.add.image(0, 0, TEX_RAYS(0));
     this.sun = scene.add
-      .container(SUN_X, SUN_Y, [this.rays, scene.add.image(0, 0, TEX_DISC)])
+      .container(0, 0, [this.rays, scene.add.image(0, 0, TEX_DISC)])
       .setScale(HIDDEN_SCALE)
       .setDepth(-2.5); // between the sky and the drifting clouds
     // two copies of a striped cloud, shifted by half a stripe, so the sun doesn't shine through the gaps
     this.cover = scene.add
-      .container(SUN_X + COVER_DX, SUN_Y + COVER_DY, [
+      .container(0, 0, [
         scene.add.image(0, 0, 'cloud3'),
         scene.add.image(4, 3.5, 'cloud3'),
       ])
       .setScale(1.05)
       .setDepth(-1.9);
-    this.glow = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, GLOW, 1).setOrigin(0).setAlpha(0).setDepth(GLOW_DEPTH);
+    this.glow = scene.add.rectangle(0, 0, COVER_ALL, COVER_ALL, GLOW, 1).setAlpha(0).setDepth(GLOW_DEPTH);
+    this.place(VIEW.left + SUN_DX);
+  }
+
+  /** Puts the sun at `x` in the visible sky (again after the screen changed its shape). */
+  place(x: number): void {
+    this.x = x;
+    this.sun.setPosition(x, skyY(SUN_Y));
+    this.cover.setPosition(x + COVER_DX + (this.shining ? COVER_AWAY : 0), skyY(SUN_Y) + COVER_DY);
   }
 
   update(deltaMs: number): void {
@@ -150,12 +161,14 @@ export class Sun {
 
   /** The cloud slides away and the sun shines. */
   shine(): void {
-    this.tweens(SUN_X + COVER_DX + COVER_AWAY, 0, SHINING_SCALE, GLOW_ALPHA);
+    this.shining = true;
+    this.tweens(this.x + COVER_DX + COVER_AWAY, 0, SHINING_SCALE, GLOW_ALPHA);
   }
 
   /** Back behind the cloud. */
   hide(): void {
-    this.tweens(SUN_X + COVER_DX, 1, HIDDEN_SCALE, 0);
+    this.shining = false;
+    this.tweens(this.x + COVER_DX, 1, HIDDEN_SCALE, 0);
   }
 
   private tweens(coverX: number, coverAlpha: number, scale: number, glow: number): void {

@@ -1,19 +1,18 @@
 import Phaser from 'phaser';
-import { CLEAN_BASKET_CELL, DIRTY_BASKET_CELL, DRY_CRATE_CELL, MOVE_TIME, RACCOON_COLORS, TOSS_TIME } from '../config';
+import { CLEAN_BASKET_CELL, DIRTY_BASKET_CELL, DRY_CRATE_CELL, GARDEN_ROWS, MOVE_TIME, RACCOON_COLORS, TOSS_TIME } from '../config';
 import { lineGroundY, type YardAnchors } from '../scene/drawYard';
 import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
 import { TEX, WET_TINT } from './textures';
+import { eventWord } from '../i18n';
+import { CoverView } from './CoverView';
 import type { Friend } from './Friend';
-import type { CellPos, ClothesItem, YardEvent, YardModel } from './YardModel';
+import { GateView } from './GateView';
+import { Guide } from './Guide';
+import type { Task } from './tasks';
+import type { ClothesItem, YardEvent, YardModel } from './YardModel';
 
 const BASKET_SHOWN_ITEMS = 3;
-const TARGET_WIDTH = 5; // px of the pulsing outline of useful cells
-const TARGET_ALPHA_MID = 0.75; // pulsing alpha: mid +- swing
-const TARGET_ALPHA_SWING = 0.25;
-const TARGET_UNDERLAY_ALPHA = 0.7; // dark outline under the bright one, relative to it
-const TARGET_COLOR = 0xff6a00; // vivid orange: the complement-ish of the green grass, unlike the pastel player colors
-const TARGET_FILL_ALPHA = 0.22; // soft glow inside the cell, relative to the pulse
 const TOSS_ARC = 90; // px the tossed laundry rises above the straight line
 const BUBBLE_Y = -150; // the friend's speech bubble above the head
 const BUBBLE_H = 56;
@@ -27,6 +26,8 @@ interface BasketView {
   rim: { x: number; y: number };
   depth: number;
 }
+const GATE_OPEN_ROW = GARDEN_ROWS - 1.1; // the gate is open while the friend is in front of this row
+const LAWN_SPREAD = 16; // px between clothes lying in one cell
 const CARRY_OFFSET_Y = -122; // carried item above the raccoon's head (and hat)
 
 /** Depth for things standing on the ground: lower on screen = closer = drawn on top. */
@@ -50,10 +51,12 @@ export class YardView {
   private readonly cleanBasket: BasketView;
   private readonly tossed = new Map<number, Phaser.GameObjects.Image>(); // dirty clothes flying into the basket, by id
   private readonly slotItems: Phaser.GameObjects.Image[];
-  private readonly ground: Phaser.GameObjects.Graphics; // cell highlights on the lawn
+  /** Shows what to do next. */
+  readonly guide: Guide;
+  private readonly cover: CoverView;
+  private readonly gate: GateView;
   private readonly top: Phaser.GameObjects.Graphics; // drying bars and the washing bubble, above everything
   private readonly washIcon: Phaser.GameObjects.Image;
-  private readonly color: number;
   private readonly groundItems = new Map<number, Phaser.GameObjects.Image>(); // by clothes id
   private lastCell = { col: -1, row: -1 };
   private time = 0;
@@ -67,8 +70,7 @@ export class YardView {
     private readonly yard: YardAnchors,
     raccoon: number,
   ) {
-    this.color = RACCOON_COLORS[raccoon];
-    this.ground = scene.add.graphics().setDepth(0);
+    this.guide = new Guide(scene, model, 0, yard.grid, RACCOON_COLORS[raccoon], (task) => this.above(task));
     this.top = scene.add.graphics().setDepth(900);
 
     // stations
@@ -81,6 +83,9 @@ export class YardView {
     this.slotItems = yard.lineSlots.map((s) =>
       scene.add.image(s.pegX, s.pegY + 6, TEX.clothes('shirt')).setOrigin(0.5, 0).setVisible(false).setDepth(lineGroundY(yard.grid) + 0.5),
     );
+
+    this.cover = new CoverView(scene, yard.cover, lineGroundY(yard.grid) + 0.6);
+    this.gate = new GateView(scene, yard.gate);
 
     // washing bubble icon next to the door
     this.washIcon = scene.add.image(0, 0, TEX.clothes('shirt')).setScale(0.55).setVisible(false).setDepth(901);
@@ -170,7 +175,10 @@ export class YardView {
       img.setAngle(s.item?.state === 'dry' ? Math.sin(this.time * 6) * 6 : 0);
     });
 
+    this.cover.update(m.line.covered);
+    this.gate.update(m.gate.open || !!m.friend && m.friend.pos.row > GATE_OPEN_ROW);
     this.syncGround();
+    this.guide.update(dt);
     this.drawOverlay();
     this.updateSteam(dt);
   }
@@ -222,7 +230,7 @@ export class YardView {
 
   /** In the sun, steam rises from the wet clothes on the line while they dry. */
   private updateSteam(dt: number): void {
-    if (!this.model.sunny) return;
+    if (!this.model.sunny || this.model.line.covered) return;
     this.steamLeft -= dt;
     if (this.steamLeft > 0) return;
     this.steamLeft = STEAM_EVERY;
@@ -252,10 +260,11 @@ export class YardView {
       present.add(g.item.id);
       let img = this.groundItems.get(g.item.id);
       if (!img) {
-        const peg = this.yard.lineSlots[g.fromSlot];
-        const to = this.cell(g.col, g.row);
+        const at = this.cell(g.col, g.row);
+        const to = { x: at.x + ((g.item.id % 3) - 1) * LAWN_SPREAD, y: at.y }; // several in one cell stay visible
+        const from = g.fromSlot < 0 ? { x: at.x, y: at.y - 100 } : { x: this.yard.lineSlots[g.fromSlot].pegX, y: this.yard.lineSlots[g.fromSlot].pegY + 6 }; // off the line or out of the paws
         const angle = (g.item.id % 2 ? 1 : -1) * 70;
-        img = this.scene.add.image(peg.pegX, peg.pegY + 6, TEX.clothes(g.item.type)).setOrigin(0.5, 0.5).setDepth(groundDepth(to.y));
+        img = this.scene.add.image(from.x, from.y, TEX.clothes(g.item.type)).setOrigin(0.5, 0.5).setDepth(groundDepth(to.y));
         this.scene.tweens.add({ targets: img, x: to.x, y: to.y - 8, angle, scale: 0.85, duration: 450, ease: 'Bounce.easeOut' });
         this.groundItems.set(g.item.id, img);
       }
@@ -284,8 +293,8 @@ export class YardView {
         img = this.scene.add.image(from.x, from.y, TEX.clothes(item.type, true)).setScale(0.7).setDepth(this.dirtyBasket.depth + 1);
         this.tossed.set(item.id, img);
       }
-      const t = Phaser.Math.Clamp(1 - left / TOSS_TIME, 0, 1);
-      img.setPosition(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - Math.sin(Math.PI * t) * TOSS_ARC).setAngle(t * 300);
+      const k = Phaser.Math.Clamp(1 - left / TOSS_TIME, 0, 1);
+      img.setPosition(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k - Math.sin(Math.PI * k) * TOSS_ARC).setAngle(k * 300);
     }
     for (const [id, img] of this.tossed) {
       if (this.model.incoming.some((i) => i.item.id === id)) continue;
@@ -294,26 +303,20 @@ export class YardView {
     }
   }
 
-  /** Cell highlights (where the player stands and where to go next), drying bars and the washing bubble. */
+  /** Where the guide's arrow points: just over the clothes on the line, a basket, or what lies on the lawn. */
+  private above({ col, row, kind }: Task): { x: number; y: number } {
+    if (kind === 'cover' || kind === 'uncover') return { x: this.yard.cover.x1, y: this.yard.cover.y - 26 };
+    if (kind === 'openGate' || kind === 'scare') return { x: this.cell(col, row).x, y: this.cell(col, row).y - 130 };
+    const slot = this.yard.lineSlots.find((s) => s.col === col && s.row === row);
+    if (slot) return { x: slot.pegX, y: slot.pegY - 32 };
+    const at = this.cell(col, row);
+    return { x: at.x, y: at.y - (kind === 'pickUp' ? 44 : 66) };
+  }
+
+  /** Drying bars and the washing bubble. */
   private drawOverlay(): void {
-    const g = this.ground.clear();
     const top = this.top.clear();
     const m = this.model;
-    const grid = this.yard.grid;
-    const outlineCell = (c: CellPos, color: number, alpha: number, width: number) => {
-      const pts = grid.cellCorners(c.col, c.row).map((p) => new Phaser.Math.Vector2(p.x, p.y));
-      g.lineStyle(width, color, alpha).strokePoints(pts, true);
-    };
-
-    // targets: the next useful station pulses; a dark underlay keeps the yellow readable on the grass
-    const pulse = TARGET_ALPHA_MID + TARGET_ALPHA_SWING * Math.sin(this.time * 5);
-    for (const target of this.targets()) {
-      const pts = grid.cellCorners(target.col, target.row).map((p) => new Phaser.Math.Vector2(p.x, p.y));
-      g.fillStyle(TARGET_COLOR, pulse * TARGET_FILL_ALPHA).fillPoints(pts, true);
-      outlineCell(target, PAL.outline, pulse * TARGET_UNDERLAY_ALPHA, TARGET_WIDTH + 4);
-      outlineCell(target, TARGET_COLOR, pulse, TARGET_WIDTH);
-    }
-    outlineCell(m.player, this.color, 0.9, 4);
 
     // drying progress under each wet item
     m.slots.forEach((s, i) => {
@@ -325,8 +328,8 @@ export class YardView {
       const k = 1 - s.dryLeft / s.dryTotal;
       top.fillStyle(UI.ink, 0.6).fillRoundedRect(x - 3, y - 3, w + 6, 14, 6);
       top.fillStyle(0xffffff, 1).fillRoundedRect(x, y, w, 8, 4);
-      // grey while it rains: drying is paused
-      top.fillStyle(m.raining ? 0x9aa5ab : PAL.teal, 1).fillRoundedRect(x, y, Math.max(8, w * k), 8, 4);
+      // grey while the rain keeps it from drying
+      top.fillStyle(m.raining && !m.line.covered ? 0x9aa5ab : PAL.teal, 1).fillRoundedRect(x, y, Math.max(8, w * k), 8, 4);
     });
 
     // washing: bubble with a progress ring next to the door
@@ -344,30 +347,14 @@ export class YardView {
     }
   }
 
-  /** Cells where the player's action would do something useful right now. */
-  private targets(): CellPos[] {
-    const m = this.model;
-    const cellOf = ([col, row]: readonly [number, number]) => ({ col, row });
-    if (m.carrying?.state === 'wet') {
-      const free = m.slots.filter((s) => !s.item);
-      // with a full line, point at clothes that can be swapped (dry or dirty)
-      return free.length > 0 ? free : m.slots.filter((s) => s.item?.state !== 'wet');
-    }
-    if (m.carrying?.state === 'dry') return [cellOf(DRY_CRATE_CELL)];
-    if (m.carrying?.state === 'dirty') return [cellOf(DIRTY_BASKET_CELL)];
-    const out: CellPos[] = m.slots.filter((s) => s.item?.state === 'dry' || s.item?.state === 'dirty');
-    out.push(...m.ground);
-    if (m.cleanBasket.length > 0) out.push(cellOf(CLEAN_BASKET_CELL));
-    return out;
-  }
-
   /** Floating "+N" where something happened. */
   showEvent(e: YardEvent): void {
-    if (e.points <= 0) return;
+    const word = eventWord(e.kind);
+    if (e.points <= 0 && !word) return;
     const at = this.cell(e.col, e.row);
     const big = e.kind === 'deliver';
     const text = this.scene.add
-      .text(at.x, at.y - 120, `+${e.points}`, {
+      .text(at.x, at.y - 120, word ?? `+${e.points}`, {
         fontFamily: UI_FONT,
         fontSize: big ? '56px' : '36px',
         color: big ? '#ffe08a' : '#ffffff',

@@ -22,16 +22,19 @@ export const DEFAULT_LANGUAGE = 'en';
 
 // ---- Garden / laundry ----
 export const LINE_SLOTS = 3; // clothespin places on the drying line per player
-export const WASH_TIME = 5; // helper's constant washing time
+export const WASH_TIME = 3; // helper's constant washing time
 export const BASKET_SPAWN_INTERVAL = 4; // new dirty item appears in the basket every N s
 export const BASKET_MAX_ITEMS = 4; // dirty basket capacity
 export const FIRST_SPAWN_DELAY = 1; // s before the first dirty item appears
+export const START_WET_ITEMS = 3; // washed clothes waiting in the clean basket at the start, so nobody waits for the first wash
 export const TOSS_TIME = 0.8; // s a new dirty item flies from the house window into the dirty basket (visual, not affected by tempo)
 
 // Garden cells of the stations: [col, row]. Row 0 is next to the house, the door is in column GATE_COL.
 export const DIRTY_BASKET_CELL = [0, 0] as const; // left of the door
 export const CLEAN_BASKET_CELL = [2, 0] as const; // right of the door
 export const DRY_CRATE_CELL = [4, 3] as const; // front right corner: dry clothes are handed in here for points
+export const COVER_CELL = [4, 1] as const; // by the right pole of the line, where the crank is
+export const PLAYER_START_CELL = [2, 2] as const; // in the open (the gate would hide the raccoon), a step from the clean basket
 
 // ---- Helper (washes automatically) ----
 export const HELPER_SPEED = 2.5; // cells per second (multiplied by tempo)
@@ -49,8 +52,10 @@ export const COOP_LAUNDRY_COL = 3; // first column of the laundry room (room: co
 export const COOP_GARDEN_COL = 6; // first column of the garden (house: columns before it)
 export const COOP_ROOM_DOOR_ROW = 2; // door between the room and the laundry room
 export const COOP_GARDEN_DOOR_ROW = 3; // door between the laundry room and the garden
+export const COOP_GATE_COL = 8; // column of the garden gate
 export const COOP_WIRE_ROW = 1;
 export const COOP_LINE_COLS = [7, 8, 9]; // clothespin places on the line (3: one washer load fills it)
+export const COOP_COVER_CELL = [10, 1] as const; // by the right pole of the line, where the crank is
 export const COOP_START = [[4, 2], [7, 3]] as const; // where the two raccoons start
 // Stations: [col, row]. Players can't step on them, they use them from a cell next to them.
 export const COOP_READY_BASKET_CELL = [1, 3] as const; // dry clothes go in here for points
@@ -118,9 +123,12 @@ export const OBSTACLE_OPTIONS: readonly ObstacleOption[] = ['rain', 'puddles', '
 export const HELP_OPTIONS: readonly ObstacleOption[] = ['windLight', 'sun', 'friend']; // things that make the game easier
 export const OBSTACLE_MIN_INTERVAL = 10; // s between obstacles (divided by tempo)
 export const OBSTACLE_MAX_INTERVAL = 25;
-export const OBSTACLE_WARNING_TIME = 2; // s of warning before the effect (divided by tempo)
+export const OBSTACLE_WARNING_TIME = 4; // s of warning before the effect (divided by tempo): time to run to the crank and cover the line
 export const SAME_OBSTACLES_FOR_ALL = true; // same obstacle sequence/timing for every player
 export const SAME_CLOTHES_FOR_ALL = true; // same clothes order for every player
+// Cover over the drying line: the action at the crank unrolls it, another one rolls it back; it stays as it was left.
+// It keeps off rain, birds and splashes; the wind and the ball still get to the laundry. It also keeps off the sun.
+export const COVER_DRY_RATE = 0.5; // drying speed under the cover (1 = in the open)
 export const FIRST_OBSTACLE_DELAY = 15; // s before the first obstacle (divided by tempo)
 export const CAR_SPLASH_CHANCE = 0.35; // chance that each hung item gets splashed (dirty) by a car driving through a puddle
 export const RAIN_DURATION = 6; // s (divided by tempo); clothes don't dry while it rains
@@ -135,7 +143,7 @@ export const PUDDLE_TIME = 10; // s puddles stay on the road after the rain; far
 export const BIRD_CROSS_TIME = 4; // s for the bird to fly across (visual)
 export const BALL_FLIGHT_TIME = 0.9; // s (visual)
 export const BUS_ARRIVE_TIME = 2.6; // s for the school bus to pull up (visual); the kids then hop out and kick the ball
-export const KIDS_PLAY_TIME = 1.4; // s the kids play on the sidewalk before kicking the ball over the fence (visual)
+export const KIDS_PLAY_TIME = 2.4; // s the kids play on the sidewalk before kicking the ball over the fence; a raccoon in front of the gate scares them away
 
 // ---- Controls ----
 export const KEY_BINDINGS = [
@@ -144,14 +152,17 @@ export const KEY_BINDINGS = [
   { up: 'I', down: 'K', left: 'J', right: 'L', action: 'H' },
 ] as const;
 
-// ---- Touch controls (one pad per touch player, over the street below their yard) ----
-export const TOUCH_PAD_Y = 954; // center of the pad
+// ---- Touch controls (one pad per touch player along the bottom of the screen) ----
+export const TOUCH_MULTI_SCALE_MAX = 1.5; // on small screens the pads grow (see scene/gameLayout.ts), but not over this when players share the screen
 export const TOUCH_BUTTON_SIZE = 100; // direction buttons (diameter)
 export const TOUCH_BUTTON_SPACING = 74; // distance of a direction button from the pad center
 export const TOUCH_DEAD_ZONE = 18; // px around the cross center that press no direction (the whole cross is one touch area)
 export const TOUCH_ACTION_SLOP = 24; // px of extra touch area around the action button
 export const TOUCH_ACTION_SIZE = 164; // action button (diameter)
 export const TOUCH_PAD_ALPHA = 0.8;
+
+// ---- Tutorial ----
+export const WAIT_HINT_TIME = 5; // s each "wait a moment" is shown, all in all
 
 // ---- Raccoons ----
 export const RACCOON_COUNT = 10;

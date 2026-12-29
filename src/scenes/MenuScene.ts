@@ -17,6 +17,7 @@ import { createButton } from '../ui/Button';
 import { ICON } from '../ui/icons';
 import { createKeyHint } from '../ui/keyHint';
 import { createStepSlider } from '../ui/StepSlider';
+import { centerDesign, onViewChange, VIEW } from '../core/view';
 import { UI, UI_FONT } from '../ui/theme';
 import { Clouds, type CloudState } from '../effects/Clouds';
 import { bakeStatic } from '../scene/bake';
@@ -41,12 +42,14 @@ export class MenuScene extends Phaser.Scene {
 
   create(): void {
     setMenuMusic();
+    centerDesign(this);
+    onViewChange(this, () => this.scene.restart());
     this.drawBackground();
 
     const logo = this.add.image(GAME_WIDTH / 2, 4, logoTexture(this)).setOrigin(0.5, 0).setScale(0.8).setDepth(5); // above the option card: the tail may overlap it
 
     // back to the mode choice, and the chosen mode on a tape in the corner
-    createButton(this, { x: 75, y: 70, width: 110, height: 90, label: '', icon: ICON.arrowBack, onClick: () => this.scene.start('Mode') });
+    createButton(this, { x: VIEW.left + 75, y: VIEW.top + 70, width: 110, height: 90, label: '', icon: ICON.arrowBack, onClick: () => this.scene.start('Mode') });
     // the mode on a tape stuck to the start of the logo, clear of the tail at its end
     const tape = createTape(this, 0, 0, t(`mode.${session.mode}`), 36, -15).setDepth(6);
     tape.setPosition(logo.x - logo.displayWidth / 2 - tape.getBounds().width / 2 + 40, 134);
@@ -76,7 +79,7 @@ export class MenuScene extends Phaser.Scene {
     this.drawPlayerPanels();
     addSettingsButton(this);
     this.add
-      .text(GAME_WIDTH - 20, GAME_HEIGHT - 16, `v${__APP_VERSION__}`, { fontFamily: FONT, fontSize: '24px', color: DARK })
+      .text(VIEW.right - 20, VIEW.bottom - 16, `v${__APP_VERSION__}`, { fontFamily: FONT, fontSize: '24px', color: DARK })
       .setOrigin(1, 1)
       .setAlpha(0.7);
 
@@ -90,7 +93,7 @@ export class MenuScene extends Phaser.Scene {
       fill: UI.accent,
       onClick: () => {
         saveSession();
-        this.scene.start('Game');
+        this.scene.start('Game', { ask: true });
       },
     });
   }

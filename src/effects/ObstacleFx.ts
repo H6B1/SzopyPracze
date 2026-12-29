@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { BALL_FLIGHT_TIME, BIRD_CROSS_TIME, GAME_HEIGHT, GAME_WIDTH, TRAFFIC_CROSS_TIME } from '../config';
+import { COVER_ALL, VIEW } from '../core/view';
+import { BALL_FLIGHT_TIME, BIRD_CROSS_TIME, TRAFFIC_CROSS_TIME } from '../config';
 import { audio } from '../audio/AudioEngine';
 import type { Obstacle } from '../game/ObstacleScheduler';
 import type { TrafficCar } from '../game/Traffic';
@@ -30,7 +31,13 @@ export interface ObstacleHits {
   /** Whether something hangs in the slot (the dropping stops on it instead of falling to the lawn). */
   slotTaken(yard: number, slot: number): boolean;
   birdHit(yard: number, slot: number): boolean;
+  covered(yard: number): boolean;
   ballHit(yard: number): number | null;
+  /** Whether a raccoon stands outside the gate of the yard: the kids are afraid to kick. */
+  guarded(yard: number): boolean;
+  kidsScared(yard: number): void;
+  /** The kids have kicked the ball; too late to stop it. */
+  kidsKicked(yard: number): void;
 }
 
 /** Something crossing the screen that hits yards as it passes over them. */
@@ -68,7 +75,7 @@ export class ObstacleFx {
     private readonly yards: YardAnchors[],
     private readonly hits: ObstacleHits,
   ) {
-    this.darkness = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x1d2a3a, 1).setOrigin(0).setAlpha(0).setDepth(RAIN_DEPTH - 1);
+    this.darkness = scene.add.rectangle(0, 0, COVER_ALL, COVER_ALL, 0x1d2a3a, 1).setAlpha(0).setDepth(RAIN_DEPTH - 1);
     this.rainGfx = scene.add.graphics().setDepth(RAIN_DEPTH);
     // puddles lie on the road right in front of the houses
     this.puddles = yards.map((y) => scene.add.image(y.houseX, LANE_Y.far + 14, TEX.puddle).setDepth(CAR_DEPTH - 1).setAlpha(0));
@@ -94,7 +101,7 @@ export class ObstacleFx {
       this.ballByBus = this.bus === null;
       if (this.ballByBus) {
         const spots = this.kidSpots(targets);
-        this.bus = new SchoolBus(this.scene, spots, (yard) => this.throwBall(yard), this.busStopX(spots));
+        this.bus = new SchoolBus(this.scene, spots, (yard) => this.kick(yard), this.busStopX(spots));
       }
     }
     if (o.type === 'rain') this.scene.tweens.add({ targets: this.darkness, alpha: RAIN_DARKNESS, duration: 1500 });
@@ -105,7 +112,7 @@ export class ObstacleFx {
       case 'bird':
         return this.startBird(targets);
       case 'ball':
-        if (!this.ballByBus) targets.forEach((t) => this.throwBall(t));
+        if (!this.ballByBus) targets.forEach((t) => this.kick(t));
         this.ballByBus = false;
         return;
       case 'rain':
@@ -132,11 +139,11 @@ export class ObstacleFx {
     onReach: (yard: number) => void,
     dir: 1 | -1 = 1,
   ): Crossing {
-    const img = this.scene.add.image(dir === 1 ? -140 : GAME_WIDTH + 140, y, texture).setDepth(depth);
+    const img = this.scene.add.image(dir === 1 ? VIEW.left - 140 : VIEW.right + 140, y, texture).setDepth(depth);
     const c: Crossing = {
       img,
       dir,
-      speed: (GAME_WIDTH + 280) / time,
+      speed: (VIEW.right - VIEW.left + 280) / time,
       pending: [...targets].sort((a, b) => this.yardCenterX(a) - this.yardCenterX(b)),
       reachX: (yard) => this.yardCenterX(yard),
       onReach,
@@ -195,7 +202,8 @@ export class ObstacleFx {
     const img = this.scene.add.image(x, y, TEX.dropping).setDepth(SKY_DEPTH + 5);
     // onto the clothes hanging there, or down to the lawn under an empty spot
     const s = this.yards[yard].lineSlots[slot];
-    const to = this.hits.slotTaken(yard, slot) ? this.slotPoint(yard, slot) : this.yards[yard].grid.cellCenter(s.col, s.row);
+    const taken = this.hits.slotTaken(yard, slot);
+    const to = this.hits.covered(yard) ? { x: s.pegX, y: s.pegY - 14 } : taken ? this.slotPoint(yard, slot) : this.yards[yard].grid.cellCenter(s.col, s.row);
     this.droppings.push({ img, from: { x, y }, to, t: 0, yard, slot });
   }
 
@@ -209,7 +217,7 @@ export class ObstacleFx {
       d.img.destroy();
       this.droppings.splice(i, 1);
       audio.play('splat');
-      if (!this.hits.birdHit(d.yard, d.slot)) {
+      if (!this.hits.birdHit(d.yard, d.slot) && !this.hits.covered(d.yard)) {
         // missed: a little white splat on the lawn that fades away
         const splat = this.scene.add.image(d.to.x, d.to.y, TEX.dropping).setScale(1.2, 0.5).setDepth(d.to.y - 1);
         this.scene.tweens.add({ targets: splat, alpha: 0, delay: 1500, duration: 1500, onComplete: () => splat.destroy() });
@@ -237,13 +245,22 @@ export class ObstacleFx {
     const pads = this.yards.map((y) => y.grid.leftX + YARD_WIDTH / 2);
     const gaps = [pads[0] - BUS_PAD_CLEARANCE, ...pads.slice(1).map((p, i) => (p + pads[i]) / 2), pads[pads.length - 1] + BUS_PAD_CLEARANCE];
     const kids = spots.reduce((sum, k) => sum + k.x, 0) / spots.length;
-    const inside = gaps.filter((x) => x > BUS_W / 2 && x < GAME_WIDTH - BUS_W / 2);
+    const inside = gaps.filter((x) => x > VIEW.left + BUS_W / 2 && x < VIEW.right - BUS_W / 2);
     return inside.sort((a, b) => Math.abs(a - kids) - Math.abs(b - kids))[0] ?? kids;
   }
 
   /** Sidewalk spot the ball is kicked from, in front of the yard. */
   private kickX(yard: number): number {
     return this.yardCenterX(yard) - 60;
+  }
+
+  private kick(yard: number): void {
+    if (this.hits.guarded(yard)) {
+      this.hits.kidsScared(yard);
+      return;
+    }
+    this.hits.kidsKicked(yard);
+    this.throwBall(yard);
   }
 
   /** Ball kicked from the sidewalk in front of the yard, over the fence, onto the line. */
@@ -307,13 +324,18 @@ export class ObstacleFx {
       c.img.x += c.speed * c.dir * dt;
       c.update?.(dt);
       while (c.pending.length && c.img.x >= c.reachX(c.pending[0])) c.onReach(c.pending.shift()!);
-      if (c.img.x > GAME_WIDTH + 140 || c.img.x < -140) {
+      if (c.img.x > VIEW.right + 140 || c.img.x < VIEW.left - 140) {
         c.img.destroy();
         this.crossings.splice(i, 1);
       }
     }
 
     this.updateDroppings(dt);
+    for (const yard of this.bus?.playing ?? []) {
+      if (!this.hits.guarded(yard)) continue;
+      this.bus!.scare(yard);
+      this.hits.kidsScared(yard);
+    }
     if (this.bus?.done) this.bus = null;
     this.puddles.forEach((p, i) => {
       const target = this.hits.hasPuddle(i) ? 1 : 0;

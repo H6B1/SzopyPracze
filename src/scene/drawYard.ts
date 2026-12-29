@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GATE_COL, WIRE_ROW } from '../config';
 import { Rng } from '../core/rng';
 import { drawHouse, HOUSE_DEPTH_DX, HOUSE_DEPTH_DY, type HouseAnchors } from './drawHouse';
-import { drawBush, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawTree, drawWire } from './drawProps';
+import { drawBush, drawCrank, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawTree, drawWire } from './drawProps';
 import { gardenGrid, lineSlotCols, type GardenGrid } from './gardenGrid';
 import {
   CELL_H,
@@ -13,6 +13,7 @@ import {
   yardLeft,
 } from './layout';
 import { PAL, shade } from './palette';
+import type { Piece } from './pieces';
 import { dashedLine, poly, type Pt } from './shapes';
 import type { YardStyle } from './yardStyle';
 
@@ -28,7 +29,19 @@ export interface YardAnchors {
   houseX: number;
   /** Hanging spots on the drying line: the cell the player stands in and where the peg is. */
   lineSlots: { col: number; row: number; pegX: number; pegY: number }[];
+  cover: LineCoverAnchor;
+  /** The leaf of the garden gate (see GateView). */
+  gate: Piece;
 }
+
+/** The cover over a drying line: from pole to pole (the crank is on the right one), at the height of the wire. */
+export interface LineCoverAnchor {
+  x0: number;
+  x1: number;
+  y: number;
+}
+
+export const CRANK_Y = 62; // height of the crank on its pole
 
 /**
  * Separate static layers, so moving objects can be sorted between them by their ground y:
@@ -48,9 +61,21 @@ export function lineGroundY(grid: GardenGrid): number {
 /** Depth of the `front` layer (front fence line). */
 export const FRONT_LAYER_Y = GARDEN_FRONT_Y;
 
+const GATE_W = CELL_W - 26;
 const WIRE_SAG = 14;
 const POLE_INSET = 0.3; // poles stand this many cells inside the garden's side edges
 const WIRE_HEIGHT = 124; // wire height above the ground
+
+/** The moving part of a gate (the posts and the arch belong to the front layer). */
+export function gateLeaf(key: string, x: number, w: number, color: number): Piece {
+  const y = GARDEN_FRONT_Y;
+  return {
+    key: `gate-leaf-${key}`,
+    depth: FRONT_LAYER_Y + 0.1,
+    bounds: { x: Math.floor(x - w / 2), y: y - 76, w: Math.ceil(w) + 2, h: 78 },
+    draw: (g) => drawGate(g, x, y, w, color, [], 'leaf'),
+  };
+}
 
 const toPts = (pts: { x: number; y: number }[]): Pt[] => pts.map((p): Pt => [p.x, p.y]);
 
@@ -167,6 +192,7 @@ export function drawYards(layers: YardLayers, styles: YardStyle[]): YardAnchors[
     const topY = groundY - WIRE_HEIGHT;
     drawPole(lineG, poleXl, topY, groundY);
     drawPole(lineG, poleXr, topY, groundY);
+    drawCrank(lineG, poleXr, groundY - CRANK_Y);
     const wireY = (x: number) => topY + 8 + WIRE_SAG * Math.sin((Math.PI * (x - poleXl)) / (poleXr - poleXl));
     const steps = 28;
     g.lineStyle(3, PAL.outline, 0.2); // wire shadow lies on the lawn, under everything
@@ -189,19 +215,20 @@ export function drawYards(layers: YardLayers, styles: YardStyle[]): YardAnchors[
       drawPeg(lineG, cell.x, wireY(cell.x));
       return { col, row: WIRE_ROW, pegX: cell.x, pegY: wireY(cell.x) };
     });
-    return { grid, door: houses[i].door, window: houses[i].window, houseX: (houses[i].x0 + houses[i].x1) / 2, lineSlots };
+    const gateX = grid.corner(GATE_COL + 0.5, grid.rows).x;
+    const gate = gateLeaf(`${styles[i].accentColor.toString(16)}-${Math.round(gateX)}`, gateX, GATE_W, styles[i].accentColor);
+    return { grid, door: houses[i].door, window: houses[i].window, houseX: (houses[i].x0 + houses[i].x1) / 2, lineSlots, cover: { x0: poleXl, x1: poleXr, y: topY + 8 }, gate };
   });
 
   // 6) front fences with a gate per yard (drawn last: closest to the viewer)
   const frontG = layers.front;
   grids.forEach((grid) => {
     const gateX = grid.corner(GATE_COL + 0.5, grid.rows).x;
-    const gateW = CELL_W - 26;
     const y = GARDEN_FRONT_Y;
-    drawFenceRun(frontG, grid.corner(0, grid.rows), { x: gateX - gateW / 2, y }, 62);
-    drawFenceRun(frontG, { x: gateX + gateW / 2, y }, grid.corner(grid.cols, grid.rows), 62);
+    drawFenceRun(frontG, grid.corner(0, grid.rows), { x: gateX - GATE_W / 2, y }, 62);
+    drawFenceRun(frontG, { x: gateX + GATE_W / 2, y }, grid.corner(grid.cols, grid.rows), 62);
     const style = styles[grids.indexOf(grid)];
-    drawGate(frontG, gateX, y, gateW, style.accentColor, style.flowerColors);
+    drawGate(frontG, gateX, y, GATE_W, style.accentColor, style.flowerColors, 'frame');
   });
 
   return anchors;

@@ -13,6 +13,7 @@ import { DISPLAY_FONT } from '../ui/fonts';
 import { logoTexture } from '../ui/logo';
 import { addSettingsButton } from '../ui/settingsButton';
 import { addIcon, ICON } from '../ui/icons';
+import { centerDesign, COVER_ALL, designPoint, onViewChange, VIEW } from '../core/view';
 import { applyModeTheme, UI, UI_FONT } from '../ui/theme';
 
 const W = GAME_WIDTH;
@@ -54,9 +55,9 @@ interface Side {
 
 /** Irregular zigzag of the separator: [y, x offset] corners around the slanted line. */
 const ZIGZAG: [number, number][] = [
-  [-20, 0], [38, 22], [70, -6], [128, 40], [160, 12], [188, 30], [262, -34], [300, -10], [338, 46],
+  [-2000, 0], [-20, 0], [38, 22], [70, -6], [128, 40], [160, 12], [188, 30], [262, -34], [300, -10], [338, 46],
   [372, 18], [430, 28], [468, -40], [540, 8], [566, -12], [622, 44], [650, 26], [700, 52], [762, -28],
-  [800, -6], [828, -44], [890, 20], [922, -2], [980, 38], [1030, -22], [1100, 0],
+  [800, -6], [828, -44], [890, 20], [922, -2], [980, 38], [1030, -22], [1100, 0], [3000, 0],
 ];
 const ZIGZAG_MAX = 52; // largest offset, to slide the separator fully off the screen
 const zigzag = (y: number): number => {
@@ -94,6 +95,8 @@ export class ModeScene extends Phaser.Scene {
 
   create(): void {
     setMenuMusic();
+    centerDesign(this);
+    onViewChange(this, () => this.scene.restart());
     this.split = W / 2;
     this.focused = null;
     this.entering = false;
@@ -115,12 +118,14 @@ export class ModeScene extends Phaser.Scene {
     this.logo = this.add.image(W / 2, 6, logoTexture(this)).setOrigin(0.5, 0).setScale(LOGO_SCALE).setDepth(20);
 
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      const mode = this.sideAt(p.x, p.y);
+      const at = designPoint(this, p);
+      const mode = this.sideAt(at.x, at.y);
       if (!p.wasTouch) this.focus(mode); // mouse: hover widens; touch: the first tap does
     });
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (over.length > 0) return; // the settings gear
-      const mode = this.sideAt(p.x, p.y);
+      const at = designPoint(this, p);
+      const mode = this.sideAt(at.x, at.y);
       if (this.focused !== mode) this.focus(mode);
       else if (LOCKED_MODES.includes(mode)) this.refuse(mode);
       else this.enter(mode);
@@ -172,7 +177,8 @@ export class ModeScene extends Phaser.Scene {
     if (this.entering) return;
     this.entering = true;
     audio.play('click');
-    this.slideTo(mode === 'versus' ? W + SLANT + ZIGZAG_MAX + SEPARATOR_W : -SLANT - ZIGZAG_MAX - SEPARATOR_W, ENTER_TIME, () => {
+    const reach = SLANT * ((VIEW.bottom - VIEW.top) / H) + ZIGZAG_MAX + SEPARATOR_W;
+    this.slideTo(mode === 'versus' ? VIEW.right + reach : VIEW.left - reach, ENTER_TIME, () => {
       session.mode = mode;
       saveSession();
       applyModeTheme(mode);
@@ -186,8 +192,8 @@ export class ModeScene extends Phaser.Scene {
     this.mask.clear().fillStyle(0xffffff, 1).fillPoints(
       [
         ...ZIGZAG.map(([y]) => new Phaser.Math.Vector2(sepX(s, y), y)),
-        new Phaser.Math.Vector2(W + SLANT + 100, H + 100),
-        new Phaser.Math.Vector2(W + SLANT + 100, -100),
+        new Phaser.Math.Vector2(VIEW.right + SLANT + 200, VIEW.bottom + 100),
+        new Phaser.Math.Vector2(VIEW.right + SLANT + 200, VIEW.top - 100),
       ],
       true,
     );
@@ -212,7 +218,7 @@ export class ModeScene extends Phaser.Scene {
   private createSide(mode: GameMode, drawBackdrop: (g: Phaser.GameObjects.Graphics) => void): Side {
     const g = this.make.graphics({}, false);
     drawBackdrop(g);
-    const rt = this.add.renderTexture(0, 0, W, H).setOrigin(0);
+    const rt = this.add.renderTexture(VIEW.left, VIEW.top, W, H).setOrigin(0).setDisplaySize(VIEW.right - VIEW.left, VIEW.bottom - VIEW.top); // the picture reaches the screen's edges
     rt.draw(g);
     (rt as unknown as { render?: () => void }).render?.();
     g.destroy();
@@ -225,7 +231,7 @@ export class ModeScene extends Phaser.Scene {
       .setShadow(0, 7, 'rgba(36, 64, 30, 0.35)', 0, true, true);
     const title = this.add.container(titleX, TITLE_Y, [titleText]);
     const content = this.add.container(0, 0);
-    const grey = this.add.rectangle(0, 0, W, H, GREY, 1).setOrigin(0).setAlpha(0);
+    const grey = this.add.rectangle(W / 2, H / 2, COVER_ALL, COVER_ALL, GREY, 1).setAlpha(0);
 
     const { card, play } = this.descriptionCard(mode);
     const panel = this.add.container(0, 0, [rt, content, grey, title, card]).setDepth(mode === 'versus' ? 0 : 1);

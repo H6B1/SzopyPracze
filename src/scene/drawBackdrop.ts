@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { VIEW } from '../core/view';
 import { HORIZON_Y } from './layout';
 import { BACKDROP, PAL, type Backdrop } from './palette';
 
@@ -7,8 +7,8 @@ type G = Phaser.GameObjects.Graphics;
 
 /** Sky: flat mint with a slightly deeper band toward the horizon. */
 export function drawSky(g: G, b: Backdrop = BACKDROP): void {
-  g.fillStyle(b.sky, 1).fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
-  g.fillStyle(b.skyDeep, 0.5).fillRect(0, HORIZON_Y - 120, GAME_WIDTH, 120);
+  g.fillStyle(b.sky, 1).fillRect(VIEW.left, VIEW.top, VIEW.right - VIEW.left, VIEW.bottom - VIEW.top);
+  g.fillStyle(b.skyDeep, 0.5).fillRect(VIEW.left, HORIZON_Y - 120, VIEW.right - VIEW.left, 120);
 }
 
 interface HillLayer {
@@ -28,21 +28,23 @@ interface HillLayer {
 function hill(g: G, h: HillLayer): void {
   const top = (x: number) => h.base + h.amp1 * Math.sin(x * h.f1 + h.p1) + h.amp2 * Math.sin(x * h.f2 + h.p2);
   const step = 8;
+  const from = Math.floor(VIEW.left / step) * step;
+  const to = VIEW.right + step;
   // fill
   g.fillStyle(h.fill, 1);
   g.beginPath();
-  g.moveTo(0, GAME_HEIGHT);
-  for (let x = 0; x <= GAME_WIDTH; x += step) g.lineTo(x, top(x));
-  g.lineTo(GAME_WIDTH, GAME_HEIGHT);
+  g.moveTo(from, VIEW.bottom);
+  for (let x = from; x <= to; x += step) g.lineTo(x, top(x));
+  g.lineTo(to, VIEW.bottom);
   g.closePath();
   g.fillPath();
   // contour-following hatch lines (like furrows), fading with depth
   for (let k = 1; k <= h.hatchRows; k++) {
     g.lineStyle(3, h.line, Math.max(0.25, 0.9 - k * 0.04));
     g.beginPath();
-    for (let x = 0; x <= GAME_WIDTH; x += step) {
+    for (let x = from; x <= to; x += step) {
       const y = top(x) + k * h.spacing;
-      if (x === 0) g.moveTo(x, y);
+      if (x === from) g.moveTo(x, y);
       else g.lineTo(x, y);
     }
     g.strokePath();
@@ -50,24 +52,28 @@ function hill(g: G, h: HillLayer): void {
   // dark ridge outline
   g.lineStyle(4, PAL.outline, 0.7);
   g.beginPath();
-  for (let x = 0; x <= GAME_WIDTH; x += step) {
-    if (x === 0) g.moveTo(x, top(x));
+  for (let x = from; x <= to; x += step) {
+    if (x === from) g.moveTo(x, top(x));
     else g.lineTo(x, top(x));
   }
   g.strokePath();
 }
 
+const HILLS_SINK_MAX = 85; // the nearest ridge still ends above the yards
+
 export function drawHills(g: G, b: Backdrop = BACKDROP): void {
+  // seen from close by, the hills stand lower, so there is still some sky above them
+  const y = HORIZON_Y + Math.min(HILLS_SINK_MAX, Math.max(0, VIEW.top) * 0.5);
   hill(g, {
-    base: HORIZON_Y - 60, amp1: 38, amp2: 16, f1: 0.0035, f2: 0.011, p1: 0.6, p2: 2,
+    base: y - 60, amp1: 38, amp2: 16, f1: 0.0035, f2: 0.011, p1: 0.6, p2: 2,
     fill: b.hillFar, line: b.hillFarLine, hatchRows: 8, spacing: 12,
   });
   hill(g, {
-    base: HORIZON_Y, amp1: 26, amp2: 12, f1: 0.005, f2: 0.014, p1: 3.1, p2: 0.4,
+    base: y, amp1: 26, amp2: 12, f1: 0.005, f2: 0.014, p1: 3.1, p2: 0.4,
     fill: b.hillMid, line: b.hillMidLine, hatchRows: 14, spacing: 10,
   });
   hill(g, {
-    base: HORIZON_Y + 70, amp1: 16, amp2: 8, f1: 0.007, f2: 0.02, p1: 1.4, p2: 5,
+    base: y + 70, amp1: 16, amp2: 8, f1: 0.007, f2: 0.02, p1: 1.4, p2: 5,
     fill: b.hillNear, line: b.hillNearLine, hatchRows: 30, spacing: 9,
   });
 }

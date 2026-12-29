@@ -36,3 +36,10 @@ export function t(key: TranslationKey, params: Record<string, string | number> =
 export function raccoonName(index: number): string {
   return t(`raccoon.${index}` as TranslationKey);
 }
+
+const EVENT_WORDS: Record<string, TranslationKey> = { cover: 'event.covered', uncover: 'event.uncovered', scare: 'event.scare' };
+
+/** The word that pops up over a raccoon for some things it does (null: no word). */
+export function eventWord(kind: string): string | null {
+  return kind in EVENT_WORDS ? t(EVENT_WORDS[kind]) : null;
+}

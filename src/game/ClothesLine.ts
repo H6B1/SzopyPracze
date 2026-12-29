@@ -1,6 +1,7 @@
 import {
   CAR_SPLASH_CHANCE,
   CLOTHES,
+  COVER_DRY_RATE,
   PUDDLE_TIME,
   SUN_DRY_TIME,
   WIND_LIGHT_DRY_SPEEDUP,
@@ -16,6 +17,8 @@ export interface ClothesItem {
   id: number;
   type: ClothesType;
   state: ClothesState;
+  /** How dry wet clothes were when taken off the line early (0..1); hung again they go on from there. */
+  dried?: number;
 }
 
 export interface LineSlot {
@@ -27,12 +30,12 @@ export interface LineSlot {
   dryTotal: number;
 }
 
-/** Clothes lying on the lawn (blown or knocked off the line); pick them up with the action. */
+/** Clothes lying on the lawn (blown or knocked off the line, or laid down by a player); pick them up with the action. */
 export interface GroundItem {
   item: ClothesItem;
   col: number;
   row: number;
-  /** Slot it fell from (for the falling animation). */
+  /** Slot it fell from (for the falling animation); -1: a player laid it down. */
   fromSlot: number;
 }
 
@@ -59,6 +62,10 @@ export class ClothesLine {
   /** Seconds the rain puddles in front of the yard still last after the rain. */
   puddleLeft = 0;
   wind: WindState = 'none';
+  /** The cover is out over the line. */
+  covered = false;
+  /** Seconds left of an announced or running event the cover helps against. */
+  private threatLeft = 0;
 
   /** `rng`: which clothes the obstacles hit. */
   constructor(
@@ -77,9 +84,33 @@ export class ClothesLine {
     return (this.raining && this.puddles) || this.puddleLeft > 0;
   }
 
+  /** Clean clothes hang uncovered and something is coming: covering the line is the most urgent thing to do. */
+  get needsCover(): boolean {
+    return !this.covered && this.threatLeft > 0 && this.occupiedSlots((item) => item.state !== 'dirty').length > 0;
+  }
+
+  /** The danger is over and the cover only keeps the sun off the wet clothes: time to roll it back. */
+  get needsUncover(): boolean {
+    return this.covered && this.threatLeft === 0 && !this.hasPuddle && this.occupiedSlots((item) => item.state === 'wet').length > 0;
+  }
+
+  /** An event the cover helps against comes (and passes) within `seconds`. */
+  threaten(seconds: number): void {
+    this.threatLeft = Math.max(this.threatLeft, seconds);
+  }
+
+  /** One turn of the crank: unrolls the cover or rolls it back. Rain that falls meanwhile soaks the uncovered clothes. */
+  turnCrank(): 'cover' | 'uncover' {
+    this.covered = !this.covered;
+    if (this.raining && !this.covered) this.soak();
+    return this.covered ? 'cover' : 'uncover';
+  }
+
   update(dt: number): void {
+    this.threatLeft = Math.max(0, this.threatLeft - dt);
     if (this.puddleLeft > 0) this.puddleLeft = Math.max(0, this.puddleLeft - dt);
-    const dryRate = this.raining ? 0 : this.wind === 'light' ? WIND_LIGHT_DRY_SPEEDUP : 1;
+    const shade = this.covered ? COVER_DRY_RATE : this.raining ? 0 : 1;
+    const dryRate = shade * (this.wind === 'light' ? WIND_LIGHT_DRY_SPEEDUP : 1); // the wind blows under the cover too
     this.slots.forEach((s, i) => {
       if (!s.item) return;
       if (this.wind === 'strong' && this.rng.next() < 1 - Math.pow(1 - WIND_STRONG_DROP_CHANCE, dt)) {
@@ -87,7 +118,7 @@ export class ClothesLine {
         return;
       }
       if (s.item.state === 'wet') {
-        s.dryLeft -= this.sunny ? (dt * s.dryTotal) / SUN_DRY_TIME : dt * dryRate;
+        s.dryLeft -= this.sunny && !this.covered ? (dt * s.dryTotal) / SUN_DRY_TIME : dt * dryRate;
         if (s.dryLeft <= 0) {
           s.dryLeft = 0;
           s.item.state = 'dry';
@@ -107,11 +138,25 @@ export class ClothesLine {
     return g;
   }
 
-  /** Puts wet clothes on a line slot; drying starts from the beginning. */
+  /** Puts clothes on a line slot: wet ones start drying (or go on, when they were taken down early), dry ones just hang. */
   hangOn(slot: LineSlot, item: ClothesItem): void {
     slot.item = item;
     slot.dryTotal = CLOTHES[item.type].dryTime / this.tempo;
-    slot.dryLeft = slot.dryTotal;
+    slot.dryLeft = item.state === 'wet' ? slot.dryTotal * (1 - (item.dried ?? 0)) : 0;
+    delete item.dried;
+  }
+
+  /** Takes the clothes off a slot (there must be some). */
+  takeOff(slot: LineSlot): ClothesItem {
+    const item = slot.item!;
+    slot.item = null;
+    if (item.state === 'wet') item.dried = 1 - slot.dryLeft / slot.dryTotal;
+    return item;
+  }
+
+  /** A player lays clothes down on the ground. */
+  layDown(item: ClothesItem, col: number, row: number): void {
+    this.ground.push({ item, col, row, fromSlot: -1 });
   }
 
   // ---- obstacles and weather ----
@@ -127,7 +172,7 @@ export class ClothesLine {
 
   /** A car drives by in the lane next to the sidewalk: harmless unless there's a puddle. */
   splashByCar(): number[] {
-    if (!this.hasPuddle) return [];
+    if (!this.hasPuddle || this.covered) return [];
     const hit = this.occupiedSlots((item) => item.state !== 'dirty').filter(() => this.rng.next() < CAR_SPLASH_CHANCE);
     for (const i of hit) this.slots[i].item!.state = 'dirty';
     return hit;
@@ -141,7 +186,7 @@ export class ClothesLine {
   /** The bird's dropping lands on a slot: the item there gets dirty (unless it was taken down meanwhile). */
   birdHit(slot: number): boolean {
     const item = this.slots[slot].item;
-    if (!item || item.state === 'dirty') return false;
+    if (!item || item.state === 'dirty' || this.covered) return false;
     item.state = 'dirty';
     return true;
   }
@@ -153,20 +198,28 @@ export class ClothesLine {
     return i;
   }
 
-  /** Rain soaks everything again (drying restarts) and stops drying while it lasts. */
+  /** Rain soaks everything again (drying restarts) and stops drying while it lasts, unless the line is covered. */
   setRain(on: boolean): void {
     this.raining = on;
     if (!on) {
       this.puddleLeft = this.puddles ? PUDDLE_TIME : 0;
       return;
     }
+    if (!this.covered) this.soak();
+  }
+
+  private soak(): void {
     for (const s of this.slots) {
       if (s.item && s.item.state !== 'dirty') {
         s.item.state = 'wet';
         s.dryLeft = s.dryTotal;
       }
     }
-    for (const g of this.ground) if (g.item.state === 'dry') g.item.state = 'wet';
+    for (const { item, col } of this.ground) {
+      if (col < this.drop.minCol || item.state === 'dirty') continue; // under a roof (the co-op house)
+      item.state = 'wet';
+      delete item.dried;
+    }
   }
 
   setWind(strength: WindState): void {

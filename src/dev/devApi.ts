@@ -1,9 +1,10 @@
 import type Phaser from 'phaser';
 import { type ClothesType, type GameMode, type ObstacleType } from '../config';
-import { session, saveSession } from '../core/session';
+import { session, saveSession, type SessionSettings } from '../core/session';
 import { FRIEND_ANIMALS, type FriendAnimal } from '../game/animals';
 import type { ClothesState } from '../game/YardModel';
 import type { Dir } from '../game/YardModel';
+import { applyModeTheme } from '../ui/theme';
 import type { GameScene } from '../scenes/GameScene';
 
 /**
@@ -17,10 +18,12 @@ export interface DevApi {
   help(): string;
   /** Key of the scene on top (e.g. 'Mode', 'Menu', 'Game'). */
   scene(): string;
-  /** Opens a scene right away, e.g. start('Game') skips the menus (uses the saved session). */
-  start(key: string): void;
+  /** Opens a scene right away, e.g. start('Game') skips the menus (uses the saved session); start('Game', { ask: true }) asks about the tutorial. */
+  start(key: string, data?: object): void;
   /** Sets the game mode of the session ('versus' | 'coop'); start('Game') then opens a match of it. */
   mode(mode: GameMode): void;
+  /** Changes any session settings, e.g. setup({ mode: 'versus', playerCount: 1 }); start('Game') then uses them. */
+  setup(settings: Partial<SessionSettings>): void;
   /** Co-op only: a raccoon (0 or 1) does its action, or steps ('up' | 'down' | 'left' | 'right'). */
   act(player: number, move?: Dir): void;
   /** Game speed multiplier for the match (1 = normal; e.g. 4 for slow test browsers). */
@@ -65,6 +68,7 @@ export function installDevApi(game: Phaser.Game): void {
         'szopy.scene()                          current scene',
         'szopy.start("Game")                    open a scene (Game: a match with the saved session)',
         'szopy.mode("coop")                     game mode for the next start("Game")',
+        'szopy.setup({ playerCount: 1 })        any session settings for the next start("Game")',
         'szopy.act(0) / szopy.act(1, "right")   co-op: action or a step of a raccoon',
         'szopy.speed(4)                         match speed multiplier',
         'szopy.event("sun" | "friend" | "rain" | "bird" | "ball" | "windLight" | "windStrong", { duration, jobs, animal })',
@@ -75,13 +79,17 @@ export function installDevApi(game: Phaser.Game): void {
         'szopy.state()                          models snapshot',
       ].join('\n'),
     scene: () => game.scene.getScenes(true).map((s) => s.sys.settings.key).pop() ?? '',
-    start: (key) => {
-      game.scene.getScenes(true).forEach((s) => s.scene.stop());
-      game.scene.start(key);
+    start: (key, data = { ask: false }) => {
+      game.scene.getScenes(true).forEach((s) => s.sys.settings.key !== key && s.scene.stop()); // start() restarts a running scene itself
+      game.scene.start(key, data);
     },
     mode: (mode) => {
       session.mode = mode;
       saveSession();
+    },
+    setup: (settings) => {
+      Object.assign(session, structuredClone(settings));
+      applyModeTheme(session.mode);
     },
     act: (player, move) => {
       const coop = match().coopModel;

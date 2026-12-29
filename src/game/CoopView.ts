@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { VIEW } from '../core/view';
 import {
   COOP_CHUTE_CELL,
   COOP_KIDS_COUNT,
@@ -6,7 +7,6 @@ import {
   COOP_WASHER_CAPACITY,
   COOP_WASHER_CELL,
   MOVE_TIME,
-  GAME_WIDTH,
   RACCOON_COLORS,
 } from '../config';
 import { LANE_Y } from '../scene/drawStreet';
@@ -19,11 +19,17 @@ import { UI, UI_FONT } from '../ui/theme';
 import type { ClothesItem } from './ClothesLine';
 import { COOP_TEX, WASHER_SIZE } from './coopTextures';
 import { type CoopEvent, type CoopModel } from './CoopModel';
+import { eventWord } from '../i18n';
+import { CoverView } from './CoverView';
+import { GateView } from './GateView';
+import { Guide } from './Guide';
+import type { Task } from './tasks';
 import { BUS_DOOR_DX, BUS_W, TEX, WET_TINT } from './textures';
 import type { CellPos } from './YardModel';
 
 type Cell = readonly [number, number];
 
+const LAWN_SPREAD = 16; // px between clothes lying in one cell
 const CARRY_OFFSET_Y = -122; // carried item above the raccoon's head
 const BASKET_SPOTS = [
   [-16, -26, -12],
@@ -31,8 +37,6 @@ const BASKET_SPOTS = [
   [0, -36, -4],
   [2, -22, 8],
 ]; // clean clothes poking out of a carried basket
-const TARGET_WIDTH = 5;
-const TARGET_FILL_ALPHA = 0.2;
 const PILE_SHOWN = 5; // clothes drawn in a pile (the badge tells the rest)
 const PILE_OFFSETS = [
   [-16, 0, -14],
@@ -53,7 +57,6 @@ const KID_HOP = [0.1, 0.17] as const;
 const KID_WALK = [0.17, 0.68] as const; // gate, garden, doors, room
 const KID_CLIMB = [0.68, 0.83] as const;
 const GATE_OPEN = [0.14, 0.34] as const; // the last kid is through by then
-const GATE_OPEN_SCALE = 0.16; // the open leaf, seen almost edge on
 const KID_FADE = 0.05;
 const BADGE_DEPTH = 880; // count badges stay readable over the walls (below the progress bars)
 
@@ -91,7 +94,10 @@ interface PlayerView {
 /** Draws the co-op house and garden's dynamic objects from the CoopModel every frame. */
 export class CoopView {
   private readonly players: PlayerView[];
-  private readonly ground: Phaser.GameObjects.Graphics; // cell highlights on the floor
+  /** Show each player what to do next. */
+  readonly guides: Guide[];
+  private readonly cover: CoverView;
+  private readonly gate: GateView;
   private readonly top: Phaser.GameObjects.Graphics; // progress bars and rings, above everything
   private readonly slotItems: Phaser.GameObjects.Image[];
   private readonly groundItems = new Map<number, Phaser.GameObjects.Image>();
@@ -101,7 +107,6 @@ export class CoopView {
   private readonly porthole: { x: number; y: number };
   private readonly washerTop: { x: number; y: number };
   private readonly fill: Phaser.GameObjects.Graphics; // the washer's dots: how much is in
-  private readonly arrows: Phaser.GameObjects.Image[];
   private readonly bus: Phaser.GameObjects.Image;
   private readonly kids: Phaser.GameObjects.Image[];
   private arrivalsSeen = 0;
@@ -116,9 +121,7 @@ export class CoopView {
     private readonly model: CoopModel,
     private readonly anchors: CoopAnchors,
     raccoons: number[],
-    private readonly gateLeaf: Phaser.GameObjects.Image,
   ) {
-    this.ground = scene.add.graphics().setDepth(0);
     this.top = scene.add.graphics().setDepth(900);
 
     // stations stand on the front middle of their cell
@@ -138,6 +141,9 @@ export class CoopView {
     this.slotItems = anchors.lineSlots.map((s) =>
       scene.add.image(s.pegX, s.pegY + 6, TEX.clothes('shirt')).setOrigin(0.5, 0).setVisible(false).setDepth(coopLineGroundY(anchors.grid) + 0.5),
     );
+
+    this.cover = new CoverView(scene, anchors.fx.cover, coopLineGroundY(anchors.grid) + 0.6);
+    this.gate = new GateView(scene, anchors.fx.gate);
 
     // the kids coming home on the school bus (shown while the model has an arrival)
     this.bus = scene.add.image(0, LANE_Y.near, TEX.bus).setOrigin(0.5, 0.81).setDepth(BUS_DEPTH).setVisible(false);
@@ -161,8 +167,7 @@ export class CoopView {
       return { body, dirty, basket, clothes, last: { ...p.pos }, color: RACCOON_COLORS[raccoons[i]] };
     });
 
-    // a bouncing arrow per player over the next thing to do
-    this.arrows = this.players.map((v) => scene.add.image(0, 0, COOP_TEX.arrow).setTint(v.color).setDepth(950).setVisible(false));
+    this.guides = this.players.map((v, i) => new Guide(scene, model, i, anchors.grid, v.color, (task) => this.above(task)));
   }
 
   private cell([col, row]: Cell): { x: number; y: number } {
@@ -209,13 +214,15 @@ export class CoopView {
       img.setAngle(s.item?.state === 'dry' ? Math.sin(this.time * 6) * 6 : 0);
     });
 
+    this.cover.update(m.line.covered);
     this.syncPiles();
     this.syncGround();
     this.syncWasher();
     this.syncKids();
+    this.gate.update(m.gate.open || this.kidsAtGate);
     this.syncChute();
+    this.guides.forEach((guide) => guide.update(dt));
     this.drawOverlay();
-    this.updateArrows();
     this.updateSteam(dt);
   }
 
@@ -250,10 +257,11 @@ export class CoopView {
       present.add(g.item.id);
       let img = this.groundItems.get(g.item.id);
       if (!img) {
-        const peg = this.anchors.lineSlots[g.fromSlot];
-        const to = this.cellPos(g);
+        const at = this.cellPos(g);
+        const to = { x: at.x + ((g.item.id % 3) - 1) * LAWN_SPREAD, y: at.y }; // several in one cell stay visible
+        const from = g.fromSlot < 0 ? { x: at.x, y: at.y - 100 } : { x: this.anchors.lineSlots[g.fromSlot].pegX, y: this.anchors.lineSlots[g.fromSlot].pegY + 6 }; // off the line or out of the paws
         const angle = (g.item.id % 2 ? 1 : -1) * 70;
-        img = this.scene.add.image(peg.pegX, peg.pegY + 6, TEX.clothes(g.item.type)).setOrigin(0.5, 0.5).setDepth(floorDepth(to.x, to.y, 0.1));
+        img = this.scene.add.image(from.x, from.y, TEX.clothes(g.item.type)).setOrigin(0.5, 0.5).setDepth(floorDepth(to.x, to.y, 0.1));
         this.scene.tweens.add({ targets: img, x: to.x, y: to.y - 8, angle, scale: 0.85, duration: 450, ease: 'Bounce.easeOut' });
         this.groundItems.set(g.item.id, img);
       }
@@ -292,7 +300,14 @@ export class CoopView {
 
   /** A school bus of the arriving kids stands or drives in the street. */
   get busInStreet(): boolean {
-    return this.bus.visible && this.bus.x < GAME_WIDTH + BUS_W / 2;
+    return this.bus.visible && this.bus.x < VIEW.right + BUS_W / 2;
+  }
+
+  /** The gate swings open for the kids coming home and shuts behind them. */
+  private get kidsAtGate(): boolean {
+    const a = this.model.arrival;
+    const t = a ? 1 - a.left / a.total : 0;
+    return t > GATE_OPEN[0] && t < GATE_OPEN[1];
   }
 
   /**
@@ -304,7 +319,6 @@ export class CoopView {
     this.bus.setVisible(!!a);
     if (!a) {
       this.kids.forEach((k) => k.setVisible(false));
-      this.gateLeaf.scaleX = 1;
       return;
     }
     if (this.model.arrivals !== this.arrivalsSeen) {
@@ -318,13 +332,10 @@ export class CoopView {
     const route = this.anchors.kidsRoute;
     const gate = route[0];
     const stopX = gate.x + 40 - BUS_DOOR_DX;
-    // the gate swings open for the kids and shuts behind them
-    const open = t > GATE_OPEN[0] && t < GATE_OPEN[1];
-    this.gateLeaf.scaleX = Phaser.Math.Linear(this.gateLeaf.scaleX, open ? GATE_OPEN_SCALE : 1, 0.2);
     const busX =
       t < BUS_IN
-        ? -BUS_W + (stopX + BUS_W) * Phaser.Math.Easing.Cubic.Out(part(0, BUS_IN))
-        : stopX + (GAME_WIDTH + BUS_W - stopX) * Phaser.Math.Easing.Cubic.In(part(BUS_OUT[0], BUS_OUT[1]));
+        ? VIEW.left - BUS_W + (stopX - VIEW.left + BUS_W) * Phaser.Math.Easing.Cubic.Out(part(0, BUS_IN))
+        : stopX + (VIEW.right + BUS_W - stopX) * Phaser.Math.Easing.Cubic.In(part(BUS_OUT[0], BUS_OUT[1]));
     this.bus.setX(busX);
     if (!this.kidsOut && t >= KID_HOP[0]) {
       this.kidsOut = true;
@@ -382,23 +393,10 @@ export class CoopView {
     }
   }
 
-  /** Cell highlights (each raccoon's cell and where it could do something useful), drying bars, washing ring, folding bar. */
+  /** Drying bars and the washing ring. */
   private drawOverlay(): void {
-    const g = this.ground.clear();
     const top = this.top.clear();
     const m = this.model;
-    const grid = this.anchors.grid;
-    const pts = (c: CellPos) => grid.cellCorners(c.col, c.row).map((p) => new Phaser.Math.Vector2(p.x, p.y));
-    const pulse = 0.75 + 0.25 * Math.sin(this.time * 5);
-
-    this.players.forEach((v, i) => {
-      for (const target of m.targets(i)) {
-        g.fillStyle(v.color, pulse * TARGET_FILL_ALPHA).fillPoints(pts(target), true);
-        g.lineStyle(TARGET_WIDTH + 4, PAL.outline, pulse * 0.6).strokePoints(pts(target), true);
-        g.lineStyle(TARGET_WIDTH, v.color, pulse).strokePoints(pts(target), true);
-      }
-    });
-    m.players.forEach((p, i) => g.lineStyle(4, this.players[i].color, 0.9).strokePoints(pts(p.pos), true));
 
     const bar = (x: number, y: number, k: number, color: number) => {
       const w = 56;
@@ -409,7 +407,7 @@ export class CoopView {
     m.line.slots.forEach((s, i) => {
       if (s.item?.state !== 'wet') return;
       const peg = this.anchors.lineSlots[i];
-      bar(peg.pegX, peg.pegY - 26, 1 - s.dryLeft / s.dryTotal, m.line.raining ? 0x9aa5ab : PAL.teal);
+      bar(peg.pegX, peg.pegY - 26, 1 - s.dryLeft / s.dryTotal, m.line.raining && !m.line.covered ? 0x9aa5ab : PAL.teal);
     });
 
     if (m.washerState === 'washing') {
@@ -421,29 +419,20 @@ export class CoopView {
     }
   }
 
-  /** The arrow of each player bounces over the nearest thing to do. */
-  private updateArrows(): void {
-    const m = this.model;
-    this.arrows.forEach((arrow, i) => {
-      const p = m.players[i].pos;
-      const far = (c: CellPos) => Math.abs(c.col - p.col) + Math.abs(c.row - p.row);
-      const target = m.targets(i).sort((a, b) => far(a) - far(b))[0];
-      arrow.setVisible(!!target);
-      if (!target) return;
-      const at = this.cellPos(target);
-      const slot = m.line.slots.findIndex((s) => s.col === target.col && s.row === target.row);
-      const [wc, wr] = COOP_WASHER_CELL;
-      let y = at.y - 90;
-      let x = at.x;
-      if (slot >= 0) y = this.anchors.lineSlots[slot].pegY - 50;
-      else if (target.col === wc && target.row === wr) [x, y] = [this.washerTop.x + 10, this.washerTop.y - 68];
-      arrow.setPosition(x + (i ? 14 : -14), y - Math.abs(Math.sin(this.time * 5 + i)) * 16);
-    });
+  /** Where a guide's arrow points: just over the clothes on the line, the washer, the basket or what lies on the floor. */
+  private above({ col, row, kind }: Task): { x: number; y: number } {
+    if (kind === 'cover' || kind === 'uncover') return { x: this.anchors.fx.cover.x1, y: this.anchors.fx.cover.y - 26 };
+    if (kind === 'openGate' || kind === 'scare') return { x: this.cell([col, row]).x, y: this.cell([col, row]).y - 130 };
+    const slot = this.anchors.lineSlots.find((s) => s.col === col && s.row === row);
+    if (slot) return { x: slot.pegX, y: slot.pegY - 32 };
+    if (col === COOP_WASHER_CELL[0] && row === COOP_WASHER_CELL[1]) return { x: this.washerTop.x + 10, y: this.washerTop.y - 40 };
+    const at = this.cell([col, row]);
+    return { x: at.x, y: at.y - 58 };
   }
 
   /** In the sun, steam rises from the wet clothes on the line while they dry. */
   private updateSteam(dt: number): void {
-    if (!this.model.line.sunny) return;
+    if (!this.model.line.sunny || this.model.line.covered) return;
     this.steamLeft -= dt;
     if (this.steamLeft > 0) return;
     this.steamLeft = STEAM_EVERY;
@@ -468,10 +457,11 @@ export class CoopView {
 
   /** Floating "+N" over the raccoon that scored. */
   showEvent(e: CoopEvent): void {
-    if (e.points <= 0) return;
+    const word = eventWord(e.kind);
+    if (e.points <= 0 && !word) return;
     const at = this.cellPos(e);
     const text = this.scene.add
-      .text(at.x, at.y - 120, `+${e.points}`, { fontFamily: UI_FONT, fontSize: '56px', color: '#ffe08a', fontStyle: 'bold', stroke: UI.inkCss, strokeThickness: 8 })
+      .text(at.x, at.y - 120, word ?? `+${e.points}`, { fontFamily: UI_FONT, fontSize: '56px', color: '#ffe08a', fontStyle: 'bold', stroke: UI.inkCss, strokeThickness: 8 })
       .setOrigin(0.5)
       .setDepth(1200);
     this.scene.tweens.add({ targets: text, y: text.y - 70, alpha: 0, duration: 1100, ease: 'Cubic.easeOut', onComplete: () => text.destroy() });
