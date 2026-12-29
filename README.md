@@ -60,6 +60,7 @@ Every obstacle and help can be switched off in the menu.
 
 Extras that turn the game upside down, in both modes. All of them are off until you switch them on with the **DLC** button in the menus.
 
+- **Cracow**: thick, dark smog outdoors. Washed clothes are dirty again the moment they are outside.
 - **Natural disasters**: birds, a tornado, diesel cars, locusts, a sandstorm, a flood and the neighbour after a party. They are not fair and not meant to be.
 
 ### Co-op

@@ -104,6 +104,11 @@ Działa też z praniem w łapach. Gdy coś wisi i nadchodzi zagrożenie, zostaje
 Dodatki zmieniające całą grę, w obu trybach, **domyślnie wszystkie wyłączone** (`DLC_IDS` w configu, `session.dlc`). Przycisk „DLC” obok zębatki,
 na ekranie wyboru trybu i w menu ustawiania graczy, otwiera okienko z przełącznikami (`DlcScene`); na przycisku widać, ile jest włączonych.
 
+### Kraków
+Na dworze wisi ciemny, gęsty smog (`src/effects/SmogFx.ts`, `SMOG_*` w configu). Wyprane ubrania są czarne i brudne, gdy tylko znajdą się na dworze
+(`src/game/climate.ts`): w rywalizacji od razu po praniu, bo pomocnik wynosi je do ogrodu; w kooperacji dopiero po wyjściu z domu (w domu smogu nie ma).
+Celowo nie da się więc oddać czystego prania.
+
 ### Klęski żywiołowe
 Celowo niezbalansowane: mają śmieszyć i wszystko psuć.
 Osobny harmonogram (`src/game/disasters.ts`, efekty w `src/effects/DisasterFx.ts`, wartości `DISASTER_*` w configu), niezależny od przeszkód i tempa; daszek nie pomaga. Każda klęska zdarza się raz, zanim któraś się powtórzy.

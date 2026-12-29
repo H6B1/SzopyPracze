@@ -50,6 +50,8 @@ export const pl: Record<TranslationKey, string> = {
   'dlc.title': 'Dodatki DLC',
   'dlc.disasters': 'Klęski żywiołowe',
   'dlcInfo.disasters': 'Tornado, powódź, szarańcza, sąsiad... Zupełnie nie fair.',
+  'dlc.cracow': 'Kraków',
+  'dlcInfo.cracow': 'Gęsty smog. Wyprane ubrania są brudne, gdy tylko znajdą się na dworze.',
   'raccoon.0': 'Rysio',
   'raccoon.1': 'Mela',
   'raccoon.2': 'Bruno',

@@ -22,6 +22,7 @@ import {
 import type { Rng } from '../core/rng';
 import type { FriendAnimal } from './animals';
 import type { DisasterTarget } from './disasters';
+import { exposeToClimate, MILD, type Climate } from './climate';
 import { ClothesLine, dropAll, type PlacedLaundry, type ClothesItem, type GroundItem, type LineSlot, type WindState } from './ClothesLine';
 import { Friend } from './Friend';
 import { Gate } from './Gate';
@@ -109,12 +110,14 @@ export class YardModel implements TaskSource, DisasterTarget {
     slotCells: { col: number; row: number }[],
     /** Whether rain leaves puddles that passing cars splash through. */
     puddles = true,
+    private readonly climate: Climate = MILD,
   ) {
     this.line = new ClothesLine(obstacleRng, tempo, slotCells, { row: Math.min(GARDEN_ROWS - 1, WIRE_ROW + 1), minCol: 0, maxCol: GARDEN_COLS - 1 }, puddles);
     this.player = { col: PLAYER_START_CELL[0], row: PLAYER_START_CELL[1] };
     for (let i = 0; i < START_WET_ITEMS; i++) this.cleanBasket.push(this.newItem('wet'));
     this.spawnLeft = FIRST_SPAWN_DELAY / tempo;
     this.washTotal = WASH_TIME / tempo;
+    this.expose();
   }
 
   // the line's state, for the views and the obstacles
@@ -154,6 +157,13 @@ export class YardModel implements TaskSource, DisasterTarget {
     }
     this.line.update(dt);
     this.gate.update([this.player]);
+    this.expose();
+  }
+
+  /** The whole yard is outdoors; the helper brings the washed clothes out of the house. */
+  private expose(): void {
+    exposeToClimate(this.climate, this.laundry().map((l) => l.item));
+    if (this.helperPhase === 'toClean') exposeToClimate(this.climate, [this.helperItem!]);
   }
 
   /** The player outside the gate has scared the kids with the ball away. */

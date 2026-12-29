@@ -30,6 +30,7 @@ import {
   type ClothesType,
 } from '../config';
 import type { Rng } from '../core/rng';
+import { exposeToClimate, MILD, type Climate } from './climate';
 import { ClothesLine, dropAll, type ClothesItem, type PlacedLaundry } from './ClothesLine';
 import type { DisasterTarget } from './disasters';
 import { Gate } from './Gate';
@@ -42,7 +43,7 @@ export type WasherState = 'open' | 'washing' | 'done';
 
 export interface CoopPlayer {
   pos: CellPos;
-  /** Empty paws, one dirty thing, or a basket of clean ones (wet and dry together). */
+  /** Empty paws, one dirty thing, or a basket of clean ones (wet and dry together); a whole basket can also get dirty outdoors. */
   carrying: ClothesItem[];
 }
 
@@ -125,6 +126,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
     obstacleRng: Rng,
     private readonly tempo: number,
     puddles = true,
+    private readonly climate: Climate = MILD,
   ) {
     this.players = COOP_START.map(([col, row]) => ({ pos: { col, row }, carrying: [] }));
     this.line = new ClothesLine(
@@ -151,6 +153,8 @@ export class CoopModel implements TaskSource, DisasterTarget {
     this.updateKids(dt);
     this.updateWasher(dt);
     this.gate.update(this.positions);
+    // the weather only gets at what is out of the house
+    exposeToClimate(this.climate, this.laundry().filter((l) => this.line.inGarden(l.col)).map((l) => l.item));
   }
 
   private get positions(): CellPos[] {
@@ -239,7 +243,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
   /** Dirty things that still fit into the washer, counting the ones already on the way in somebody's paws. */
   private washerRoom(): number {
     if (this.washerState !== 'open') return 0;
-    return COOP_WASHER_CAPACITY - this.washer.length - this.players.filter((p) => p.carrying[0]?.state === 'dirty').length;
+    return COOP_WASHER_CAPACITY - this.washer.length - this.players.reduce((n, p) => n + (p.carrying[0]?.state === 'dirty' ? p.carrying.length : 0), 0);
   }
 
   /** Things can be laid down anywhere but under the line, at the crank, at the gate and next to a station. */

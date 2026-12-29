@@ -7,10 +7,12 @@ import { audio } from '../audio/AudioEngine';
 import { setMusicForMode } from '../audio/Music';
 import { Clouds } from '../effects/Clouds';
 import { DisasterFx } from '../effects/DisasterFx';
+import { SmogFx } from '../effects/SmogFx';
 import { ObstacleFx } from '../effects/ObstacleFx';
 import { Sun } from '../effects/Sun';
 import { Wind } from '../effects/Wind';
 import { FRIEND_ANIMALS, type FriendAnimal } from '../game/animals';
+import type { Climate } from '../game/climate';
 import type { ClothesLine } from '../game/ClothesLine';
 import { CoopModel, type CoopEvent } from '../game/CoopModel';
 import { CoopView } from '../game/CoopView';
@@ -141,6 +143,8 @@ export class GameScene extends Phaser.Scene {
   private disasterSeed = 0;
   /** The disaster in progress in each yard (empty: none). */
   private struck: YardDisaster[] = [];
+  /** Only with the Cracow DLC. */
+  private smog: SmogFx | null = null;
   private targetRng!: Rng;
   /** Yards affected by the obstacle in progress. */
   private obstacleTargets: number[] = [];
@@ -161,6 +165,7 @@ export class GameScene extends Phaser.Scene {
     this.setUpCameras();
     this.coop = null;
     this.players = [];
+    this.smog = null;
     this.hud = undefined;
     this.inputs = [];
     this.uiParts = [];
@@ -304,6 +309,11 @@ export class GameScene extends Phaser.Scene {
     return anchors;
   }
 
+  /** What the DLC do to everything outdoors. */
+  private get climate(): Climate {
+    return { smog: session.dlc.cracow };
+  }
+
   /** One yard per player, each with its own model and view. */
   private createVersus(seed: number, obstacleSeed: number): void {
     const styles = session.players.slice(0, session.playerCount).map((p) => yardStyleFor(p.raccoon));
@@ -313,9 +323,10 @@ export class GameScene extends Phaser.Scene {
     this.players = this.yards.map((yard, i) => {
       const clothesRng = new Rng(SAME_CLOTHES_FOR_ALL ? seed : seed + i * 7919);
       const hitRng = new Rng(SAME_OBSTACLES_FOR_ALL ? obstacleSeed : obstacleSeed + i * 7919);
-      const model = new YardModel(clothesRng, hitRng, session.tempo, yard.lineSlots, session.obstacles.puddles);
+      const model = new YardModel(clothesRng, hitRng, session.tempo, yard.lineSlots, session.obstacles.puddles, this.climate);
       return { model, view: new YardView(this, model, yard, session.players[i].raccoon) };
     });
+    if (this.climate.smog) this.smog = new SmogFx(this, null);
   }
 
   /** One shared house and garden; the obstacles only see the garden (as one yard). */
@@ -323,15 +334,17 @@ export class GameScene extends Phaser.Scene {
     const anchors = this.setStatics(coopLineGroundY(gardenGrid(coopLeft(), COOP_COLS, COOP_ROWS)), drawCoopScene);
     anchors.walls.forEach((wall) => addPiece(this, wall));
     this.yards = [anchors.fx];
-    const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, activeObstacles().puddles);
+    const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, activeObstacles().puddles, this.climate);
     const raccoons = model.players.map((_, i) => session.players[i].raccoon);
     this.coop = { model, view: new CoopView(this, model, anchors, raccoons) };
+    if (this.climate.smog) this.smog = new SmogFx(this, anchors.house);
   }
 
   update(_time: number, delta: number): void {
     this.wind.update(delta);
     this.clouds.update(delta, this.wind.cloudPush);
     this.sun.update(delta);
+    this.smog?.update(delta / 1000);
     if (this.ended || isUpright()) return;
 
     const dt = (Math.min(delta, 100) / 1000) * this.timeScale;
@@ -419,7 +432,10 @@ export class GameScene extends Phaser.Scene {
     this.choice = null;
     this.uiParts = this.uiParts.filter((part) => part !== choice);
     choice.destroy();
-    if (!choice.result) return;
+    if (!choice.result) {
+      if (session.dlc.cracow) this.asUi(() => this.banner.show(t('dlc.cracow'), t('dlcInfo.cracow'), ICON.smog, true, GOAL_TIME));
+      return;
+    }
     this.lessons = new Lessons();
     session.tutorialSeen = true;
     saveSession();

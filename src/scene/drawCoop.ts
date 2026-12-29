@@ -44,6 +44,8 @@ export interface CoopAnchors {
   kidsRoute: Point[];
   /** Point on the stairs `u` of the way up (0: on the floor at the bottom step, 1: on the top step), with the floor y under it (for the depth). */
   stairs: (u: number) => Point & { groundY: number };
+  /** Outline of the whole house as seen on the screen. */
+  house: Point[];
   /** The inner walls, to be placed with addPiece (they sort with the raccoons). */
   walls: Piece[];
 }
@@ -169,6 +171,13 @@ function upperSlab(g: G, a: Point, b: Point): void {
   const h = BACK_WALL_H;
   poly(g, toPts([up(a, h), up(b, h), up(b, h + SLAB_H), up(a, h + SLAB_H)]), SECTION, PAL.outline, 2);
   poly(g, toPts([up(a, h + SLAB_H - 5), up(b, h + SLAB_H - 5), up(b, h + SLAB_H), up(a, h + SLAB_H)]), PAL.wood, PAL.outline, 2);
+}
+
+/** The silhouette of the cut-open house: the floor, the left and the back wall with the slab over them. */
+function houseOutline(grid: GardenGrid): Point[] {
+  const h = BACK_WALL_H + SLAB_H;
+  const [fl, bl, br, fr] = [grid.corner(0, COOP_ROWS), grid.corner(0, 0), grid.corner(COOP_GARDEN_COL, 0), grid.corner(COOP_GARDEN_COL, COOP_ROWS)];
+  return [{ x: fl.x - WALL_T, y: fl.y + 8 }, up({ x: fl.x - WALL_T, y: fl.y }, h), up(fl, h), up(bl, h), up(br, h), br, fr, { x: fr.x, y: fr.y + 8 }];
 }
 
 /** The front edge of the house floor: the cut floor slab in section, so the open front reads as deliberate. */
@@ -567,5 +576,5 @@ export function drawCoopScene(layers: { ground: G; line: G; front: G }): CoopAnc
     cover: { x0: poleXl, x1: poleXr, y: topY + 8 },
     gate,
   };
-  return { grid, gardenGrid: garden, lineSlots, chute, fx, kidsRoute, stairs: (u) => stairsAt(grid, u), walls: wallPieces(grid) };
+  return { grid, gardenGrid: garden, lineSlots, chute, fx, kidsRoute, stairs: (u) => stairsAt(grid, u), walls: wallPieces(grid), house: houseOutline(grid) };
 }

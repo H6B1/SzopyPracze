@@ -203,7 +203,7 @@ export class CoopView {
         this.scene.tweens.add({ targets: v.body, x: to.x, y: to.y, duration: MOVE_TIME * 1000, ease: 'Sine.easeOut' });
       }
       v.body.setDepth(floorDepth(v.body.x, v.body.y, 0.2));
-      const dirty = p.carrying[0]?.state === 'dirty';
+      const dirty = p.carrying.length === 1 && p.carrying[0].state === 'dirty'; // a basket that got dirty stays a basket
       setClothes(v.dirty, dirty ? p.carrying[0] : null);
       v.basket.setVisible(!dirty && p.carrying.length > 0);
       v.clothes.forEach((img, k) => setClothes(img, dirty ? null : p.carrying[k]));

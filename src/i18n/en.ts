@@ -48,6 +48,8 @@ export const en = {
   'dlc.title': 'DLC',
   'dlc.disasters': 'Natural disasters',
   'dlcInfo.disasters': 'Tornado, flood, locusts, the neighbour... Not fair at all.',
+  'dlc.cracow': 'Cracow',
+  'dlcInfo.cracow': 'Thick smog. Washed clothes are dirty the moment they are outside.',
   'raccoon.0': 'Rocky',
   'raccoon.1': 'Daisy',
   'raccoon.2': 'Bruno',

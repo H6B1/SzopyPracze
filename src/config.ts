@@ -146,8 +146,12 @@ export const BUS_ARRIVE_TIME = 2.6; // s for the school bus to pull up (visual);
 export const KIDS_PLAY_TIME = 2.4; // s the kids play on the sidewalk before kicking the ball over the fence; a raccoon in front of the gate scares them away
 
 // ---- DLC: extras that change the whole game, all off by default (switched on in the DLC window of the menus) ----
-export const DLC_IDS = ['disasters'] as const;
+export const DLC_IDS = ['disasters', 'cracow'] as const;
 export type DlcId = (typeof DLC_IDS)[number];
+
+// ---- DLC: Cracow (smog outdoors: washed clothes are black again as soon as they leave the house) ----
+export const SMOG_ALPHA = 0.6; // how dark the smog is (0..1)
+export const SMOG_PUFFS = 34; // clouds of smoke drifting in it
 
 // ---- DLC: natural disasters ----
 // Not balanced on purpose: every now and then something absurd wrecks everything. Not affected by tempo, and no cover helps.
