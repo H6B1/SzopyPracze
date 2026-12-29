@@ -38,6 +38,7 @@ export const ICON = {
   windLight: 'icon-wind-light',
   sun: 'icon-sun',
   friend: 'icon-friend',
+  disaster: 'icon-disaster',
 } as const;
 
 const CORAL = '#e2674a';
@@ -125,6 +126,13 @@ const ICONS: Record<string, IconDef> = {
     body:
       `<path d="M32 32 L60.8 28.5 L60.8 35.5 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L54.8 49.9 L49.9 54.8 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L35.5 60.8 L28.5 60.8 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L14.1 54.8 L9.2 49.9 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L3.2 35.5 L3.2 28.5 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L9.2 14.1 L14.1 9.2 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L28.5 3.2 L35.5 3.2 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L49.9 9.2 L54.8 14.1 Z" fill="#ffb347" ${stroke}/>` +
       `<circle cx="32" cy="32" r="15" fill="#ffd25a" ${stroke}/>`,
+  },
+  [ICON.disaster]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M32 6 L60 56 H4 Z" fill="#e0b04a" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>` +
+      `<path d="M32 23 V39" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="48" r="3.5" fill="${INK}"/>`,
   },
   [ICON.friend]: {
     w: 64,

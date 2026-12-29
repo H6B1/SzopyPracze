@@ -6,6 +6,7 @@ export type TaskKind =
   | 'uncover' // roll the cover back: wet clothes dry slowly under it
   | 'openGate' // kids with a ball are coming: go and scare them away
   | 'scare' // stand outside the gate until the kids run away (no action needed)
+  | 'hide' // locusts: into the house
   | 'takeWet' // washed clothes from the clean basket
   | 'takeWash' // co-op: the whole wash out of the washer
   | 'takeDirty' // co-op: dirty clothes from the floor
@@ -49,7 +50,7 @@ export interface NextTask {
 export const STEPS: Record<Dir, readonly [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 /** Dangers that can't wait: the way to them comes first, however far. */
 export function isUrgent({ kind }: Task): boolean {
-  return kind === 'cover' || kind === 'openGate' || kind === 'scare';
+  return kind === 'cover' || kind === 'openGate' || kind === 'scare' || kind === 'hide';
 }
 
 const DIRS = Object.keys(STEPS) as Dir[];

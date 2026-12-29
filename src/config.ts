@@ -145,6 +145,25 @@ export const BALL_FLIGHT_TIME = 0.9; // s (visual)
 export const BUS_ARRIVE_TIME = 2.6; // s for the school bus to pull up (visual); the kids then hop out and kick the ball
 export const KIDS_PLAY_TIME = 2.4; // s the kids play on the sidewalk before kicking the ball over the fence; a raccoon in front of the gate scares them away
 
+// ---- Natural disasters (the "DLC", on by default, switched off in the settings) ----
+// Not balanced on purpose: every now and then something absurd wrecks everything. Not affected by tempo, and no cover helps.
+export const DISASTER_TYPES = ['birds', 'tornado', 'diesel', 'locusts', 'sandstorm', 'flood', 'neighbour'] as const;
+export type DisasterType = (typeof DISASTER_TYPES)[number];
+export const FIRST_DISASTER_DELAY = 12; // s before the first disaster is announced
+export const DISASTER_MIN_INTERVAL = 6; // s of peace between disasters
+export const DISASTER_MAX_INTERVAL = 12;
+export const DISASTER_WARNING_TIME = 3; // s from the announcement (the eagle's screech, the siren) to the disaster
+export const DISASTER_DURATION: Record<DisasterType, number> = { birds: 7, tornado: 8, diesel: 7, locusts: 9, sandstorm: 9, flood: 10, neighbour: 15 }; // s
+/** s after the start when a disaster hits everything at once (the tornado hits each yard when it gets there). */
+export const DISASTER_STRIKE = { birds: 5, diesel: 2.5, flood: 2.5 } as const;
+export const DISASTER_HIT_INTERVAL = { birds: 0.35, locusts: 0.9, sandstorm: 1 } as const; // s between single pieces of laundry hit
+export const DISASTER_SHOVE_INTERVAL = { sandstorm: 0.9, flood: 1.1, tornado: 0.35, neighbour: 0.6 } as const; // s between shoves of the raccoons
+export const LOCUST_BITE_INTERVAL = 1; // s between bites of a raccoon that isn't hiding in the house
+export const LOCUST_BITE_POINTS = 2; // points lost per bite (never below 0)
+export const NEIGHBOUR_SPEED = 2.4; // cells per second
+export const NEIGHBOUR_LEAVE_TIME = 3.5; // s before the end when the neighbour staggers home
+export const NEIGHBOUR_SPILL = 3; // pieces pulled out of a basket at once
+
 // ---- Controls ----
 export const KEY_BINDINGS = [
   { up: 'W', down: 'S', left: 'A', right: 'D', action: 'SPACE' },

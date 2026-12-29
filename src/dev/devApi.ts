@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { type ClothesType, type GameMode, type ObstacleType } from '../config';
+import { DISASTER_TYPES, type ClothesType, type DisasterType, type GameMode, type ObstacleType } from '../config';
 import { session, saveSession, type SessionSettings } from '../core/session';
 import { FRIEND_ANIMALS, type FriendAnimal } from '../game/animals';
 import type { ClothesState } from '../game/YardModel';
@@ -30,6 +30,8 @@ export interface DevApi {
   speed(k: number): void;
   /** Starts an event now, whether switched on or not (`animal`: the same friend for everybody): 'rain' | 'sun' | 'friend' | 'bird' | 'ball' | 'windLight' | 'windStrong'. */
   event(type: DevEvent, options?: { duration?: number; jobs?: number; animal?: FriendAnimal }): void;
+  /** Starts a natural disaster now (they must be switched on in the settings). */
+  disaster(type: DisasterType): void;
   /** Hangs clothes on a line slot of a player (0-based), e.g. hang(0, 1, 'shirt', 'dry'). */
   hang(player: number, slot: number, type?: ClothesType, state?: ClothesState): void;
   /** Puts wet clothes into a player's clean basket. */
@@ -73,6 +75,7 @@ export function installDevApi(game: Phaser.Game): void {
         'szopy.speed(4)                         match speed multiplier',
         'szopy.event("sun" | "friend" | "rain" | "bird" | "ball" | "windLight" | "windStrong", { duration, jobs, animal })',
         `                                       animals: ${FRIEND_ANIMALS.join(', ')}`,
+        `szopy.disaster("flood")                 ${DISASTER_TYPES.join(', ')}`,
         'szopy.hang(player, slot, "shirt", "dry")  clothes on the line',
         'szopy.basket(player, 2)                wet clothes in the clean basket',
         'szopy.time(30)                         seconds left',
@@ -107,6 +110,7 @@ export function installDevApi(game: Phaser.Game): void {
         match().forceObstacle(type, options);
       }
     },
+    disaster: (type) => match().forceDisaster(type),
     hang: (player, slot, type = 'shirt', state = 'wet') => {
       const m = model(player);
       const s = m.slots[slot];

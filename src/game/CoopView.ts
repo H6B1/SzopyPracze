@@ -24,7 +24,7 @@ import { CoverView } from './CoverView';
 import { GateView } from './GateView';
 import { Guide } from './Guide';
 import type { Task } from './tasks';
-import { BUS_DOOR_DX, BUS_W, TEX, WET_TINT } from './textures';
+import { BUS_DOOR_DX, BUS_W, SOOT_TINT, TEX, WET_TINT } from './textures';
 import type { CellPos } from './YardModel';
 
 type Cell = readonly [number, number];
@@ -76,7 +76,8 @@ function setClothes(img: Phaser.GameObjects.Image, c: ClothesItem | null | undef
   img.setVisible(!!c);
   if (!c) return;
   img.setTexture(TEX.clothes(c.type, c.state === 'dirty'));
-  if (c.state === 'wet') img.setTint(WET_TINT);
+  if (c.sooty) img.setTint(SOOT_TINT);
+  else if (c.state === 'wet') img.setTint(WET_TINT);
   else img.clearTint();
 }
 
@@ -228,7 +229,7 @@ export class CoopView {
 
   /** Piles of clothes on the floor: rebuilt when anything in them changes. */
   private syncPiles(): void {
-    const key = this.model.piles.map((p) => `${p.col},${p.row}:${p.items.map((i) => `${i.id}${i.state[0]}`).join('.')}`).join('|');
+    const key = this.model.piles.map((p) => `${p.col},${p.row}:${p.items.map((i) => `${i.id}${i.state[0]}${i.sooty ? 's' : ''}`).join('.')}`).join('|');
     if (key === this.pileKey) return;
     this.pileKey = key;
     this.pileImages.forEach((o) => o.destroy());
@@ -422,7 +423,7 @@ export class CoopView {
   /** Where a guide's arrow points: just over the clothes on the line, the washer, the basket or what lies on the floor. */
   private above({ col, row, kind }: Task): { x: number; y: number } {
     if (kind === 'cover' || kind === 'uncover') return { x: this.anchors.fx.cover.x1, y: this.anchors.fx.cover.y - 26 };
-    if (kind === 'openGate' || kind === 'scare') return { x: this.cell([col, row]).x, y: this.cell([col, row]).y - 130 };
+    if (kind === 'openGate' || kind === 'scare' || kind === 'hide') return { x: this.cell([col, row]).x, y: this.cell([col, row]).y - 130 };
     const slot = this.anchors.lineSlots.find((s) => s.col === col && s.row === row);
     if (slot) return { x: slot.pegX, y: slot.pegY - 32 };
     if (col === COOP_WASHER_CELL[0] && row === COOP_WASHER_CELL[1]) return { x: this.washerTop.x + 10, y: this.washerTop.y - 40 };

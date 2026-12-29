@@ -3,7 +3,7 @@ import { CLEAN_BASKET_CELL, DIRTY_BASKET_CELL, DRY_CRATE_CELL, GARDEN_ROWS, MOVE
 import { lineGroundY, type YardAnchors } from '../scene/drawYard';
 import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
-import { TEX, WET_TINT } from './textures';
+import { SOOT_TINT, TEX, WET_TINT } from './textures';
 import { eventWord } from '../i18n';
 import { CoverView } from './CoverView';
 import type { Friend } from './Friend';
@@ -37,7 +37,8 @@ function setClothes(img: Phaser.GameObjects.Image, item: ClothesItem | null): vo
   img.setVisible(!!item);
   if (!item) return;
   img.setTexture(TEX.clothes(item.type, item.state === 'dirty'));
-  if (item.state === 'wet') img.setTint(WET_TINT);
+  if (item.sooty) img.setTint(SOOT_TINT);
+  else if (item.state === 'wet') img.setTint(WET_TINT);
   else img.clearTint();
 }
 
@@ -151,7 +152,7 @@ export class YardView {
       this.scene.tweens.killTweensOf(this.player);
       this.scene.tweens.add({ targets: this.player, x: to.x, y: to.y, duration: MOVE_TIME * 1000, ease: 'Sine.easeOut' });
     }
-    this.player.setDepth(groundDepth(this.player.y) + 0.2);
+    this.player.setVisible(!m.indoors).setDepth(groundDepth(this.player.y) + 0.2);
     setClothes(this.carried, m.carrying);
 
     // helper
@@ -306,7 +307,7 @@ export class YardView {
   /** Where the guide's arrow points: just over the clothes on the line, a basket, or what lies on the lawn. */
   private above({ col, row, kind }: Task): { x: number; y: number } {
     if (kind === 'cover' || kind === 'uncover') return { x: this.yard.cover.x1, y: this.yard.cover.y - 26 };
-    if (kind === 'openGate' || kind === 'scare') return { x: this.cell(col, row).x, y: this.cell(col, row).y - 130 };
+    if (kind === 'openGate' || kind === 'scare' || kind === 'hide') return { x: this.cell(col, row).x, y: this.cell(col, row).y - 130 };
     const slot = this.yard.lineSlots.find((s) => s.col === col && s.row === row);
     if (slot) return { x: slot.pegX, y: slot.pegY - 32 };
     const at = this.cell(col, row);

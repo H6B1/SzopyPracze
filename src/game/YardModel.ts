@@ -21,7 +21,8 @@ import {
 } from '../config';
 import type { Rng } from '../core/rng';
 import type { FriendAnimal } from './animals';
-import { ClothesLine, type ClothesItem, type GroundItem, type LineSlot, type WindState } from './ClothesLine';
+import type { DisasterTarget } from './disasters';
+import { ClothesLine, dropAll, type PlacedLaundry, type ClothesItem, type GroundItem, type LineSlot, type WindState } from './ClothesLine';
 import { Friend } from './Friend';
 import { Gate } from './Gate';
 import { STEPS, type Task, type TaskSource, type WaitKind } from './tasks';
@@ -32,7 +33,7 @@ export type Dir = 'up' | 'down' | 'left' | 'right';
 
 /** Something the view may want to celebrate (points popup, sound later). */
 export interface YardEvent {
-  kind: 'take' | 'hang' | 'unhang' | 'deliver' | 'pickUp' | 'returnDirty' | 'putBack' | 'putDown' | 'cover' | 'uncover' | 'openGate' | 'closeGate' | 'scare';
+  kind: 'take' | 'hang' | 'unhang' | 'deliver' | 'pickUp' | 'returnDirty' | 'putBack' | 'putDown' | 'cover' | 'uncover' | 'openGate' | 'closeGate' | 'scare' | 'hide';
   points: number;
   item: ClothesItem | null; // null: nothing to do with clothes
   col: number;
@@ -66,7 +67,7 @@ function besideBasket([col, row]: readonly [number, number]): CellPos {
  * Game state of one player's yard: baskets, helper, drying line, the player and their score.
  * Pure logic driven by `update(dt)`, so pausing the scene pauses everything.
  */
-export class YardModel implements TaskSource {
+export class YardModel implements TaskSource, DisasterTarget {
   readonly dirtyBasket: ClothesItem[] = [];
   readonly cleanBasket: ClothesItem[] = [];
   /** New dirty clothes flying out of the house window into the dirty basket; `left`: s until they land. */
@@ -76,6 +77,10 @@ export class YardModel implements TaskSource {
   readonly player: CellPos;
   readonly gate = new Gate({ col: GATE_COL, row: GARDEN_ROWS - 1 });
   carrying: ClothesItem | null = null;
+  /** Locusts are about: the door is open to hide behind it. */
+  locusts = false;
+  /** The player hides in the house. */
+  indoors = false;
   score = 0;
   /** A friend visiting and helping (null when nobody is there). */
   friend: Friend | null = null;
@@ -158,10 +163,28 @@ export class YardModel implements TaskSource {
   }
 
   move(dir: Dir): boolean {
+    if (this.indoors) {
+      if (dir !== 'down') return false;
+      this.indoors = false;
+      return true;
+    }
+    if (this.locusts && dir === 'up' && this.atDoor) {
+      this.hide();
+      return true;
+    }
     if (!this.canStep(this.player, dir)) return false;
     this.player.col += STEPS[dir][0];
     this.player.row += STEPS[dir][1];
     return true;
+  }
+
+  private get atDoor(): boolean {
+    return this.player.col === GATE_COL && this.player.row === 0;
+  }
+
+  private hide(): void {
+    this.indoors = true;
+    this.events.push({ kind: 'hide', points: 0, item: null, ...this.player });
   }
 
   // ---- what to do next (see tasks.ts) ----
@@ -187,6 +210,8 @@ export class YardModel implements TaskSource {
   }
 
   tasks(): Task[] {
+    if (this.indoors) return [];
+    if (this.locusts) return [{ kind: 'hide', col: GATE_COL, row: 0 }];
     const { needsCover, needsUncover } = this.line;
     const crank: Task[] = needsCover || needsUncover ? [{ kind: needsCover ? 'cover' : 'uncover', col: COVER_CELL[0], row: COVER_CELL[1] }] : [];
     const gate = this.slots.some((s) => s.item) ? this.gate.tasks() : []; // the ball only matters when something hangs
@@ -230,6 +255,11 @@ export class YardModel implements TaskSource {
    * clothes go back where they came from (with the point for taking or hanging them), or down on the lawn.
    */
   action(): YardEvent | null {
+    if (this.indoors) return null;
+    if (this.locusts && this.atDoor) {
+      this.indoors = true;
+      return { kind: 'hide', points: 0, item: null, ...this.player };
+    }
     const { col, row } = this.player;
     // stations are used from a cell next to them (sharing a side)
     const at = (cell: readonly [number, number]) => Math.abs(cell[0] - col) + Math.abs(cell[1] - row) === 1;
@@ -334,6 +364,38 @@ export class YardModel implements TaskSource {
     if (!this.friend) this.friend = new Friend(this, this.tempo, jobs, animal);
   }
 
+  // ---- disasters (see disasters.ts) ----
+
+  laundry(): PlacedLaundry[] {
+    const at = (where: PlacedLaundry['where'], items: ClothesItem[], col: number, row: number) => items.map((item) => ({ where, item, col, row }));
+    return [
+      ...this.line.laundry(),
+      ...at('store', this.dirtyBasket, ...DIRTY_BASKET_CELL),
+      ...at('store', this.cleanBasket, ...CLEAN_BASKET_CELL),
+      ...at('paws', this.carrying ? [this.carrying] : [], this.player.col, this.player.row),
+    ];
+  }
+
+  removeLaundry(gone: ReadonlySet<ClothesItem>): void {
+    this.line.removeLaundry(gone);
+    dropAll(this.dirtyBasket, (i) => gone.has(i));
+    dropAll(this.cleanBasket, (i) => gone.has(i));
+    if (this.carrying && gone.has(this.carrying)) this.carrying = null;
+  }
+
+  outdoors(): CellPos[] {
+    return this.indoors ? [] : [this.player];
+  }
+
+  shove(dir: Dir, who: (pos: CellPos) => boolean = () => true): void {
+    if (!this.indoors && who(this.player) && this.canStep(this.player, dir)) this.move(dir);
+  }
+
+  setLocusts(on: boolean): void {
+    this.locusts = on;
+    if (!on) this.indoors = false;
+  }
+
   // ---- obstacles and weather (on the line) ----
 
   splashByCar(): number[] {
@@ -392,6 +454,7 @@ export class YardModel implements TaskSource {
         this.washLeft -= dt;
         if (this.washLeft <= 0) {
           this.helperItem!.state = 'wet';
+          delete this.helperItem!.sooty;
           this.walk(besideBasket(CLEAN_BASKET_CELL), 'toClean');
         }
         return;

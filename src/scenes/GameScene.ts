@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
-import { COOP_COLS, COOP_ROWS, HELP_OPTIONS, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, type ObstacleOption, type ObstacleType } from '../config';
+import { COOP_COLS, COOP_ROWS, HELP_OPTIONS, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, type DisasterType, type ObstacleOption, type ObstacleType } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { activeObstacles, activePlayerCount, optionAvailable, saveSession, session } from '../core/session';
 import { onViewChange, VIEW } from '../core/view';
 import { audio } from '../audio/AudioEngine';
 import { setMusicForMode } from '../audio/Music';
 import { Clouds } from '../effects/Clouds';
+import { DisasterFx } from '../effects/DisasterFx';
 import { ObstacleFx } from '../effects/ObstacleFx';
 import { Sun } from '../effects/Sun';
 import { Wind } from '../effects/Wind';
@@ -13,6 +14,7 @@ import { FRIEND_ANIMALS, type FriendAnimal } from '../game/animals';
 import type { ClothesLine } from '../game/ClothesLine';
 import { CoopModel, type CoopEvent } from '../game/CoopModel';
 import { CoopView } from '../game/CoopView';
+import { DisasterScheduler, YardDisaster, type DisasterEvent } from '../game/disasters';
 import { Hud } from '../game/Hud';
 import { KeyboardInput } from '../game/KeyboardInput';
 import { ObstacleScheduler, threatTime, type Obstacle, type ObstacleEvent } from '../game/ObstacleScheduler';
@@ -31,7 +33,7 @@ import { addPiece } from '../scene/pieces';
 import { coopLeft, coopLineGroundY, drawCoopScene } from '../scene/drawCoop';
 import { drawHills, drawSky } from '../scene/drawBackdrop';
 import { drawYards, FRONT_LAYER_Y, lineGroundY, type YardAnchors, type YardLayers } from '../scene/drawYard';
-import { gardenGrid } from '../scene/gardenGrid';
+import { gardenGrid, type GardenGrid } from '../scene/gardenGrid';
 import { layoutGame, toScreenX, type GameLayout } from '../scene/gameLayout';
 import { CELL_W, FENCE_Y, YARD_BACK_Y, YARD_SHEAR, YARD_WIDTH, yardLeft } from '../scene/layout';
 import { drawStreet } from '../scene/drawStreet';
@@ -59,6 +61,7 @@ const YARD_SOUNDS: Record<YardEvent['kind'], Sfx> = {
   openGate: 'load',
   closeGate: 'load',
   scare: 'kids',
+  hide: 'load',
 };
 
 /** Sound of each co-op event. */
@@ -133,6 +136,11 @@ export class GameScene extends Phaser.Scene {
   private obstacles!: ObstacleScheduler;
   private obstacleFx!: ObstacleFx;
   private traffic!: Traffic;
+  private disasters!: DisasterScheduler;
+  private disasterFx!: DisasterFx;
+  private disasterSeed = 0;
+  /** The disaster in progress in each yard (empty: none). */
+  private struck: YardDisaster[] = [];
   private targetRng!: Rng;
   /** Yards affected by the obstacle in progress. */
   private obstacleTargets: number[] = [];
@@ -182,6 +190,10 @@ export class GameScene extends Phaser.Scene {
       kidsScared: (i) => this.modelOf(i).scareKids(),
       kidsKicked: (i) => (this.modelOf(i).gate.kids = false),
     });
+    this.disasterSeed = obstacleSeed + 4;
+    this.disasters = new DisasterScheduler(new Rng(this.disasterSeed));
+    this.disasterFx = new DisasterFx(this, this.disasterGrids);
+    this.struck = [];
     this.timeLeft = session.durationMin * 60;
     this.ended = false;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -332,6 +344,7 @@ export class GameScene extends Phaser.Scene {
     this.traffic.paused = this.obstacleFx.roadBlocked || !!this.coop?.view.busInStreet; // a school bus stands in the street
     for (const car of this.traffic.update(dt)) this.obstacleFx.addCar(car);
     this.obstacleFx.update(dt);
+    this.updateDisasters(dt);
     if (this.coop) this.updateCoop(dt, this.coop);
     this.players.forEach(({ model, view }, i) => {
       const cmd = this.inputs[i].poll(dt);
@@ -444,6 +457,39 @@ export class GameScene extends Phaser.Scene {
 
   private modelOf(i: number): YardModel | CoopModel {
     return this.coop ? this.coop.model : this.players[i].model;
+  }
+
+  /** Where everything is, in the cells the models use (co-op: the house too). */
+  private get disasterGrids(): GardenGrid[] {
+    return this.coop ? [gardenGrid(coopLeft(), COOP_COLS, COOP_ROWS)] : this.yards.map((y) => y.grid);
+  }
+
+  private updateDisasters(dt: number): void {
+    for (const e of this.disasters.update(dt, session.disasters)) this.handleDisaster(e);
+    this.struck.forEach((disaster, i) => {
+      for (const mishap of disaster.update(dt)) this.disasterFx.mishap(i, mishap);
+    });
+    this.disasterFx.update(dt, this.struck.map((d) => d.neighbour?.pos ?? null));
+  }
+
+  private handleDisaster({ phase, type }: DisasterEvent): void {
+    if (phase === 'warn') {
+      this.asUi(() => this.banner.show(t(`disaster.${type}`), t(`disasterInfo.${type}`), ICON.disaster, true, EVENT_INFO_TIME));
+      this.disasterFx.warn(type);
+    } else if (phase === 'start') {
+      const count = this.yards.length;
+      this.struck = this.yards.map((_, i) => new YardDisaster(type, this.modelOf(i), new Rng(this.disasterSeed + 1), (i + 0.5) / count));
+      this.disasterFx.start(type);
+    } else {
+      this.struck.forEach((disaster) => disaster.end());
+      this.struck = [];
+      this.disasterFx.end();
+    }
+  }
+
+  /** Starts a disaster right away (dev API). */
+  forceDisaster(type: DisasterType): void {
+    this.disasters.force(type);
   }
 
   private handleObstacle({ phase, obstacle }: ObstacleEvent): void {

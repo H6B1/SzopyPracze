@@ -37,7 +37,7 @@ export function raccoonName(index: number): string {
   return t(`raccoon.${index}` as TranslationKey);
 }
 
-const EVENT_WORDS: Record<string, TranslationKey> = { cover: 'event.covered', uncover: 'event.uncovered', scare: 'event.scare' };
+const EVENT_WORDS: Record<string, TranslationKey> = { cover: 'event.covered', uncover: 'event.uncovered', scare: 'event.scare', hide: 'event.hide' };
 
 /** The word that pops up over a raccoon for some things it does (null: no word). */
 export function eventWord(kind: string): string | null {

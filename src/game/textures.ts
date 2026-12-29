@@ -41,6 +41,8 @@ export const CAR_PAINTS = [PAL.mustard, PAL.teal, PAL.coral, 0x8f86b8, 0xf2efe6]
 
 /** Tint applied to clean clothes while they are wet. */
 export const WET_TINT = 0x8db4d6;
+/** Tint of clothes black with exhaust fumes. */
+export const SOOT_TINT = 0x3a3a3a;
 
 const INK = PAL.outline;
 export const CLOTHES_COLORS: Record<ClothesType, number> = {

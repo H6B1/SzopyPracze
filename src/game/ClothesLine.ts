@@ -19,6 +19,8 @@ export interface ClothesItem {
   state: ClothesState;
   /** How dry wet clothes were when taken off the line early (0..1); hung again they go on from there. */
   dried?: number;
+  /** Black with exhaust fumes (until washed). */
+  sooty?: boolean;
 }
 
 export interface LineSlot {
@@ -37,6 +39,19 @@ export interface GroundItem {
   row: number;
   /** Slot it fell from (for the falling animation); -1: a player laid it down. */
   fromSlot: number;
+}
+
+/** A piece of laundry anywhere in a yard (`store`: in a basket or a pile). */
+export interface PlacedLaundry {
+  where: 'line' | 'ground' | 'store' | 'paws';
+  item: ClothesItem;
+  col: number;
+  row: number;
+}
+
+/** Removes the matching elements of an array in place. */
+export function dropAll<T>(items: T[], gone: (item: T) => boolean): void {
+  items.splice(0, items.length, ...items.filter((i) => !gone(i)));
 }
 
 export type WindState = 'none' | 'light' | 'strong';
@@ -208,7 +223,8 @@ export class ClothesLine {
     if (!this.covered) this.soak();
   }
 
-  private soak(): void {
+  /** Makes everything clean on the line and the lawn wet through. */
+  soak(): void {
     for (const s of this.slots) {
       if (s.item && s.item.state !== 'dirty') {
         s.item.state = 'wet';
@@ -220,6 +236,30 @@ export class ClothesLine {
       item.state = 'wet';
       delete item.dried;
     }
+  }
+
+  /** Something thrown about lands on the lawn in front of the line. */
+  spill(item: ClothesItem, col: number): void {
+    this.ground.push({ item, col: Math.max(this.drop.minCol, Math.min(this.drop.maxCol, col)), row: this.drop.row, fromSlot: -1 });
+  }
+
+  /** Whether a column belongs to the garden (in co-op the house comes first). */
+  inGarden(col: number): boolean {
+    return col >= this.drop.minCol;
+  }
+
+  /** Everything on the line and the lawn, and where it is. */
+  laundry(): PlacedLaundry[] {
+    return [
+      ...this.slots.flatMap(({ item, col, row }) => (item ? [{ where: 'line' as const, item, col, row }] : [])),
+      ...this.ground.map(({ item, col, row }) => ({ where: 'ground' as const, item, col, row })),
+    ];
+  }
+
+  /** Takes these pieces off the line and the lawn for good. */
+  removeLaundry(gone: ReadonlySet<ClothesItem>): void {
+    for (const s of this.slots) if (s.item && gone.has(s.item)) s.item = null;
+    dropAll(this.ground, (g) => gone.has(g.item));
   }
 
   setWind(strength: WindState): void {

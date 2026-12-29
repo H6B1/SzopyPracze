@@ -30,7 +30,8 @@ import {
   type ClothesType,
 } from '../config';
 import type { Rng } from '../core/rng';
-import { ClothesLine, type ClothesItem } from './ClothesLine';
+import { ClothesLine, dropAll, type ClothesItem, type PlacedLaundry } from './ClothesLine';
+import type { DisasterTarget } from './disasters';
 import { Gate } from './Gate';
 import { STEPS, type Task, type TaskSource, type WaitKind } from './tasks';
 import type { CellPos, Dir } from './YardModel';
@@ -90,13 +91,15 @@ export function coopWallBetween(a: CellPos, b: CellPos): boolean {
  * The clean basket takes wet and dry clothes together, so there is always something to do and nothing can go wrong.
  * Pure logic driven by `update(dt)`.
  */
-export class CoopModel implements TaskSource {
+export class CoopModel implements TaskSource, DisasterTarget {
   readonly players: CoopPlayer[];
   readonly piles: Pile[] = [];
   /** The drying line in the garden, with the weather (same as in versus). */
   readonly line: ClothesLine;
   readonly gate = new Gate({ col: COOP_GATE_COL, row: COOP_ROWS - 1 });
   score = 0;
+  /** Locusts are about: the raccoons in the garden should run into the house. */
+  private locusts = false;
 
   // washer
   readonly washer: ClothesItem[] = [];
@@ -159,6 +162,37 @@ export class CoopModel implements TaskSource {
     this.gate.kids = false;
     const player = this.positions.findIndex((p) => this.gate.isOutside(p));
     if (player >= 0) this.events.push({ player, kind: 'scare', item: null, points: 0, ...this.gate.outside });
+  }
+
+  // ---- disasters (see disasters.ts); only the washer keeps what is in it ----
+
+  laundry(): PlacedLaundry[] {
+    return [
+      ...this.line.laundry(),
+      ...this.piles.flatMap(({ items, col, row }) => items.map((item) => ({ where: 'store' as const, item, col, row }))),
+      ...this.players.flatMap(({ carrying, pos }) => carrying.map((item) => ({ where: 'paws' as const, item, ...pos }))),
+    ];
+  }
+
+  removeLaundry(gone: ReadonlySet<ClothesItem>): void {
+    this.line.removeLaundry(gone);
+    for (const { items } of this.piles) dropAll(items, (i) => gone.has(i));
+    dropAll(this.piles, (p) => p.items.length === 0);
+    for (const { carrying } of this.players) dropAll(carrying, (i) => gone.has(i));
+    // nothing left to do: the kids come home at once with more
+    if (this.washer.length === 0 && this.laundry().length === 0) this.kidsLeft = 0;
+  }
+
+  outdoors(): CellPos[] {
+    return this.positions.filter((p) => p.col >= COOP_GARDEN_COL);
+  }
+
+  shove(dir: Dir, who: (pos: CellPos) => boolean = () => true): void {
+    this.players.forEach(({ pos }, i) => pos.col >= COOP_GARDEN_COL && who(pos) && this.move(i, dir));
+  }
+
+  setLocusts(on: boolean): void {
+    this.locusts = on;
   }
 
   /** Events since the last call (for popups and sounds). */
@@ -324,6 +358,7 @@ export class CoopModel implements TaskSource {
 
   /** What a player's action could usefully do right now, and where (see tasks.ts). */
   tasks(player: number): Task[] {
+    if (this.locusts && this.outdoors().includes(this.players[player].pos)) return [{ kind: 'hide', col: COOP_GARDEN_COL - 1, row: COOP_GARDEN_DOOR_ROW }];
     const [col, row] = COOP_COVER_CELL;
     // one raccoon at the crank or the gate is enough: the nearer one
     const nearest = (to: CellPos) => {
@@ -424,7 +459,10 @@ export class CoopModel implements TaskSource {
       this.washLeft -= dt;
       if (this.washLeft <= 0) {
         this.washLeft = 0;
-        for (const item of this.washer) item.state = 'wet';
+        for (const item of this.washer) {
+          item.state = 'wet';
+          delete item.sooty;
+        }
         this.washerState = 'done';
       }
     }

@@ -100,6 +100,17 @@ Działa też z praniem w łapach. Gdy coś wisi i nadchodzi zagrożenie, zostaje
    Słaby wiatr przyspiesza schnięcie (`WIND_LIGHT_DRY_SPEEDUP`), silny zrzuca pranie z drutu
    (`WIND_STRONG_DROP_CHANCE`). Zapowiedź: komunikat na ekranie.
 
+## Klęski żywiołowe („DLC”)
+Domyślnie włączone w obu trybach, wyłącznik w ustawieniach (zębatka, działa też w trakcie meczu). Celowo niezbalansowane: mają śmieszyć i wszystko psuć.
+Osobny harmonogram (`src/game/disasters.ts`, efekty w `src/effects/DisasterFx.ts`, wartości `DISASTER_*` w configu), niezależny od przeszkód i tempa; daszek nie pomaga. Każda klęska zdarza się raz, zanim któraś się powtórzy.
+1. **Stado ptaków** – najpierw bardzo głośny skrzek orła, potem wszystko jest brudne.
+2. **Tornado** – porywa całe pranie: z drutu, trawy, koszy i łap (zostaje to, co w pralce).
+3. **Zlot diesli** – czarny dym, całe pranie czarne; trzeba wyprać.
+4. **Szarańcza** – zjada pranie z drutu i trawy, a szopy na dworze gryzie (`LOCUST_BITE_POINTS`). Trzeba schować się w domu: w rywalizacji akcja albo krok w górę przy drzwiach (krok w dół: wyjście), w kooperacji wystarczy wejść do domu.
+5. **Burza piaskowa** – prawie nic nie widać, wiatr spycha szopy, pranie się brudzi.
+6. **Powódź** – woda zabiera pranie z koszy i ziemi, moczy to na drucie i znosi szopy. Pływają kaczuszki.
+7. **Pijany sąsiad** – zatacza się po ogrodzie, zrzuca pranie z drutu, wywraca kosze i popycha szopy.
+
 ## Ułatwienia
 Losowane razem z przeszkodami (jedno zdarzenie naraz, z komunikatem), każde można wyłączyć w menu.
 1. **Lekki wiaterek** – przyspiesza schnięcie (patrz wiatr wyżej).

@@ -24,9 +24,24 @@ export type Sfx =
   | 'load'
   | 'washDone'
   | 'chute'
-  | 'putDown';
+  | 'putDown'
+  | 'eagle'
+  | 'siren'
+  | 'diesel'
+  | 'chomp'
+  | 'hiccup';
 
-export type Loop = 'rain' | 'wind';
+export type Loop = 'rain' | 'wind' | 'tornado' | 'swarm' | 'engines' | 'flood';
+
+/** Filter and loudness of each noise loop. */
+const LOOPS: Record<Loop, { filter: BiquadFilterType; freq: number; q: number; gain: number }> = {
+  rain: { filter: 'highpass', freq: 1800, q: 0.5, gain: 0.25 },
+  wind: { filter: 'bandpass', freq: 500, q: 0.8, gain: 0.35 },
+  tornado: { filter: 'bandpass', freq: 260, q: 1.5, gain: 0.9 },
+  swarm: { filter: 'bandpass', freq: 3200, q: 9, gain: 0.8 },
+  engines: { filter: 'lowpass', freq: 130, q: 6, gain: 0.9 },
+  flood: { filter: 'lowpass', freq: 700, q: 0.7, gain: 0.45 },
+};
 
 /** Something that schedules music on the shared context (see Music.ts). */
 export interface MusicSource {
@@ -218,6 +233,30 @@ class AudioEngine {
         return this.tone(300, 0.2, 'sine', 0.25, 0.05, 160);
       case 'putDown':
         return this.tone(380, 0.12, 'sine', 0.3, 0, 220);
+      case 'eagle':
+        // three long, falling screeches, much louder than everything else
+        for (let i = 0; i < 3; i++) {
+          this.tone(3300, 0.7, 'sawtooth', 0.7, i * 0.8, 1700);
+          this.tone(3420, 0.7, 'square', 0.35, i * 0.8, 1780);
+          this.burst(0.5, 'bandpass', 3600, 0.6, i * 0.8, 2000);
+        }
+        return;
+      case 'siren':
+        for (let i = 0; i < 2; i++) {
+          this.tone(420, 0.75, 'sawtooth', 0.22, i * 1.4, 840);
+          this.tone(840, 0.75, 'sawtooth', 0.22, 0.7 + i * 1.4, 420);
+        }
+        return;
+      case 'diesel':
+        for (let i = 0; i < 14; i++) this.tone(70, 0.1, 'sawtooth', 0.4, i * 0.12, 45); // rattling
+        this.tone(233, 0.9, 'square', 0.12, 0.6);
+        this.tone(277, 0.9, 'square', 0.12, 0.6);
+        return;
+      case 'chomp':
+        this.burst(0.07, 'highpass', 2500, 0.4);
+        return this.burst(0.07, 'highpass', 1800, 0.4, 0.1);
+      case 'hiccup':
+        return this.tone(260, 0.1, 'square', 0.25, 0, 900);
       case 'timeUp':
         [784, 659, 523].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.35, i * 0.15));
         this.tone(392, 0.7, 'triangle', 0.35, 0.45);
@@ -233,12 +272,13 @@ class AudioEngine {
     src.buffer = this.noise;
     src.loop = true;
     const f = ctx.createBiquadFilter();
-    f.type = loop === 'rain' ? 'highpass' : 'bandpass';
-    f.frequency.value = loop === 'rain' ? 1800 : 500;
-    f.Q.value = loop === 'rain' ? 0.5 : 0.8;
+    const { filter, freq, q, gain } = LOOPS[loop];
+    f.type = filter;
+    f.frequency.value = freq;
+    f.Q.value = q;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(loop === 'rain' ? 0.25 : 0.35, ctx.currentTime + 1.2);
+    g.gain.exponentialRampToValueAtTime(gain, ctx.currentTime + 1.2);
     src.connect(f).connect(g).connect(this.sfxBus);
     src.start();
     this.loops.set(loop, { src, gain: g });
