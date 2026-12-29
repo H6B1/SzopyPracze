@@ -11,12 +11,12 @@ import { UI, UI_FONT } from '../ui/theme';
 const PANEL_W = 1000;
 const PAD = 60; // inner horizontal padding of the panel
 const HEAD_H = 130;
-const ROW_H = 150;
-const FOOT_H = 150;
+const ROW_H = 126;
+const FOOT_H = 140;
 const PANEL_H = HEAD_H + DLC_IDS.length * ROW_H + FOOT_H;
 const TEXT_W = 480;
 
-const DLC_ICONS: Record<DlcId, string> = { disasters: ICON.disaster, cracow: ICON.smog, winter: ICON.snow };
+const DLC_ICONS: Record<DlcId, string> = { disasters: ICON.disaster, cracow: ICON.smog, winter: ICON.snow, pigeons: ICON.pigeon };
 
 /** DLC manager, opened over the mode choice or the player setup: an on/off switch for every DLC. */
 export class DlcScene extends Phaser.Scene {

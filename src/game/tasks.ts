@@ -10,6 +10,7 @@ export type TaskKind =
   | 'jacket' // co-op winter: a jacket from the coat rack before going out
   | 'rescue' // co-op winter: grab the frozen friend
   | 'bringHome' // co-op winter: pull the frozen friend into the house (no action needed)
+  | 'payPigeons' // pigeon mafia: bread for the boss, before the pigeons lose their patience
   | 'takeWet' // washed clothes from the clean basket
   | 'takeWash' // co-op: the whole wash out of the washer
   | 'takeDirty' // co-op: dirty clothes from the floor
@@ -53,7 +54,7 @@ export interface NextTask {
 export const STEPS: Record<Dir, readonly [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 /** Dangers that can't wait: the way to them comes first, however far. */
 export function isUrgent({ kind }: Task): boolean {
-  return kind === 'cover' || kind === 'openGate' || kind === 'scare' || kind === 'hide' || kind === 'rescue' || kind === 'bringHome';
+  return kind === 'cover' || kind === 'openGate' || kind === 'scare' || kind === 'hide' || kind === 'rescue' || kind === 'bringHome' || kind === 'payPigeons';
 }
 
 const DIRS = Object.keys(STEPS) as Dir[];

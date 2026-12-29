@@ -462,7 +462,7 @@ export class CoopView {
     if (slot) return { x: slot.pegX, y: slot.pegY - 32 };
     if (col === COOP_WASHER_CELL[0] && row === COOP_WASHER_CELL[1]) return { x: this.washerTop.x + 10, y: this.washerTop.y - 40 };
     const at = this.cell([col, row]);
-    if (kind === 'jacket' || kind === 'rescue') return { x: at.x, y: at.y - 130 };
+    if (kind === 'jacket' || kind === 'payPigeons' || kind === 'rescue') return { x: at.x, y: at.y - 130 };
     return { x: at.x, y: at.y - 58 };
   }
 

@@ -7,12 +7,14 @@ import { audio } from '../audio/AudioEngine';
 import { setMusicForMode } from '../audio/Music';
 import { Clouds } from '../effects/Clouds';
 import { DisasterFx } from '../effects/DisasterFx';
+import { PigeonFx } from '../effects/PigeonFx';
 import { SnowFx } from '../effects/SnowFx';
 import { SmogFx } from '../effects/SmogFx';
 import { ObstacleFx } from '../effects/ObstacleFx';
 import { Sun } from '../effects/Sun';
 import { Wind } from '../effects/Wind';
 import { FRIEND_ANIMALS, type FriendAnimal } from '../game/animals';
+import type { Extras } from '../game/extras';
 import type { Climate } from '../game/climate';
 import type { ClothesLine } from '../game/ClothesLine';
 import { CoopModel, type CoopEvent } from '../game/CoopModel';
@@ -65,6 +67,7 @@ const YARD_SOUNDS: Record<YardEvent['kind'], Sfx> = {
   openGate: 'load',
   closeGate: 'load',
   scare: 'kids',
+  pay: 'take',
   hide: 'load',
 };
 
@@ -84,6 +87,7 @@ const COOP_SOUNDS: Record<CoopEvent['kind'], Sfx> = {
   openGate: 'load',
   closeGate: 'load',
   scare: 'kids',
+  pay: 'take',
   jacket: 'pickUp',
   freeze: 'freeze',
   grab: 'unhang',
@@ -153,6 +157,8 @@ export class GameScene extends Phaser.Scene {
   private smog: SmogFx | null = null;
   /** Only with the winter DLC. */
   private snow: SnowFx | null = null;
+  /** Pictures of the DLC things that happen in each yard. */
+  private extraFx: { update(dt: number): void }[] = [];
   private targetRng!: Rng;
   /** Yards affected by the obstacle in progress. */
   private obstacleTargets: number[] = [];
@@ -208,6 +214,7 @@ export class GameScene extends Phaser.Scene {
     this.disasters = new DisasterScheduler(new Rng(this.disasterSeed));
     this.disasterFx = new DisasterFx(this, this.disasterGrids);
     this.struck = [];
+    this.extraFx = this.createExtraFx();
     this.timeLeft = session.durationMin * 60;
     this.ended = false;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -326,6 +333,21 @@ export class GameScene extends Phaser.Scene {
     return { smog: session.dlc.cracow, winter: session.dlc.winter };
   }
 
+  /** The DLC visitors; the same seed brings them to every yard at the same time. */
+  private extras(obstacleSeed: number): Extras {
+    return { pigeons: session.dlc.pigeons, seed: obstacleSeed + 5 };
+  }
+
+  /** Every yard shows its own; the first one speaks for all of them. */
+  private createExtraFx(): { update(dt: number): void }[] {
+    const announce = (title: string, info: string, icon: string) => this.asUi(() => this.banner.show(title, info, icon, true, EVENT_INFO_TIME));
+    return this.yards.flatMap(({ lineSlots }, i) => {
+      const { pigeons } = this.modelOf(i);
+      const grid = this.disasterGrids[i];
+      return pigeons ? [new PigeonFx(this, pigeons, grid, lineSlots, () => i === 0 && announce(t('pigeons.title'), t('pigeons.info'), ICON.pigeon))] : [];
+    });
+  }
+
   /** One yard per player, each with its own model and view. */
   private createVersus(seed: number, obstacleSeed: number): void {
     const styles = session.players.slice(0, session.playerCount).map((p) => yardStyleFor(p.raccoon));
@@ -335,7 +357,7 @@ export class GameScene extends Phaser.Scene {
     this.players = this.yards.map((yard, i) => {
       const clothesRng = new Rng(SAME_CLOTHES_FOR_ALL ? seed : seed + i * 7919);
       const hitRng = new Rng(SAME_OBSTACLES_FOR_ALL ? obstacleSeed : obstacleSeed + i * 7919);
-      const model = new YardModel(clothesRng, hitRng, session.tempo, yard.lineSlots, session.obstacles.puddles, this.climate);
+      const model = new YardModel(clothesRng, hitRng, session.tempo, yard.lineSlots, session.obstacles.puddles, this.climate, this.extras(obstacleSeed));
       return { model, view: new YardView(this, model, yard, session.players[i].raccoon, this.climate.winter) };
     });
     if (this.climate.smog) this.smog = new SmogFx(this, null);
@@ -346,7 +368,7 @@ export class GameScene extends Phaser.Scene {
     const anchors = this.setStatics(coopLineGroundY(gardenGrid(coopLeft(), COOP_COLS, COOP_ROWS)), drawCoopScene);
     anchors.walls.forEach((wall) => addPiece(this, wall));
     this.yards = [anchors.fx];
-    const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, activeObstacles().puddles, this.climate);
+    const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, activeObstacles().puddles, this.climate, this.extras(obstacleSeed));
     const raccoons = model.players.map((_, i) => session.players[i].raccoon);
     this.coop = { model, view: new CoopView(this, model, anchors, raccoons, this.climate.winter) };
     if (this.climate.smog) this.smog = new SmogFx(this, anchors.house);
@@ -372,6 +394,7 @@ export class GameScene extends Phaser.Scene {
     for (const car of this.traffic.update(dt)) this.obstacleFx.addCar(car);
     this.obstacleFx.update(dt);
     this.updateDisasters(dt);
+    this.extraFx.forEach((fx) => fx.update(dt));
     if (this.coop) this.updateCoop(dt, this.coop);
     this.players.forEach(({ model, view }, i) => {
       const cmd = this.inputs[i].poll(dt);

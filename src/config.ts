@@ -146,7 +146,7 @@ export const BUS_ARRIVE_TIME = 2.6; // s for the school bus to pull up (visual);
 export const KIDS_PLAY_TIME = 2.4; // s the kids play on the sidewalk before kicking the ball over the fence; a raccoon in front of the gate scares them away
 
 // ---- DLC: extras that change the whole game, all off by default (switched on in the DLC window of the menus) ----
-export const DLC_IDS = ['disasters', 'cracow', 'winter'] as const;
+export const DLC_IDS = ['disasters', 'cracow', 'winter', 'pigeons'] as const;
 export type DlcId = (typeof DLC_IDS)[number];
 
 // ---- DLC: Cracow (smog outdoors: washed clothes are black again as soon as they leave the house) ----
@@ -162,6 +162,15 @@ export const COOP_FREEZE_TIME = 1; // s outdoors without a jacket before a racco
 export const COOP_THAW_TIME = 3; // s in the house before it can move again
 export const COOP_ALL_FROZEN_TIME = 6; // s after which both raccoons, frozen outdoors, are put back into the house: there is nobody left to help
 export const SNOWFLAKES = 130;
+
+// ---- DLC: pigeon mafia (pay them in bread and they guard the line until their next visit; or else...) ----
+// Not affected by tempo; the cover doesn't help: they walk in under it.
+export const PIGEON_FIRST = 12; // s before the first visit
+export const PIGEON_INTERVAL = [28, 38] as const; // s from one visit to the next
+export const PIGEON_PATIENCE = 12; // s they wait for the bread
+export const PIGEON_PRICE = 3; // points the bread costs (never below 0)
+export const PIGEON_CELLS = [[0, 2], [2, 2], [3, 2], [0, 3], [2, 3]] as const; // where the boss may stand: lawn with no other use
+export const COOP_PIGEON_CELLS = [[7, 2], [9, 2], [10, 2], [10, 3]] as const;
 
 // ---- DLC: natural disasters ----
 // Not balanced on purpose: every now and then something absurd wrecks everything. Not affected by tempo, and no cover helps.

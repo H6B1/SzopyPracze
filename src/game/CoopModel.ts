@@ -16,6 +16,7 @@ import {
   COOP_KIDS_TIME,
   COOP_LAUNDRY_COL,
   COOP_LINE_COLS,
+  COOP_PIGEON_CELLS,
   COOP_POINTS_MULTIPLIER,
   COOP_RACK_CELL,
   COOP_READY_BASKET_CELL,
@@ -32,10 +33,13 @@ import {
   COOP_WASHER_START_DELAY,
   COOP_WINTER_START,
   COOP_WIRE_ROW,
+  PIGEON_PRICE,
   type ClothesType,
 } from '../config';
-import type { Rng } from '../core/rng';
+import { Rng } from '../core/rng';
 import { exposeToClimate, MILD, type Climate } from './climate';
+import { NO_EXTRAS, type Extras } from './extras';
+import { PigeonGang } from './pigeons';
 import { ClothesLine, dropAll, type ClothesItem, type PlacedLaundry } from './ClothesLine';
 import type { DisasterTarget } from './disasters';
 import { Gate } from './Gate';
@@ -75,7 +79,7 @@ export interface Pile {
 /** Something to show and play: which player, what happened, where, and the points. */
 export interface CoopEvent {
   player: number;
-  kind: 'take' | 'pickUp' | 'putDown' | 'hang' | 'unhang' | 'load' | 'unload' | 'deliver' | 'putBack' | 'cover' | 'uncover' | 'openGate' | 'closeGate' | 'scare' | 'jacket' | 'freeze' | 'grab' | 'thaw';
+  kind: 'take' | 'pickUp' | 'putDown' | 'hang' | 'unhang' | 'load' | 'unload' | 'deliver' | 'putBack' | 'cover' | 'uncover' | 'openGate' | 'closeGate' | 'scare' | 'jacket' | 'freeze' | 'grab' | 'thaw' | 'pay';
   item: ClothesItem | null;
   points: number;
   col: number;
@@ -118,6 +122,8 @@ export class CoopModel implements TaskSource, DisasterTarget {
   readonly line: ClothesLine;
   readonly gate = new Gate({ col: COOP_GATE_COL, row: COOP_ROWS - 1 });
   score = 0;
+  /** Only with the pigeon mafia DLC. */
+  readonly pigeons: PigeonGang | null;
   /** Locusts are about: the raccoons in the garden should run into the house. */
   private locusts = false;
 
@@ -150,6 +156,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
     private readonly tempo: number,
     puddles = true,
     private readonly climate: Climate = MILD,
+    extras: Extras = NO_EXTRAS,
   ) {
     this.stations = climate.winter ? [...STATIONS, COOP_RACK_CELL] : STATIONS;
     this.players = (climate.winter ? COOP_WINTER_START : COOP_START).map(([col, row]) => ({
@@ -174,6 +181,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
     }
     this.washTotal = COOP_WASH_TIME / tempo;
     this.kidsLeft = COOP_KIDS_INTERVAL / tempo;
+    this.pigeons = extras.pigeons ? new PigeonGang(new Rng(extras.seed), this.line, COOP_PIGEON_CELLS) : null;
   }
 
   /** Dirty clothes lying on the floor. */
@@ -186,6 +194,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
     this.updateKids(dt);
     this.updateWasher(dt);
     this.gate.update(this.positions);
+    this.pigeons?.update(dt);
     if (this.climate.winter) this.updateCold(dt);
     // the weather only gets at what is out of the house
     exposeToClimate(this.climate, this.laundry().filter((l) => this.line.inGarden(l.col)).map((l) => l.item));
@@ -369,7 +378,8 @@ export class CoopModel implements TaskSource, DisasterTarget {
       }
     }
 
-    // the crank and the gate work with full paws too
+    // paying, the crank and the gate work with full paws too
+    if (this.pigeons?.pay(pl.pos)) return event('pay', null, -Math.min(PIGEON_PRICE, this.score));
     if (col === COOP_COVER_CELL[0] && row === COOP_COVER_CELL[1]) return event(this.line.turnCrank(), null);
     if (this.gate.isInside(pl.pos)) {
       const kind = this.gate.turn(this.positions);
@@ -477,8 +487,9 @@ export class CoopModel implements TaskSource, DisasterTarget {
     };
     const { needsCover, needsUncover } = this.line;
     const crank: Task[] = (needsCover || needsUncover) && nearest({ col, row }) === player ? [{ kind: needsCover ? 'cover' : 'uncover', col, row }] : [];
-    const gate = this.line.slots.some((s) => s.item) && nearest(this.gate.outside) === player ? this.gate.tasks() : [];
-    return [...crank, ...gate, ...this.laundryTasks(player)];
+    const pigeons = (this.pigeons?.tasks() ?? []).filter((task) => nearest(task) === player);
+    const gate = this.line.slots.some((s) => s.item) && !this.line.guarded && nearest(this.gate.outside) === player ? this.gate.tasks() : [];
+    return [...pigeons, ...crank, ...gate, ...this.laundryTasks(player)];
   }
 
   private laundryTasks(player: number): Task[] {

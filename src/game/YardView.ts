@@ -310,7 +310,7 @@ export class YardView {
   /** Where the guide's arrow points: just over the clothes on the line, a basket, or what lies on the lawn. */
   private above({ col, row, kind }: Task): { x: number; y: number } {
     if (kind === 'cover' || kind === 'uncover') return { x: this.yard.cover.x1, y: this.yard.cover.y - 26 };
-    if (kind === 'openGate' || kind === 'scare' || kind === 'hide') return { x: this.cell(col, row).x, y: this.cell(col, row).y - 130 };
+    if (kind === 'openGate' || kind === 'scare' || kind === 'hide' || kind === 'payPigeons') return { x: this.cell(col, row).x, y: this.cell(col, row).y - 130 };
     const slot = this.yard.lineSlots.find((s) => s.col === col && s.row === row);
     if (slot) return { x: slot.pegX, y: slot.pegY - 32 };
     const at = this.cell(col, row);

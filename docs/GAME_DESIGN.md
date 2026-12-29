@@ -118,6 +118,11 @@ ale nigdy nie wyschną, więc nigdy nie trafią do skrzynki ani kosza z gwiazdk�
   Kolega łapie go akcją z sąsiedniego pola i ciągnie za sobą; w domu lód po `COOP_THAW_TIME` s puszcza. Gdy zamarzną oba,
   po `COOP_ALL_FROZEN_TIME` s budzą się w domu, żeby gra się nie zablokowała.
 
+### Gołębia mafia
+Co jakiś czas (`PIGEON_*` w configu) szef z dwoma gołębiami staje na trawniku i chce chleba (`src/game/pigeons.ts`, `src/effects/PigeonFx.ts`).
+Akcja na polu szefa płaci (`PIGEON_PRICE` punktów, nigdy poniżej 0; działa z praniem w łapach) i gołębie do następnej wizyty siedzą na drucie:
+chronią przed ptakiem, piłką i ochlapaniem (nie przed deszczem i wiatrem). Bez zapłaty po `PIGEON_PATIENCE` s brudzą wszystko na drucie, także pod daszkiem.
+
 ### Klęski żywiołowe
 Celowo niezbalansowane: mają śmieszyć i wszystko psuć.
 Osobny harmonogram (`src/game/disasters.ts`, efekty w `src/effects/DisasterFx.ts`, wartości `DISASTER_*` w configu), niezależny od przeszkód i tempa; daszek nie pomaga. Każda klęska zdarza się raz, zanim któraś się powtórzy.

@@ -11,6 +11,8 @@ import {
   GARDEN_ROWS,
   GATE_COL,
   HELPER_SPEED,
+  PIGEON_CELLS,
+  PIGEON_PRICE,
   PLAYER_START_CELL,
   START_WET_ITEMS,
   POINTS,
@@ -19,10 +21,12 @@ import {
   WIRE_ROW,
   type ClothesType,
 } from '../config';
-import type { Rng } from '../core/rng';
+import { Rng } from '../core/rng';
 import type { FriendAnimal } from './animals';
 import type { DisasterTarget } from './disasters';
 import { exposeToClimate, MILD, type Climate } from './climate';
+import { NO_EXTRAS, type Extras } from './extras';
+import { PigeonGang } from './pigeons';
 import { ClothesLine, dropAll, type PlacedLaundry, type ClothesItem, type GroundItem, type LineSlot, type WindState } from './ClothesLine';
 import { Friend } from './Friend';
 import { Gate } from './Gate';
@@ -34,7 +38,7 @@ export type Dir = 'up' | 'down' | 'left' | 'right';
 
 /** Something the view may want to celebrate (points popup, sound later). */
 export interface YardEvent {
-  kind: 'take' | 'hang' | 'unhang' | 'deliver' | 'pickUp' | 'returnDirty' | 'putBack' | 'putDown' | 'cover' | 'uncover' | 'openGate' | 'closeGate' | 'scare' | 'hide';
+  kind: 'take' | 'hang' | 'unhang' | 'deliver' | 'pickUp' | 'returnDirty' | 'putBack' | 'putDown' | 'cover' | 'uncover' | 'openGate' | 'closeGate' | 'scare' | 'hide' | 'pay';
   points: number;
   item: ClothesItem | null; // null: nothing to do with clothes
   col: number;
@@ -78,6 +82,8 @@ export class YardModel implements TaskSource, DisasterTarget {
   readonly player: CellPos;
   readonly gate = new Gate({ col: GATE_COL, row: GARDEN_ROWS - 1 });
   carrying: ClothesItem | null = null;
+  /** Only with the pigeon mafia DLC. */
+  readonly pigeons: PigeonGang | null;
   /** Locusts are about: the door is open to hide behind it. */
   locusts = false;
   /** The player hides in the house. */
@@ -111,12 +117,14 @@ export class YardModel implements TaskSource, DisasterTarget {
     /** Whether rain leaves puddles that passing cars splash through. */
     puddles = true,
     private readonly climate: Climate = MILD,
+    extras: Extras = NO_EXTRAS,
   ) {
     this.line = new ClothesLine(obstacleRng, tempo, slotCells, { row: Math.min(GARDEN_ROWS - 1, WIRE_ROW + 1), minCol: 0, maxCol: GARDEN_COLS - 1 }, puddles);
     this.player = { col: PLAYER_START_CELL[0], row: PLAYER_START_CELL[1] };
     for (let i = 0; i < START_WET_ITEMS; i++) this.cleanBasket.push(this.newItem('wet'));
     this.spawnLeft = FIRST_SPAWN_DELAY / tempo;
     this.washTotal = WASH_TIME / tempo;
+    this.pigeons = extras.pigeons ? new PigeonGang(new Rng(extras.seed), this.line, PIGEON_CELLS) : null;
     this.expose();
   }
 
@@ -157,6 +165,7 @@ export class YardModel implements TaskSource, DisasterTarget {
     }
     this.line.update(dt);
     this.gate.update([this.player]);
+    this.pigeons?.update(dt);
     this.expose();
   }
 
@@ -224,8 +233,8 @@ export class YardModel implements TaskSource, DisasterTarget {
     if (this.locusts) return [{ kind: 'hide', col: GATE_COL, row: 0 }];
     const { needsCover, needsUncover } = this.line;
     const crank: Task[] = needsCover || needsUncover ? [{ kind: needsCover ? 'cover' : 'uncover', col: COVER_CELL[0], row: COVER_CELL[1] }] : [];
-    const gate = this.slots.some((s) => s.item) ? this.gate.tasks() : []; // the ball only matters when something hangs
-    return [...crank, ...gate, ...this.laundryTasks()];
+    const gate = this.slots.some((s) => s.item) && !this.line.guarded ? this.gate.tasks() : []; // the ball only matters when something hangs
+    return [...(this.pigeons?.tasks() ?? []), ...crank, ...gate, ...this.laundryTasks()];
   }
 
   private laundryTasks(): Task[] {
@@ -279,7 +288,8 @@ export class YardModel implements TaskSource, DisasterTarget {
       return { kind, item, points, col, row };
     };
 
-    // the crank and the gate work with full paws too
+    // paying, the crank and the gate work with full paws too
+    if (this.pigeons?.pay(this.player)) return event('pay', null, -Math.min(PIGEON_PRICE, this.score));
     if (col === COVER_CELL[0] && row === COVER_CELL[1]) return event(this.line.turnCrank(), null, 0);
     if (this.gate.isInside(this.player)) {
       const kind = this.gate.turn([this.player]);
