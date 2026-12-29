@@ -65,6 +65,31 @@ export const BACKDROPS = {
 /** Sky and hills currently drawn behind menus and the game (switched with the mode theme). */
 export const BACKDROP: Backdrop = { ...BACKDROPS.versus };
 
+// ---- winter DLC: the same scene under snow ----
+const SNOW = { grass: 0xe4edf3, grassDark: 0x8ea9bd, hillMid: 0xeef4f8, hillNear: 0xd5e2ec, hillNearLine: 0x86a3b8 };
+const SNOW_BACKDROP: Backdrop = {
+  sky: 0xc6d6e4,
+  skyDeep: 0xa9c0d6,
+  hillFar: 0xb9cddd,
+  hillFarLine: 0x8fabc2,
+  hillMid: 0xd3e0ea,
+  hillMidLine: 0x9db6c9,
+  hillNear: 0xe6eef4,
+  hillNearLine: 0xaec4d4,
+};
+const GREEN = Object.fromEntries(Object.keys(SNOW).map((k) => [k, PAL[k as keyof typeof SNOW]]));
+
+/** Covers the scenery drawn from now on with snow, until the returned function brings the usual colors back. */
+export function snowPalette(): () => void {
+  const backdrop = { ...BACKDROP };
+  Object.assign(PAL, SNOW);
+  Object.assign(BACKDROP, SNOW_BACKDROP);
+  return () => {
+    Object.assign(PAL, GREEN);
+    Object.assign(BACKDROP, backdrop);
+  };
+}
+
 /** Multiply RGB by k (k<1 darker, k>1 lighter), clamped. Used for 3-tone shading. */
 export function shade(color: number, k: number): number {
   const r = Math.min(255, Math.round(((color >> 16) & 255) * k));

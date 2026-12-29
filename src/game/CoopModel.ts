@@ -1,10 +1,12 @@
 import {
   CLOTHES,
+  COOP_ALL_FROZEN_TIME,
   COOP_BASKET_CAPACITY,
   COOP_CHUTE_CELL,
   COOP_COLS,
   COOP_COVER_CELL,
   COOP_DIRTY_MAX,
+  COOP_FREEZE_TIME,
   COOP_GARDEN_COL,
   COOP_GARDEN_DOOR_ROW,
   COOP_GATE_COL,
@@ -15,6 +17,7 @@ import {
   COOP_LAUNDRY_COL,
   COOP_LINE_COLS,
   COOP_POINTS_MULTIPLIER,
+  COOP_RACK_CELL,
   COOP_READY_BASKET_CELL,
   COOP_ROOM_DOOR_ROW,
   COOP_ROWS,
@@ -22,10 +25,12 @@ import {
   COOP_STAIRS_COL,
   COOP_START,
   COOP_START_PILES,
+  COOP_THAW_TIME,
   COOP_WASH_TIME,
   COOP_WASHER_CAPACITY,
   COOP_WASHER_CELL,
   COOP_WASHER_START_DELAY,
+  COOP_WINTER_START,
   COOP_WIRE_ROW,
   type ClothesType,
 } from '../config';
@@ -45,6 +50,19 @@ export interface CoopPlayer {
   pos: CellPos;
   /** Empty paws, one dirty thing, or a basket of clean ones (wet and dry together); a whole basket can also get dirty outdoors. */
   carrying: ClothesItem[];
+  // ---- only in the winter DLC ----
+  /** Wears a jacket from the coat rack. */
+  jacket: boolean;
+  /** Is, or was a moment ago, outdoors. */
+  out: boolean;
+  /** s spent outdoors without a jacket. */
+  cold: number;
+  /** Turned into ice: can't do anything until warmed up in the house. */
+  frozen: boolean;
+  /** s in the house until a frozen raccoon can move again. */
+  thawLeft: number;
+  /** The friend who pulls this frozen raccoon home. */
+  pulledBy: number | null;
 }
 
 /** Dirty clothes lying on the floor. */
@@ -57,7 +75,7 @@ export interface Pile {
 /** Something to show and play: which player, what happened, where, and the points. */
 export interface CoopEvent {
   player: number;
-  kind: 'take' | 'pickUp' | 'putDown' | 'hang' | 'unhang' | 'load' | 'unload' | 'deliver' | 'putBack' | 'cover' | 'uncover' | 'openGate' | 'closeGate' | 'scare';
+  kind: 'take' | 'pickUp' | 'putDown' | 'hang' | 'unhang' | 'load' | 'unload' | 'deliver' | 'putBack' | 'cover' | 'uncover' | 'openGate' | 'closeGate' | 'scare' | 'jacket' | 'freeze' | 'grab' | 'thaw';
   item: ClothesItem | null;
   points: number;
   col: number;
@@ -66,6 +84,7 @@ export interface CoopEvent {
 
 const CLOTHES_TYPES = Object.keys(CLOTHES) as ClothesType[];
 const STATIONS: Cell[] = [COOP_READY_BASKET_CELL, COOP_WASHER_CELL];
+const JACKET_TASK: Task = { kind: 'jacket', col: COOP_RACK_CELL[0], row: COOP_RACK_CELL[1] };
 
 export function isCoopStation(col: number, row: number): boolean {
   return STATIONS.some(([c, r]) => c === col && r === row);
@@ -107,6 +126,10 @@ export class CoopModel implements TaskSource, DisasterTarget {
   washerState: WasherState = 'open';
   washLeft = 0;
   readonly washTotal: number;
+  /** What the players can't walk onto and use from the next cell. */
+  private readonly stations: Cell[];
+  /** s both raccoons have been frozen outdoors. */
+  private allFrozen = 0;
   /** s until the washer starts, once it has all it will get. */
   private startLeft = COOP_WASHER_START_DELAY;
 
@@ -128,7 +151,17 @@ export class CoopModel implements TaskSource, DisasterTarget {
     puddles = true,
     private readonly climate: Climate = MILD,
   ) {
-    this.players = COOP_START.map(([col, row]) => ({ pos: { col, row }, carrying: [] }));
+    this.stations = climate.winter ? [...STATIONS, COOP_RACK_CELL] : STATIONS;
+    this.players = (climate.winter ? COOP_WINTER_START : COOP_START).map(([col, row]) => ({
+      pos: { col, row },
+      carrying: [],
+      jacket: false,
+      out: false,
+      cold: 0,
+      frozen: false,
+      thawLeft: 0,
+      pulledBy: null,
+    }));
     this.line = new ClothesLine(
       obstacleRng,
       tempo,
@@ -153,6 +186,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
     this.updateKids(dt);
     this.updateWasher(dt);
     this.gate.update(this.positions);
+    if (this.climate.winter) this.updateCold(dt);
     // the weather only gets at what is out of the house
     exposeToClimate(this.climate, this.laundry().filter((l) => this.line.inGarden(l.col)).map((l) => l.item));
   }
@@ -207,11 +241,62 @@ export class CoopModel implements TaskSource, DisasterTarget {
   }
 
   move(player: number, dir: Dir): boolean {
-    const p = this.players[player].pos;
-    if (!this.canStep(p, dir)) return false;
+    const { pos: p, frozen } = this.players[player];
+    if (frozen || !this.canStep(p, dir)) return false;
+    const pulled = this.players.find((q) => q.pulledBy === player);
+    if (pulled) Object.assign(pulled.pos, p); // slides along behind
     p.col += STEPS[dir][0];
     p.row += STEPS[dir][1];
     return true;
+  }
+
+  // ---- winter DLC: jackets and frozen raccoons ----
+
+  private updateCold(dt: number): void {
+    const outdoors = this.outdoors();
+    this.players.forEach((p, player) => {
+      const event = (kind: CoopEvent['kind']) => this.events.push({ player, kind, item: null, points: 0, ...p.pos });
+      if (outdoors.includes(p.pos)) {
+        p.out = true;
+        if (p.jacket || p.frozen) return;
+        p.cold += dt;
+        if (p.cold < COOP_FREEZE_TIME) return;
+        p.frozen = true;
+        p.thawLeft = COOP_THAW_TIME;
+        for (const q of this.players) if (q.pulledBy === player) q.pulledBy = null;
+        event('freeze');
+        return;
+      }
+      if (p.out) p.jacket = false; // back on the rack
+      p.out = false;
+      p.cold = 0;
+      p.pulledBy = null;
+      if (!p.frozen) return;
+      p.thawLeft -= dt;
+      if (p.thawLeft > 0) return;
+      p.frozen = false;
+      event('thaw');
+    });
+    // nobody is left to help: both wake up in the house
+    this.allFrozen = this.players.every((p) => p.frozen && outdoors.includes(p.pos)) ? this.allFrozen + dt : 0;
+    if (this.allFrozen < COOP_ALL_FROZEN_TIME) return;
+    this.players.forEach(({ pos }, i) => Object.assign(pos, { col: COOP_WINTER_START[i][0], row: COOP_WINTER_START[i][1] }));
+  }
+
+  /** The other raccoon, frozen outdoors, with nobody pulling it yet. */
+  private frozenFriend(player: number): CoopPlayer | undefined {
+    return this.players.find((p, i) => i !== player && p.frozen && p.pulledBy === null && this.outdoors().includes(p.pos));
+  }
+
+  /** In winter: what matters more than the laundry (null: nothing). */
+  private winterTasks(player: number): Task[] | null {
+    const p = this.players[player];
+    if (p.frozen) return [];
+    if (this.players.some((q) => q.pulledBy === player)) return [{ kind: 'bringHome', col: COOP_GARDEN_COL - 2, row: COOP_GARDEN_DOOR_ROW }];
+    const friend = this.frozenFriend(player);
+    if (friend && p.jacket) return [{ kind: 'rescue', ...friend.pos }];
+    if (!p.jacket && (friend || this.outdoors().includes(p.pos))) return [JACKET_TASK];
+    return null;
   }
 
   position(player: number): CellPos {
@@ -223,7 +308,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
     const throughGate = this.gate.allows(from, to);
     if (throughGate !== null) return throughGate;
     if (to.col < 0 || to.col >= COOP_COLS || to.row < 0 || to.row >= COOP_ROWS) return false;
-    return !isCoopStation(to.col, to.row) && !isCoopStairs(to.col, to.row) && !coopWallBetween(from, to);
+    return !this.stations.some(([c, r]) => c === to.col && r === to.row) && !isCoopStairs(to.col, to.row) && !coopWallBetween(from, to);
   }
 
   wallBetween(a: CellPos, b: CellPos): boolean {
@@ -231,7 +316,8 @@ export class CoopModel implements TaskSource, DisasterTarget {
   }
 
   isStation({ col, row }: CellPos): boolean {
-    return isCoopStation(col, row);
+    // a frozen raccoon is grabbed from the next cell
+    return this.stations.some(([c, r]) => c === col && r === row) || this.players.some((p) => p.frozen && p.pos.col === col && p.pos.row === row);
   }
 
   /** Whether the player stands next to a station (sharing a side, with no wall between). */
@@ -250,7 +336,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
   private canLayDown(player: number): boolean {
     const { col, row } = this.players[player].pos;
     if (this.gate.isInside({ col, row }) || this.gate.isOutside({ col, row })) return false;
-    return !this.line.slotAt(col, row) && !STATIONS.some((cell) => this.isNext(player, cell)) && !(col === COOP_COVER_CELL[0] && row === COOP_COVER_CELL[1]);
+    return !this.line.slotAt(col, row) && !this.stations.some((cell) => this.isNext(player, cell)) && !(col === COOP_COVER_CELL[0] && row === COOP_COVER_CELL[1]);
   }
 
   /** The single context action of a player. Where there is nothing to go on with, it undoes: things go back or down on the floor. */
@@ -269,6 +355,19 @@ export class CoopModel implements TaskSource, DisasterTarget {
       return event(kind, item);
     };
     const slot = this.line.slotAt(col, row);
+
+    if (this.climate.winter) {
+      if (pl.frozen) return null;
+      const friend = this.frozenFriend(player);
+      if (friend && Math.abs(friend.pos.col - col) + Math.abs(friend.pos.row - row) <= 1 && !coopWallBetween(friend.pos, pl.pos)) {
+        friend.pulledBy = player;
+        return event('grab', null);
+      }
+      if (!pl.jacket && this.isNext(player, COOP_RACK_CELL)) {
+        pl.jacket = true;
+        return event('jacket', null);
+      }
+    }
 
     // the crank and the gate work with full paws too
     if (col === COOP_COVER_CELL[0] && row === COOP_COVER_CELL[1]) return event(this.line.turnCrank(), null);
@@ -362,6 +461,13 @@ export class CoopModel implements TaskSource, DisasterTarget {
 
   /** What a player's action could usefully do right now, and where (see tasks.ts). */
   tasks(player: number): Task[] {
+    if (!this.climate.winter) return this.usualTasks(player);
+    const tasks = this.winterTasks(player) ?? this.usualTasks(player);
+    // whatever waits in the garden, the jacket comes first
+    return this.players[player].jacket ? tasks : tasks.map((task) => (task.col >= COOP_GARDEN_COL ? JACKET_TASK : task));
+  }
+
+  private usualTasks(player: number): Task[] {
     if (this.locusts && this.outdoors().includes(this.players[player].pos)) return [{ kind: 'hide', col: COOP_GARDEN_COL - 1, row: COOP_GARDEN_DOOR_ROW }];
     const [col, row] = COOP_COVER_CELL;
     // one raccoon at the crank or the gate is enough: the nearer one
@@ -400,10 +506,13 @@ export class CoopModel implements TaskSource, DisasterTarget {
   }
 
   waiting(player: number): WaitKind {
-    const held = this.players[player].carrying;
+    const { carrying: held, frozen, pos } = this.players[player];
+    if (frozen) return this.outdoors().includes(pos) ? 'waitFrozen' : 'waitThaw';
+    if (held[0]?.iced && held[0].state === 'wet') return 'waitIced';
     if (held[0]?.state === 'dirty') return 'waitWash';
     if (held.length > 0) return 'waitDry';
     if (this.washerState === 'washing' || this.washer.length > 0) return 'waitWash';
+    if (this.line.slots.some((s) => s.item?.iced)) return 'waitIced';
     return this.line.slots.some((s) => s.item) ? 'waitDry' : 'waitDirty';
   }
 
@@ -466,6 +575,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
         for (const item of this.washer) {
           item.state = 'wet';
           delete item.sooty;
+          delete item.iced;
         }
         this.washerState = 'done';
       }

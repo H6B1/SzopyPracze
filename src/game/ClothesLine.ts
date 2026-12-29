@@ -21,6 +21,8 @@ export interface ClothesItem {
   dried?: number;
   /** Black with exhaust fumes (until washed). */
   sooty?: boolean;
+  /** Frozen solid (until washed): wet clothes that never dry. */
+  iced?: boolean;
 }
 
 export interface LineSlot {
@@ -101,12 +103,12 @@ export class ClothesLine {
 
   /** Clean clothes hang uncovered and something is coming: covering the line is the most urgent thing to do. */
   get needsCover(): boolean {
-    return !this.covered && this.threatLeft > 0 && this.occupiedSlots((item) => item.state !== 'dirty').length > 0;
+    return !this.covered && this.threatLeft > 0 && this.occupiedSlots((item) => item.state !== 'dirty' && !item.iced).length > 0;
   }
 
   /** The danger is over and the cover only keeps the sun off the wet clothes: time to roll it back. */
   get needsUncover(): boolean {
-    return this.covered && this.threatLeft === 0 && !this.hasPuddle && this.occupiedSlots((item) => item.state === 'wet').length > 0;
+    return this.covered && this.threatLeft === 0 && !this.hasPuddle && this.occupiedSlots((item) => item.state === 'wet' && !item.iced).length > 0;
   }
 
   /** An event the cover helps against comes (and passes) within `seconds`. */
@@ -132,7 +134,7 @@ export class ClothesLine {
         this.dropFromSlot(i, 1); // blown to the right, with the wind
         return;
       }
-      if (s.item.state === 'wet') {
+      if (s.item.state === 'wet' && !s.item.iced) {
         s.dryLeft -= this.sunny && !this.covered ? (dt * s.dryTotal) / SUN_DRY_TIME : dt * dryRate;
         if (s.dryLeft <= 0) {
           s.dryLeft = 0;

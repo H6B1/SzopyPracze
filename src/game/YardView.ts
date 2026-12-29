@@ -36,9 +36,10 @@ const groundDepth = (y: number) => y;
 function setClothes(img: Phaser.GameObjects.Image, item: ClothesItem | null): void {
   img.setVisible(!!item);
   if (!item) return;
-  img.setTexture(TEX.clothes(item.type, item.state === 'dirty'));
+  const iced = item.iced && item.state !== 'dirty';
+  img.setTexture(iced ? TEX.clothesIced(item.type) : TEX.clothes(item.type, item.state === 'dirty'));
   if (item.sooty) img.setTint(SOOT_TINT);
-  else if (item.state === 'wet') img.setTint(WET_TINT);
+  else if (item.state === 'wet' && !iced) img.setTint(WET_TINT);
   else img.clearTint();
 }
 
@@ -70,6 +71,8 @@ export class YardView {
     private readonly model: YardModel,
     private readonly yard: YardAnchors,
     raccoon: number,
+    /** Everybody wears a winter jacket. */
+    winter = false,
   ) {
     this.guide = new Guide(scene, model, 0, yard.grid, RACCOON_COLORS[raccoon], (task) => this.above(task));
     this.top = scene.add.graphics().setDepth(900);
@@ -95,7 +98,7 @@ export class YardView {
     this.helperItem = scene.add.image(0, -44, TEX.clothes('shirt')).setScale(0.6).setVisible(false);
     this.helper = scene.add.container(0, 0, [
       scene.add.image(0, 0, TEX.shadow).setScale(0.7),
-      scene.add.image(0, 2, TEX.helper).setOrigin(0.5, 0.95),
+      scene.add.image(0, 2, winter ? TEX.helperWinter : TEX.helper).setOrigin(0.5, 0.95),
       this.helperItem,
     ]);
 
@@ -103,7 +106,7 @@ export class YardView {
     this.carried = scene.add.image(0, CARRY_OFFSET_Y, TEX.clothes('shirt')).setOrigin(0.5, 1).setVisible(false);
     this.player = scene.add.container(0, 0, [
       scene.add.image(0, 0, TEX.shadow),
-      scene.add.image(0, 4, TEX.raccoon(raccoon)).setOrigin(0.5, 0.95),
+      scene.add.image(0, 4, winter ? TEX.raccoonWinter(raccoon) : TEX.raccoon(raccoon)).setOrigin(0.5, 0.95),
       this.carried,
     ]);
     const start = this.cell(model.player.col, model.player.row);
@@ -236,7 +239,7 @@ export class YardView {
     if (this.steamLeft > 0) return;
     this.steamLeft = STEAM_EVERY;
     this.model.slots.forEach((s, i) => {
-      if (s.item?.state !== 'wet') return;
+      if (s.item?.state !== 'wet' || s.item.iced) return;
       const peg = this.yard.lineSlots[i];
       const puff = this.scene.add
         .circle(peg.pegX + Phaser.Math.FloatBetween(-20, 20), peg.pegY + Phaser.Math.FloatBetween(10, 40), Phaser.Math.FloatBetween(7, 12), 0xffffff, 0.75)
@@ -321,7 +324,7 @@ export class YardView {
 
     // drying progress under each wet item
     m.slots.forEach((s, i) => {
-      if (s.item?.state !== 'wet') return;
+      if (s.item?.state !== 'wet' || s.item.iced) return;
       const peg = this.yard.lineSlots[i];
       const w = 56;
       const x = peg.pegX - w / 2;

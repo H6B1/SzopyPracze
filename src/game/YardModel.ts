@@ -250,6 +250,7 @@ export class YardModel implements TaskSource, DisasterTarget {
   }
 
   waiting(): WaitKind {
+    if (this.slots.some((s) => s.item?.iced)) return 'waitIced';
     return this.slots.some((s) => s.item) ? 'waitDry' : 'waitWash';
   }
 
@@ -465,6 +466,7 @@ export class YardModel implements TaskSource, DisasterTarget {
         if (this.washLeft <= 0) {
           this.helperItem!.state = 'wet';
           delete this.helperItem!.sooty;
+          delete this.helperItem!.iced;
           this.walk(besideBasket(CLEAN_BASKET_CELL), 'toClean');
         }
         return;

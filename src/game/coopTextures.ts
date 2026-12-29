@@ -17,6 +17,9 @@ export const COOP_TEX = {
   washer: 'coop-washer',
   readyBasket: 'coop-ready-basket',
   arrow: 'coop-arrow',
+  rack: 'coop-rack',
+  jacket: 'coop-jacket',
+  ice: 'coop-ice',
   star: (on: boolean) => `coop-star-${on ? 'on' : 'off'}`,
 } as const;
 
@@ -47,6 +50,42 @@ function drawWasher(g: G): void {
   g.fillStyle(INK, 1).fillRect(l + 6, foot.y, 12, 5).fillRect(r - 18, foot.y, 12, 5);
 }
 
+/** Coat rack: a pole on a round foot with two arms; the jackets hang on it as images of their own. */
+export const RACK_SIZE = { w: 110, h: 140, foot: { x: 55, y: 130 }, hooks: [{ x: 24, y: 34 }, { x: 86, y: 34 }] };
+
+function drawRack(g: G): void {
+  const { foot, hooks } = RACK_SIZE;
+  g.fillStyle(PAL.woodDark, 1).fillEllipse(foot.x, foot.y, 54, 14);
+  g.lineStyle(3, INK, 1).strokeEllipse(foot.x, foot.y, 54, 14);
+  fillOutlined(g, [[foot.x - 5, 12], [foot.x + 5, 12], [foot.x + 5, foot.y], [foot.x - 5, foot.y]], PAL.wood);
+  fillOutlined(g, [[hooks[0].x - 6, 22], [hooks[1].x + 6, 22], [hooks[1].x + 6, 31], [hooks[0].x - 6, 31]], PAL.wood);
+  g.fillStyle(PAL.mustard, 1).fillCircle(foot.x, 10, 7);
+  g.lineStyle(3, INK, 1).strokeCircle(foot.x, 10, 7);
+}
+
+/** A puffy jacket on its hook (top center), white so it can be tinted with the player's color. */
+function drawJacket(g: G): void {
+  fillOutlined(g, [[14, 8], [3, 18], [2, 50], [13, 52], [16, 26]], 0xe6e6e6);
+  fillOutlined(g, [[40, 8], [51, 18], [52, 50], [41, 52], [38, 26]], 0xe6e6e6);
+  fillOutlined(g, [[16, 6], [38, 6], [43, 14], [43, 62], [11, 62], [11, 14]], 0xffffff);
+  g.lineStyle(2, INK, 0.45);
+  for (const y of [26, 38, 50]) g.lineBetween(12, y, 42, y);
+  g.lineStyle(3, INK, 1).lineBetween(27, 14, 27, 62);
+  g.fillStyle(0xffffff, 1).fillEllipse(27, 9, 30, 12);
+  g.lineStyle(3, INK, 1).strokeEllipse(27, 9, 30, 12);
+}
+
+/** Block of ice around a frozen raccoon (feet at the bottom center). */
+const ICE = { w: 112, h: 138 };
+
+function drawIce(g: G): void {
+  const shape = [[14, 28], [34, 8], [78, 4], [100, 24], [108, 70], [104, 128], [84, 134], [24, 134], [6, 126], [4, 66]].map(([x, y]) => new Phaser.Math.Vector2(x, y));
+  g.fillStyle(0xa8e2fb, 0.5).fillPoints(shape, true);
+  g.lineStyle(4, 0x4f9ad0, 0.95).strokePoints(shape, true);
+  g.fillStyle(0xffffff, 0.75).fillTriangle(16, 34, 34, 16, 20, 66).fillTriangle(94, 84, 98, 118, 86, 122);
+  g.lineStyle(3, 0xffffff, 0.9).lineBetween(78, 12, 90, 28).lineBetween(90, 28, 86, 44).lineBetween(14, 92, 26, 108);
+}
+
 /** Arrow pointing down, white so it can be tinted with the player's color. */
 function drawArrow(g: G): void {
   fillOutlined(g, [[16, 4], [40, 4], [40, 30], [52, 30], [28, 58], [4, 30], [16, 30]], 0xffffff, 4);
@@ -69,5 +108,8 @@ export function createCoopTextures(scene: Phaser.Scene): void {
   for (const on of [true, false]) bake(scene, COOP_TEX.star(on), STAR_SIZE, STAR_SIZE, (g) => drawResultStar(g, on));
   bake(scene, COOP_TEX.washer, WASHER_SIZE.w, WASHER_SIZE.h, drawWasher);
   bake(scene, COOP_TEX.readyBasket, 110, 80, (g) => drawBasket(g, 0xe8cf8a, 'ready'));
+  bake(scene, COOP_TEX.rack, RACK_SIZE.w, RACK_SIZE.h, drawRack);
+  bake(scene, COOP_TEX.jacket, 54, 66, drawJacket);
+  bake(scene, COOP_TEX.ice, ICE.w, ICE.h, drawIce);
   bake(scene, COOP_TEX.arrow, ARROW_SIZE.w, ARROW_SIZE.h, drawArrow);
 }

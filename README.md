@@ -61,6 +61,8 @@ Every obstacle and help can be switched off in the menu.
 Extras that turn the game upside down, in both modes. All of them are off until you switch them on with the **DLC** button in the menus.
 
 - **Cracow**: thick, dark smog outdoors. Washed clothes are dirty again the moment they are outside.
+- **Winter season**: Arctic frost. Washed clothes freeze: you can hang them up, but they never dry. In versus the raccoons wear warm jackets.
+  In co-op, take a jacket from the coat rack before you leave the house, or you turn into ice and your friend has to pull you home.
 - **Natural disasters**: birds, a tornado, diesel cars, locusts, a sandstorm, a flood and the neighbour after a party. They are not fair and not meant to be.
 
 ### Co-op

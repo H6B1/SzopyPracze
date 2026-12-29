@@ -13,10 +13,13 @@ type G = Phaser.GameObjects.Graphics;
 
 export const TEX = {
   clothes: (type: ClothesType, dirty = false) => `clothes-${type}${dirty ? '-dirty' : ''}`,
+  clothesIced: (type: ClothesType) => `clothes-${type}-iced`,
   raccoon: (index: number) => `raccoon-${index}`,
+  raccoonWinter: (index: number) => `raccoon-winter-${index}`,
   friend: (kind: FriendAnimal) => `friend-${kind}`,
   raccoonBig: (index: number) => `raccoon-big-${index}`, // menu
   helper: 'helper',
+  helperWinter: 'helper-winter',
   kid: (index: number) => `kid-${index}`,
   bus: 'school-bus',
   basketDirty: 'basket-dirty',
@@ -43,6 +46,8 @@ export const CAR_PAINTS = [PAL.mustard, PAL.teal, PAL.coral, 0x8f86b8, 0xf2efe6]
 export const WET_TINT = 0x8db4d6;
 /** Tint of clothes black with exhaust fumes. */
 export const SOOT_TINT = 0x3a3a3a;
+/** Tint of frozen raccoons. */
+export const ICE_TINT = 0x9fe4ff;
 
 const INK = PAL.outline;
 export const CLOTHES_COLORS: Record<ClothesType, number> = {
@@ -86,6 +91,18 @@ const CLOTHES_LINE = 2.5; // outline width in the game textures
 function drawClothesTexture(g: G, type: ClothesType, color: number, dirty: boolean): void {
   const { w, h } = CLOTHES_SIZE[type];
   drawClothesArt(g, type, { x: w / 2, y: h / 2, sx: (w - 4) / 100, sy: (h - 4) / 100, line: CLOTHES_LINE }, { color, dirty });
+}
+
+/** Frozen stiff: pale with frost, icicles along the bottom. */
+function drawIcedClothes(g: G, type: ClothesType): void {
+  const { w, h } = CLOTHES_SIZE[type];
+  const { r, g: green, b } = Phaser.Display.Color.Interpolate.ColorWithColor(Phaser.Display.Color.IntegerToColor(CLOTHES_COLORS[type]), Phaser.Display.Color.IntegerToColor(0xd4f1ff), 100, 68);
+  drawClothesTexture(g, type, Phaser.Display.Color.GetColor(r, green, b), false);
+  for (const [k, len] of [[0.24, 15], [0.4, 10], [0.62, 17], [0.78, 11]]) {
+    const x = w * k;
+    g.fillStyle(0xf2fbff, 1).fillTriangle(x - 5, h - 18, x + 5, h - 18, x, h - 18 + len);
+    g.lineStyle(1.5, 0x4f9ad0, 1).strokeTriangle(x - 5, h - 18, x + 5, h - 18, x, h - 18 + len);
+  }
 }
 
 /**
@@ -236,14 +253,17 @@ export function createGameTextures(scene: Phaser.Scene): void {
   for (const type of Object.keys(CLOTHES_SIZE) as ClothesType[]) {
     const { w, h } = CLOTHES_SIZE[type];
     bake(scene, TEX.clothes(type), w, h, (g) => drawClothesTexture(g, type, CLOTHES_COLORS[type], false));
+    bake(scene, TEX.clothesIced(type), w, h, (g) => drawIcedClothes(g, type));
     bake(scene, TEX.clothes(type, true), w, h, (g) => drawClothesTexture(g, type, shade(CLOTHES_COLORS[type], 0.8), true));
   }
   RACCOONS.forEach((spec, i) => {
     bake(scene, TEX.raccoon(i), RACCOON_W, RACCOON_H, (g) => drawRaccoon(g, spec, 1));
+    bake(scene, TEX.raccoonWinter(i), RACCOON_W, RACCOON_H, (g) => drawRaccoon(g, { ...spec, outfit: 'jacket' }, 1));
     bake(scene, TEX.raccoonBig(i), RACCOON_W * BIG_SCALE, RACCOON_H * BIG_SCALE, (g) => drawRaccoon(g, spec, BIG_SCALE));
   });
   FRIEND_ANIMALS.forEach((kind) => bake(scene, TEX.friend(kind), RACCOON_W, RACCOON_H, (g) => drawFriendAnimal(g, kind, 1)));
   bake(scene, TEX.helper, RACCOON_W * HELPER_SCALE, RACCOON_H * HELPER_SCALE, (g) => drawRaccoon(g, HELPER_SPEC, HELPER_SCALE));
+  bake(scene, TEX.helperWinter, RACCOON_W * HELPER_SCALE, RACCOON_H * HELPER_SCALE, (g) => drawRaccoon(g, { ...HELPER_SPEC, outfit: 'jacket', outfitColor: 0xdfe6ea }, HELPER_SCALE));
   bake(scene, TEX.basketDirty, 110, 80, (g) => drawBasket(g, 0xa07850, 'dirty'));
   bake(scene, TEX.basketClean, 110, 80, (g) => drawBasket(g, 0xe8cf8a, 'clean'));
   bake(scene, TEX.crate, 116, 80, drawCrate);

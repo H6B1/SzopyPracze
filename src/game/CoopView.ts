@@ -3,6 +3,7 @@ import { VIEW } from '../core/view';
 import {
   COOP_CHUTE_CELL,
   COOP_KIDS_COUNT,
+  COOP_RACK_CELL,
   COOP_READY_BASKET_CELL,
   COOP_WASHER_CAPACITY,
   COOP_WASHER_CELL,
@@ -17,14 +18,14 @@ import { coopLineGroundY, floorDepth, type CoopAnchors } from '../scene/drawCoop
 import { PAL } from '../scene/palette';
 import { UI, UI_FONT } from '../ui/theme';
 import type { ClothesItem } from './ClothesLine';
-import { COOP_TEX, WASHER_SIZE } from './coopTextures';
+import { COOP_TEX, RACK_SIZE, WASHER_SIZE } from './coopTextures';
 import { type CoopEvent, type CoopModel } from './CoopModel';
 import { eventWord } from '../i18n';
 import { CoverView } from './CoverView';
 import { GateView } from './GateView';
 import { Guide } from './Guide';
 import type { Task } from './tasks';
-import { BUS_DOOR_DX, BUS_W, SOOT_TINT, TEX, WET_TINT } from './textures';
+import { BUS_DOOR_DX, BUS_W, ICE_TINT, SOOT_TINT, TEX, WET_TINT } from './textures';
 import type { CellPos } from './YardModel';
 
 type Cell = readonly [number, number];
@@ -75,14 +76,22 @@ function pointOnPath(path: { x: number; y: number }[], k: number): { x: number; 
 function setClothes(img: Phaser.GameObjects.Image, c: ClothesItem | null | undefined): void {
   img.setVisible(!!c);
   if (!c) return;
-  img.setTexture(TEX.clothes(c.type, c.state === 'dirty'));
+  const iced = c.iced && c.state !== 'dirty';
+  img.setTexture(iced ? TEX.clothesIced(c.type) : TEX.clothes(c.type, c.state === 'dirty'));
   if (c.sooty) img.setTint(SOOT_TINT);
-  else if (c.state === 'wet') img.setTint(WET_TINT);
+  else if (c.state === 'wet' && !iced) img.setTint(WET_TINT);
   else img.clearTint();
 }
 
 interface PlayerView {
   body: Phaser.GameObjects.Container;
+  raccoon: Phaser.GameObjects.Image;
+  /** Which raccoon it is. */
+  look: number;
+  /** The block of ice around a frozen one. */
+  ice: Phaser.GameObjects.Image;
+  /** Its jacket on the coat rack (only in winter). */
+  hung: Phaser.GameObjects.Image | null;
   /** One dirty thing above the head. */
   dirty: Phaser.GameObjects.Image;
   /** The clean basket with its clothes poking out. */
@@ -122,6 +131,7 @@ export class CoopView {
     private readonly model: CoopModel,
     private readonly anchors: CoopAnchors,
     raccoons: number[],
+    winter = false,
   ) {
     this.top = scene.add.graphics().setDepth(900);
 
@@ -150,6 +160,9 @@ export class CoopView {
     this.bus = scene.add.image(0, LANE_Y.near, TEX.bus).setOrigin(0.5, 0.81).setDepth(BUS_DEPTH).setVisible(false);
     this.kids = Array.from({ length: COOP_KIDS_COUNT[1] }, (_, i) => scene.add.image(0, 0, TEX.kid(i % KID_SPECS.length)).setOrigin(0.5, 1).setVisible(false));
 
+    // the coat rack with a jacket for each raccoon
+    const rack = winter ? this.station(COOP_RACK_CELL, COOP_TEX.rack, RACK_SIZE) : null;
+
     // the two raccoons
     this.players = model.players.map((p, i) => {
       const dirty = scene.add.image(0, CARRY_OFFSET_Y, TEX.clothes('shirt')).setOrigin(0.5, 1).setVisible(false);
@@ -157,15 +170,24 @@ export class CoopView {
       const basket = scene.add
         .container(0, CARRY_OFFSET_Y, [...clothes, scene.add.image(0, 0, TEX.basketClean).setOrigin(0.5, 0.92).setScale(0.62)])
         .setVisible(false);
+      const raccoon = scene.add.image(0, 4, TEX.raccoon(raccoons[i])).setOrigin(0.5, 0.95);
+      const ice = scene.add.image(0, 10, COOP_TEX.ice).setOrigin(0.5, 1).setVisible(false);
+      const hook = RACK_SIZE.hooks[i];
+      const hung = rack && scene.add
+        .image(rack.x + hook.x - RACK_SIZE.foot.x, rack.y + hook.y - RACK_SIZE.foot.y, COOP_TEX.jacket)
+        .setOrigin(0.5, 0.05)
+        .setTint(RACCOON_COLORS[raccoons[i]])
+        .setDepth(floorDepth(rack.x, rack.y, 0.1));
       const body = scene.add.container(0, 0, [
         scene.add.image(0, 0, TEX.shadow),
-        scene.add.image(0, 4, TEX.raccoon(raccoons[i])).setOrigin(0.5, 0.95),
+        raccoon,
+        ice,
         dirty,
         basket,
       ]);
       const at = this.cellPos(p.pos);
       body.setPosition(at.x, at.y);
-      return { body, dirty, basket, clothes, last: { ...p.pos }, color: RACCOON_COLORS[raccoons[i]] };
+      return { body, raccoon, look: raccoons[i], ice, hung, dirty, basket, clothes, last: { ...p.pos }, color: RACCOON_COLORS[raccoons[i]] };
     });
 
     this.guides = this.players.map((v, i) => new Guide(scene, model, i, anchors.grid, v.color, (task) => this.above(task)));
@@ -203,6 +225,11 @@ export class CoopView {
         this.scene.tweens.add({ targets: v.body, x: to.x, y: to.y, duration: MOVE_TIME * 1000, ease: 'Sine.easeOut' });
       }
       v.body.setDepth(floorDepth(v.body.x, v.body.y, 0.2));
+      v.raccoon.setTexture(p.jacket ? TEX.raccoonWinter(v.look) : TEX.raccoon(v.look));
+      if (p.frozen) v.raccoon.setTint(ICE_TINT);
+      else v.raccoon.clearTint();
+      v.ice.setVisible(p.frozen);
+      v.hung?.setVisible(!p.jacket);
       const dirty = p.carrying.length === 1 && p.carrying[0].state === 'dirty'; // a basket that got dirty stays a basket
       setClothes(v.dirty, dirty ? p.carrying[0] : null);
       v.basket.setVisible(!dirty && p.carrying.length > 0);
@@ -229,7 +256,7 @@ export class CoopView {
 
   /** Piles of clothes on the floor: rebuilt when anything in them changes. */
   private syncPiles(): void {
-    const key = this.model.piles.map((p) => `${p.col},${p.row}:${p.items.map((i) => `${i.id}${i.state[0]}${i.sooty ? 's' : ''}`).join('.')}`).join('|');
+    const key = this.model.piles.map((p) => `${p.col},${p.row}:${p.items.map((i) => `${i.id}${i.state[0]}${i.sooty ? 's' : ''}${i.iced ? 'i' : ''}`).join('.')}`).join('|');
     if (key === this.pileKey) return;
     this.pileKey = key;
     this.pileImages.forEach((o) => o.destroy());
@@ -406,9 +433,16 @@ export class CoopView {
       top.fillStyle(color, 1).fillRoundedRect(x - w / 2, y, Math.max(8, w * k), 8, 4);
     };
     m.line.slots.forEach((s, i) => {
-      if (s.item?.state !== 'wet') return;
+      if (s.item?.state !== 'wet' || s.item.iced) return;
       const peg = this.anchors.lineSlots[i];
       bar(peg.pegX, peg.pegY - 26, 1 - s.dryLeft / s.dryTotal, m.line.raining && !m.line.covered ? 0x9aa5ab : PAL.teal);
+    });
+
+    // the rope a frozen friend is pulled by
+    m.players.forEach(({ pulledBy }, i) => {
+      if (pulledBy === null) return;
+      const [a, b] = [this.players[i].body, this.players[pulledBy].body];
+      top.lineStyle(9, UI.ink, 1).lineBetween(a.x, a.y - 40, b.x, b.y - 40).lineStyle(5, PAL.mustard, 1).lineBetween(a.x, a.y - 40, b.x, b.y - 40);
     });
 
     if (m.washerState === 'washing') {
@@ -428,6 +462,7 @@ export class CoopView {
     if (slot) return { x: slot.pegX, y: slot.pegY - 32 };
     if (col === COOP_WASHER_CELL[0] && row === COOP_WASHER_CELL[1]) return { x: this.washerTop.x + 10, y: this.washerTop.y - 40 };
     const at = this.cell([col, row]);
+    if (kind === 'jacket' || kind === 'rescue') return { x: at.x, y: at.y - 130 };
     return { x: at.x, y: at.y - 58 };
   }
 
@@ -438,7 +473,7 @@ export class CoopView {
     if (this.steamLeft > 0) return;
     this.steamLeft = STEAM_EVERY;
     this.model.line.slots.forEach((s, i) => {
-      if (s.item?.state !== 'wet') return;
+      if (s.item?.state !== 'wet' || s.item.iced) return;
       const peg = this.anchors.lineSlots[i];
       const puff = this.scene.add
         .circle(peg.pegX + Phaser.Math.FloatBetween(-20, 20), peg.pegY + Phaser.Math.FloatBetween(10, 40), Phaser.Math.FloatBetween(7, 12), 0xffffff, 0.75)

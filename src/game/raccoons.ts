@@ -4,7 +4,7 @@ import { PAL, shade } from '../scene/palette';
 
 type G = Phaser.GameObjects.Graphics;
 
-export type Outfit = 'tshirt' | 'striped' | 'hoodie' | 'dress' | 'overalls' | 'apron';
+export type Outfit = 'tshirt' | 'striped' | 'hoodie' | 'dress' | 'overalls' | 'apron' | 'jacket';
 export type Hat = 'none' | 'cap' | 'beanie' | 'bow' | 'flower' | 'straw' | 'crown' | 'headband';
 export type Accessory = 'none' | 'glasses' | 'scarf' | 'bowtie' | 'freckles';
 
@@ -129,6 +129,17 @@ export function drawRaccoon(g: G, spec: RaccoonSpec, scale: number): void {
       circle(33, 68, 2, PAL.mustard, false);
       circle(47, 68, 2, PAL.mustard, false);
       break;
+    case 'jacket': {
+      // puffy, with quilting, a zip and a fur collar
+      ellipse(16, 75, 16, 25, oc);
+      ellipse(64, 75, 16, 25, oc);
+      poly(bodyBand(58, 96), oc);
+      g.lineStyle(R(2), shade(oc, 0.65), 1);
+      for (const y of [71, 80, 89]) g.lineBetween(X(21), Y(y), X(59), Y(y));
+      g.lineStyle(R(3), PAL.mustard, 1).lineBetween(X(40), Y(62), X(40), Y(95));
+      for (const x of [23, 31, 40, 49, 57]) circle(x, 63, 6, 0xfffaf0);
+      break;
+    }
     case 'apron':
       poly([[27, 70], [53, 70], [53, 96], [27, 96]], oc);
       break;

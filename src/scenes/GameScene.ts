@@ -7,6 +7,7 @@ import { audio } from '../audio/AudioEngine';
 import { setMusicForMode } from '../audio/Music';
 import { Clouds } from '../effects/Clouds';
 import { DisasterFx } from '../effects/DisasterFx';
+import { SnowFx } from '../effects/SnowFx';
 import { SmogFx } from '../effects/SmogFx';
 import { ObstacleFx } from '../effects/ObstacleFx';
 import { Sun } from '../effects/Sun';
@@ -38,6 +39,7 @@ import { drawYards, FRONT_LAYER_Y, lineGroundY, type YardAnchors, type YardLayer
 import { gardenGrid, type GardenGrid } from '../scene/gardenGrid';
 import { layoutGame, toScreenX, type GameLayout } from '../scene/gameLayout';
 import { CELL_W, FENCE_Y, YARD_BACK_Y, YARD_SHEAR, YARD_WIDTH, yardLeft } from '../scene/layout';
+import { snowPalette } from '../scene/palette';
 import { drawStreet } from '../scene/drawStreet';
 import { yardStyleFor } from '../scene/yardStyle';
 import { EventBanner } from '../ui/EventBanner';
@@ -82,6 +84,10 @@ const COOP_SOUNDS: Record<CoopEvent['kind'], Sfx> = {
   openGate: 'load',
   closeGate: 'load',
   scare: 'kids',
+  jacket: 'pickUp',
+  freeze: 'freeze',
+  grab: 'unhang',
+  thaw: 'washDone',
 };
 
 // the part of the world that must be seen: from the roofs (co-op: the treetops) down to the first lane of the street
@@ -145,6 +151,8 @@ export class GameScene extends Phaser.Scene {
   private struck: YardDisaster[] = [];
   /** Only with the Cracow DLC. */
   private smog: SmogFx | null = null;
+  /** Only with the winter DLC. */
+  private snow: SnowFx | null = null;
   private targetRng!: Rng;
   /** Yards affected by the obstacle in progress. */
   private obstacleTargets: number[] = [];
@@ -166,6 +174,7 @@ export class GameScene extends Phaser.Scene {
     this.coop = null;
     this.players = [];
     this.smog = null;
+    this.snow = this.climate.winter ? new SnowFx(this) : null;
     this.hud = undefined;
     this.inputs = [];
     this.uiParts = [];
@@ -297,13 +306,16 @@ export class GameScene extends Phaser.Scene {
   private setStatics<T>(lineY: number, draw: (layers: YardLayers) => T): T {
     let anchors!: T;
     this.drawStatics = () => {
+      const melt = this.climate.winter ? snowPalette() : null;
       const { result, textures } = bakeLayers(this, [-1, lineY, FRONT_LAYER_Y], ([ground, line, front]) => {
         drawHills(ground);
         drawStreet(ground);
         return draw({ ground, line, front });
       });
       anchors = result;
-      return [bakeStatic(this, (g) => drawSky(g), -3), ...textures];
+      const sky = bakeStatic(this, (g) => drawSky(g), -3);
+      melt?.();
+      return [sky, ...textures];
     };
     this.statics = this.drawStatics();
     return anchors;
@@ -311,7 +323,7 @@ export class GameScene extends Phaser.Scene {
 
   /** What the DLC do to everything outdoors. */
   private get climate(): Climate {
-    return { smog: session.dlc.cracow };
+    return { smog: session.dlc.cracow, winter: session.dlc.winter };
   }
 
   /** One yard per player, each with its own model and view. */
@@ -324,7 +336,7 @@ export class GameScene extends Phaser.Scene {
       const clothesRng = new Rng(SAME_CLOTHES_FOR_ALL ? seed : seed + i * 7919);
       const hitRng = new Rng(SAME_OBSTACLES_FOR_ALL ? obstacleSeed : obstacleSeed + i * 7919);
       const model = new YardModel(clothesRng, hitRng, session.tempo, yard.lineSlots, session.obstacles.puddles, this.climate);
-      return { model, view: new YardView(this, model, yard, session.players[i].raccoon) };
+      return { model, view: new YardView(this, model, yard, session.players[i].raccoon, this.climate.winter) };
     });
     if (this.climate.smog) this.smog = new SmogFx(this, null);
   }
@@ -336,8 +348,9 @@ export class GameScene extends Phaser.Scene {
     this.yards = [anchors.fx];
     const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, activeObstacles().puddles, this.climate);
     const raccoons = model.players.map((_, i) => session.players[i].raccoon);
-    this.coop = { model, view: new CoopView(this, model, anchors, raccoons) };
+    this.coop = { model, view: new CoopView(this, model, anchors, raccoons, this.climate.winter) };
     if (this.climate.smog) this.smog = new SmogFx(this, anchors.house);
+    this.snow?.keepOut(anchors.house);
   }
 
   update(_time: number, delta: number): void {
@@ -345,6 +358,7 @@ export class GameScene extends Phaser.Scene {
     this.clouds.update(delta, this.wind.cloudPush);
     this.sun.update(delta);
     this.smog?.update(delta / 1000);
+    this.snow?.update(delta / 1000);
     if (this.ended || isUpright()) return;
 
     const dt = (Math.min(delta, 100) / 1000) * this.timeScale;
@@ -433,7 +447,9 @@ export class GameScene extends Phaser.Scene {
     this.uiParts = this.uiParts.filter((part) => part !== choice);
     choice.destroy();
     if (!choice.result) {
-      if (session.dlc.cracow) this.asUi(() => this.banner.show(t('dlc.cracow'), t('dlcInfo.cracow'), ICON.smog, true, GOAL_TIME));
+      // the winter comes first: there the raccoons must do something about it
+      const dlc = session.dlc.winter ? 'winter' : session.dlc.cracow ? 'cracow' : null;
+      if (dlc) this.asUi(() => this.banner.show(t(`dlc.${dlc}`), t(`dlcInfo.${dlc}`), dlc === 'winter' ? ICON.snow : ICON.smog, true, GOAL_TIME));
       return;
     }
     this.lessons = new Lessons();

@@ -109,6 +109,15 @@ Na dworze wisi ciemny, gęsty smog (`src/effects/SmogFx.ts`, `SMOG_*` w configu)
 (`src/game/climate.ts`): w rywalizacji od razu po praniu, bo pomocnik wynosi je do ogrodu; w kooperacji dopiero po wyjściu z domu (w domu smogu nie ma).
 Celowo nie da się więc oddać czystego prania.
 
+### Sezon zimowy
+Arktyczny mróz i śnieg (`snowPalette`, `src/effects/SnowFx.ts`). Wyprane ubrania na dworze zamarzają (`iced`): można je powiesić na sznurku,
+ale nigdy nie wyschną, więc nigdy nie trafią do skrzynki ani kosza z gwiazdką. Pranie w domu (pralka) rozmraża.
+- **Rywalizacja**: szopy (i pomocnik) cały czas noszą zimowe kurtki.
+- **Kooperacja**: oba szopy zaczynają w domu. Przed wyjściem trzeba wziąć kurtkę z wieszaka przy drzwiach (akcja z sąsiedniego pola, `COOP_RACK_CELL`);
+  po powrocie do domu kurtka sama wraca na wieszak. Bez kurtki szop po `COOP_FREEZE_TIME` s zamienia się w lód: nie chodzi i nic nie robi.
+  Kolega łapie go akcją z sąsiedniego pola i ciągnie za sobą; w domu lód po `COOP_THAW_TIME` s puszcza. Gdy zamarzną oba,
+  po `COOP_ALL_FROZEN_TIME` s budzą się w domu, żeby gra się nie zablokowała.
+
 ### Klęski żywiołowe
 Celowo niezbalansowane: mają śmieszyć i wszystko psuć.
 Osobny harmonogram (`src/game/disasters.ts`, efekty w `src/effects/DisasterFx.ts`, wartości `DISASTER_*` w configu), niezależny od przeszkód i tempa; daszek nie pomaga. Każda klęska zdarza się raz, zanim któraś się powtórzy.

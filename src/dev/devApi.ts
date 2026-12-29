@@ -130,7 +130,7 @@ export function installDevApi(game: Phaser.Game): void {
         const item = (i: { type: string; state: string } | null | undefined) => (i ? `${i.type}:${i.state}` : null);
         return {
           score: coop.score,
-          players: coop.players.map((p) => ({ ...p.pos, carrying: p.carrying.map(item) })),
+          players: coop.players.map((p) => ({ ...p.pos, carrying: p.carrying.map(item), jacket: p.jacket, frozen: p.frozen })),
           piles: coop.piles.map((p) => ({ col: p.col, row: p.row, items: p.items.map(item) })),
           washer: { state: coop.washerState, items: coop.washer.map(item) },
           slots: coop.line.slots.map((s) => item(s.item)),

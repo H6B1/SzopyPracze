@@ -29,7 +29,8 @@ export type Sfx =
   | 'siren'
   | 'diesel'
   | 'chomp'
-  | 'hiccup';
+  | 'hiccup'
+  | 'freeze';
 
 export type Loop = 'rain' | 'wind' | 'tornado' | 'swarm' | 'engines' | 'flood';
 
@@ -257,6 +258,10 @@ class AudioEngine {
         return this.burst(0.07, 'highpass', 1800, 0.4, 0.1);
       case 'hiccup':
         return this.tone(260, 0.1, 'square', 0.25, 0, 900);
+      case 'freeze':
+        // glassy crackle
+        [2100, 2637, 3136, 3951].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.18, i * 0.05));
+        return this.burst(0.15, 'highpass', 3000, 0.35);
       case 'timeUp':
         [784, 659, 523].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.35, i * 0.15));
         this.tone(392, 0.7, 'triangle', 0.35, 0.45);
