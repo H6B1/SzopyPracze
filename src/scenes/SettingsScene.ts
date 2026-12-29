@@ -33,12 +33,12 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   create(): void {
-    centerDesign(this, { w: PANEL_W + 40, h: 960 });
-    onViewChange(this, () => centerDesign(this, { w: PANEL_W + 40, h: 960 }));
+    centerDesign(this, { w: PANEL_W + 40, h: 860 });
+    onViewChange(this, () => centerDesign(this, { w: PANEL_W + 40, h: 860 }));
     const inGame = this.from === 'Game';
     const cx = GAME_WIDTH / 2;
     const canFullscreen = this.sys.game.device.fullscreen.available;
-    const panelH = canFullscreen ? 930 : 830;
+    const panelH = canFullscreen ? 830 : 730;
     const top = (GAME_HEIGHT - panelH) / 2;
     const buttonsY = top + panelH - 85;
     // in game the two bottom buttons sit side by side, otherwise Close is centered
@@ -116,13 +116,9 @@ export class SettingsScene extends Phaser.Scene {
       session.soundsOn = on;
       audio.setSounds(on);
     }));
-    // the "DLC"; a running match picks the change up at once
-    row(top + 590, t('settings.disasters'), onOff(session.disasters, (on) => {
-      session.disasters = on;
-    }));
     if (canFullscreen) {
       // applied on release: browsers only allow fullscreen from a direct user gesture
-      row(top + 690, t('settings.fullscreen'), onOff(this.scale.isFullscreen, (on) => {
+      row(top + 590, t('settings.fullscreen'), onOff(this.scale.isFullscreen, (on) => {
         if (on) this.scale.startFullscreen();
         else this.scale.stopFullscreen();
       }), true);

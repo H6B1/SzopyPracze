@@ -145,7 +145,11 @@ export const BALL_FLIGHT_TIME = 0.9; // s (visual)
 export const BUS_ARRIVE_TIME = 2.6; // s for the school bus to pull up (visual); the kids then hop out and kick the ball
 export const KIDS_PLAY_TIME = 2.4; // s the kids play on the sidewalk before kicking the ball over the fence; a raccoon in front of the gate scares them away
 
-// ---- Natural disasters (the "DLC", on by default, switched off in the settings) ----
+// ---- DLC: extras that change the whole game, all off by default (switched on in the DLC window of the menus) ----
+export const DLC_IDS = ['disasters'] as const;
+export type DlcId = (typeof DLC_IDS)[number];
+
+// ---- DLC: natural disasters ----
 // Not balanced on purpose: every now and then something absurd wrecks everything. Not affected by tempo, and no cover helps.
 export const DISASTER_TYPES = ['birds', 'tornado', 'diesel', 'locusts', 'sandstorm', 'flood', 'neighbour'] as const;
 export type DisasterType = (typeof DISASTER_TYPES)[number];

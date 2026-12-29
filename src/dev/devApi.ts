@@ -30,7 +30,7 @@ export interface DevApi {
   speed(k: number): void;
   /** Starts an event now, whether switched on or not (`animal`: the same friend for everybody): 'rain' | 'sun' | 'friend' | 'bird' | 'ball' | 'windLight' | 'windStrong'. */
   event(type: DevEvent, options?: { duration?: number; jobs?: number; animal?: FriendAnimal }): void;
-  /** Starts a natural disaster now (they must be switched on in the settings). */
+  /** Starts a natural disaster now (the DLC must be on: setup({ dlc: { ...dlc, disasters: true } }) or the DLC window). */
   disaster(type: DisasterType): void;
   /** Hangs clothes on a line slot of a player (0-based), e.g. hang(0, 1, 'shirt', 'dry'). */
   hang(player: number, slot: number, type?: ClothesType, state?: ClothesState): void;

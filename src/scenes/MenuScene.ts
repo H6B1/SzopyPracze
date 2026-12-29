@@ -22,6 +22,7 @@ import { UI, UI_FONT } from '../ui/theme';
 import { Clouds, type CloudState } from '../effects/Clouds';
 import { bakeStatic } from '../scene/bake';
 import { drawHills, drawSky } from '../scene/drawBackdrop';
+import { addDlcButton } from '../ui/dlcButton';
 import { addSettingsButton } from '../ui/settingsButton';
 import { logoTexture } from '../ui/logo';
 import { createTape } from '../ui/tape';
@@ -78,6 +79,7 @@ export class MenuScene extends Phaser.Scene {
     this.drawObstaclesButton();
     this.drawPlayerPanels();
     addSettingsButton(this);
+    addDlcButton(this);
     this.add
       .text(VIEW.right - 20, VIEW.bottom - 16, `v${__APP_VERSION__}`, { fontFamily: FONT, fontSize: '24px', color: DARK })
       .setOrigin(1, 1)

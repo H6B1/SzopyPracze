@@ -7,12 +7,14 @@ import {
   COOP_OPTIONS_OFF,
   COOP_PLAYERS,
   DEFAULT_TEMPO,
+  DLC_IDS,
   MATCH_DURATIONS_MIN,
   HELP_OPTIONS,
   MAX_PLAYERS,
   OBSTACLE_OPTIONS,
   RACCOON_COUNT,
   TEMPO_OPTIONS,
+  type DlcId,
   type GameMode,
   type ObstacleOption,
 } from '../config';
@@ -33,8 +35,8 @@ export interface SessionSettings {
   fps: number;
   musicOn: boolean;
   soundsOn: boolean;
-  /** The natural disasters (see config) happen, in both modes. */
-  disasters: boolean;
+  /** Which DLC are switched on, for both modes. */
+  dlc: Record<DlcId, boolean>;
   /** Somebody has played with the tutorial here: next time skipping it is preselected. */
   tutorialSeen: boolean;
   /** Which obstacles and helps happen in the game. */
@@ -61,7 +63,7 @@ function defaults(): SessionSettings {
     fps: DEFAULT_FPS,
     musicOn: true,
     soundsOn: true,
-    disasters: true,
+    dlc: Object.fromEntries(DLC_IDS.map((id) => [id, false])) as Record<DlcId, boolean>,
     tutorialSeen: false,
     obstacles: Object.fromEntries([...OBSTACLE_OPTIONS, ...HELP_OPTIONS].map((o) => [o, true])) as Record<ObstacleOption, boolean>,
     coopObstacles: Object.fromEntries([...OBSTACLE_OPTIONS.map((o) => [o, false]), ...HELP_OPTIONS.map((o) => [o, true])]) as Record<ObstacleOption, boolean>,
@@ -82,7 +84,7 @@ function load(): SessionSettings {
     if ((FPS_OPTIONS as readonly number[]).includes(raw.fps)) base.fps = raw.fps;
     if (typeof raw.musicOn === 'boolean') base.musicOn = raw.musicOn;
     if (typeof raw.soundsOn === 'boolean') base.soundsOn = raw.soundsOn;
-    if (typeof raw.disasters === 'boolean') base.disasters = raw.disasters;
+    for (const id of DLC_IDS) if (typeof raw.dlc?.[id] === 'boolean') base.dlc[id] = raw.dlc[id];
     if (typeof raw.tutorialSeen === 'boolean') base.tutorialSeen = raw.tutorialSeen;
     for (const o of Object.keys(base.obstacles) as ObstacleOption[]) {
       if (typeof raw.obstacles?.[o] === 'boolean') base.obstacles[o] = raw.obstacles[o];

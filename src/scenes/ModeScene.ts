@@ -11,6 +11,7 @@ import { audio } from '../audio/AudioEngine';
 import { setMenuMusic } from '../audio/Music';
 import { DISPLAY_FONT } from '../ui/fonts';
 import { logoTexture } from '../ui/logo';
+import { addDlcButton } from '../ui/dlcButton';
 import { addSettingsButton } from '../ui/settingsButton';
 import { addIcon, ICON } from '../ui/icons';
 import { centerDesign, COVER_ALL, designPoint, onViewChange, VIEW } from '../core/view';
@@ -115,6 +116,7 @@ export class ModeScene extends Phaser.Scene {
     this.sides.coop.panel.filters!.external.addMask(this.mask);
     this.separator = this.add.graphics().setDepth(10);
     addSettingsButton(this);
+    addDlcButton(this);
     this.logo = this.add.image(W / 2, 6, logoTexture(this)).setOrigin(0.5, 0).setScale(LOGO_SCALE).setDepth(20);
 
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
@@ -123,7 +125,7 @@ export class ModeScene extends Phaser.Scene {
       if (!p.wasTouch) this.focus(mode); // mouse: hover widens; touch: the first tap does
     });
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
-      if (over.length > 0) return; // the settings gear
+      if (over.length > 0) return; // the settings gear or the DLC button
       const at = designPoint(this, p);
       const mode = this.sideAt(at.x, at.y);
       if (this.focused !== mode) this.focus(mode);

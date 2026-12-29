@@ -15,6 +15,7 @@ export interface ButtonOptions {
   selected?: boolean;
   fontSize?: number;
   fill?: number; // overrides default fill
+  depth?: number;
 }
 
 const STROKE = UI.ink;
@@ -22,7 +23,8 @@ const TEXT = UI.inkCss;
 
 /** Big touch-friendly rounded button (triggers on press for snappy touch response). */
 export function createButton(scene: Phaser.Scene, o: ButtonOptions): void {
-  const g = scene.add.graphics();
+  const depth = o.depth ?? 0;
+  const g = scene.add.graphics().setDepth(depth);
   const draw = (pressed: boolean) => {
     g.clear();
     const fill = o.fill ?? (o.selected ? UI.buttonSelected : UI.button); // read at draw time: the mode theme can change
@@ -47,7 +49,8 @@ export function createButton(scene: Phaser.Scene, o: ButtonOptions): void {
   const text: Phaser.GameObjects.Image | Phaser.GameObjects.Text = o.icon
     ? addIcon(scene, o.x, o.y, o.icon)
     : scene.add.text(o.x, o.y, o.label, { fontFamily: UI_FONT, fontSize: `${o.fontSize ?? 40}px`, color: TEXT, fontStyle: 'bold', align: 'center' }).setOrigin(0.5);
-  const zone = scene.add.zone(o.x, o.y, o.width, o.height).setInteractive({ useHandCursor: true });
+  text.setDepth(depth);
+  const zone = scene.add.zone(o.x, o.y, o.width, o.height).setDepth(depth).setInteractive({ useHandCursor: true });
   zone.on('pointerdown', () => {
     draw(true);
     text.y = o.y + 4;

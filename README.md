@@ -56,8 +56,11 @@ Roll it back afterwards: laundry dries slower without the sun.
 When the school bus comes, open the **gate** and step out to scare the kids away before they kick the ball.
 Every obstacle and help can be switched off in the menu.
 
-Then there are the **natural disasters**: birds, a tornado, diesel cars, locusts, a sandstorm, a flood and the neighbour after a party.
-They are not fair and not meant to be. If you want to get any laundry done, switch them off in the settings.
+### DLC
+
+Extras that turn the game upside down, in both modes. All of them are off until you switch them on with the **DLC** button in the menus.
+
+- **Natural disasters**: birds, a tornado, diesel cars, locusts, a sandstorm, a flood and the neighbour after a party. They are not fair and not meant to be.
 
 ### Co-op
 

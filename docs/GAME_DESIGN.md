@@ -100,8 +100,12 @@ Działa też z praniem w łapach. Gdy coś wisi i nadchodzi zagrożenie, zostaje
    Słaby wiatr przyspiesza schnięcie (`WIND_LIGHT_DRY_SPEEDUP`), silny zrzuca pranie z drutu
    (`WIND_STRONG_DROP_CHANCE`). Zapowiedź: komunikat na ekranie.
 
-## Klęski żywiołowe („DLC”)
-Domyślnie włączone w obu trybach, wyłącznik w ustawieniach (zębatka, działa też w trakcie meczu). Celowo niezbalansowane: mają śmieszyć i wszystko psuć.
+## DLC
+Dodatki zmieniające całą grę, w obu trybach, **domyślnie wszystkie wyłączone** (`DLC_IDS` w configu, `session.dlc`). Przycisk „DLC” obok zębatki,
+na ekranie wyboru trybu i w menu ustawiania graczy, otwiera okienko z przełącznikami (`DlcScene`); na przycisku widać, ile jest włączonych.
+
+### Klęski żywiołowe
+Celowo niezbalansowane: mają śmieszyć i wszystko psuć.
 Osobny harmonogram (`src/game/disasters.ts`, efekty w `src/effects/DisasterFx.ts`, wartości `DISASTER_*` w configu), niezależny od przeszkód i tempa; daszek nie pomaga. Każda klęska zdarza się raz, zanim któraś się powtórzy.
 1. **Stado ptaków** – najpierw bardzo głośny skrzek orła, potem wszystko jest brudne.
 2. **Tornado** – porywa całe pranie: z drutu, trawy, koszy i łap (zostaje to, co w pralce).

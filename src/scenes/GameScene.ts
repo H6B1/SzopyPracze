@@ -465,7 +465,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private updateDisasters(dt: number): void {
-    for (const e of this.disasters.update(dt, session.disasters)) this.handleDisaster(e);
+    for (const e of this.disasters.update(dt, session.dlc.disasters)) this.handleDisaster(e);
     this.struck.forEach((disaster, i) => {
       for (const mishap of disaster.update(dt)) this.disasterFx.mishap(i, mishap);
     });
