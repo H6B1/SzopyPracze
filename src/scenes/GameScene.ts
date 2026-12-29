@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COOP_COLS, COOP_ROWS, HELP_OPTIONS, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, type DisasterType, type ObstacleOption, type ObstacleType } from '../config';
+import { CLEAN_BASKET_CELL, COOP_COLS, COOP_ROWS, HELP_OPTIONS, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, type DisasterType, type ObstacleOption, type ObstacleType } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { activeObstacles, activePlayerCount, optionAvailable, saveSession, session } from '../core/session';
 import { onViewChange, VIEW } from '../core/view';
@@ -345,8 +345,10 @@ export class GameScene extends Phaser.Scene {
     return this.yards.flatMap(({ lineSlots }, i) => {
       const { pigeons, foam } = this.modelOf(i);
       const grid = this.disasterGrids[i];
+      const basket = grid.cellCenter(...CLEAN_BASKET_CELL);
+      const droppingsAt = [...lineSlots.map((s) => ({ x: s.pegX, y: s.pegY })), ...(this.coop ? [] : [{ x: basket.x, y: basket.y - 70 }])];
       return [
-        ...(pigeons ? [new PigeonFx(this, pigeons, grid, lineSlots, () => i === 0 && announce(t('pigeons.title'), t('pigeons.info'), ICON.pigeon))] : []),
+        ...(pigeons ? [new PigeonFx(this, pigeons, grid, droppingsAt, () => i === 0 && announce(t('pigeons.title'), t('pigeons.info'), ICON.pigeon))] : []),
         ...(foam ? [new FoamFx(this, foam, grid, () => i === 0 && announce(t('foam.title'), t('foam.info'), ICON.foam))] : []),
       ];
     });

@@ -184,7 +184,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
     }
     this.washTotal = COOP_WASH_TIME / tempo;
     this.kidsLeft = COOP_KIDS_INTERVAL / tempo;
-    this.pigeons = extras.pigeons ? new PigeonGang(new Rng(extras.seed), this.line, COOP_PIGEON_CELLS) : null;
+    this.pigeons = extras.pigeons ? new PigeonGang(new Rng(extras.seed), () => this.pigeonPrey(), COOP_PIGEON_CELLS) : null;
     const washerFront = { col: COOP_WASHER_CELL[0], row: COOP_WASHER_CELL[1] + 1 };
     this.foam = extras.foam ? new Foam(new Rng(extras.seed + 1), washerFront, (from, dir) => this.canStep(from, dir)) : null;
   }
@@ -205,6 +205,13 @@ export class CoopModel implements TaskSource, DisasterTarget {
     if (this.climate.winter) this.updateCold(dt);
     // the weather only gets at what is out of the house
     exposeToClimate(this.climate, this.laundry().filter((l) => this.line.inGarden(l.col)).map((l) => l.item));
+  }
+
+  /** Clean laundry on the line and in the baskets the raccoons carry in the garden. */
+  private pigeonPrey(): ClothesItem[] {
+    const outdoors = this.outdoors();
+    const baskets = this.players.flatMap((p) => (outdoors.includes(p.pos) ? p.carrying : []));
+    return [...this.line.slots.flatMap((s) => s.item ?? []), ...baskets].filter((i) => i.state !== 'dirty');
   }
 
   private get positions(): CellPos[] {
@@ -500,7 +507,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
     const { needsCover, needsUncover } = this.line;
     const crank: Task[] = (needsCover || needsUncover) && nearest({ col, row }) === player ? [{ kind: needsCover ? 'cover' : 'uncover', col, row }] : [];
     const pigeons = (this.pigeons?.tasks() ?? []).filter((task) => nearest(task) === player);
-    const gate = this.line.slots.some((s) => s.item) && !this.line.guarded && nearest(this.gate.outside) === player ? this.gate.tasks() : [];
+    const gate = this.line.slots.some((s) => s.item) && nearest(this.gate.outside) === player ? this.gate.tasks() : [];
     return [...pigeons, ...crank, ...gate, ...this.laundryTasks(player)];
   }
 

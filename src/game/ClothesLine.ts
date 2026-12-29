@@ -81,8 +81,6 @@ export class ClothesLine {
   wind: WindState = 'none';
   /** The cover is out over the line. */
   covered = false;
-  /** Paid pigeons keep the bird, the ball and the splashes away. */
-  guarded = false;
   /** Seconds left of an announced or running event the cover helps against. */
   private threatLeft = 0;
 
@@ -191,7 +189,7 @@ export class ClothesLine {
 
   /** A car drives by in the lane next to the sidewalk: harmless unless there's a puddle. */
   splashByCar(): number[] {
-    if (!this.hasPuddle || this.covered || this.guarded) return [];
+    if (!this.hasPuddle || this.covered) return [];
     const hit = this.occupiedSlots((item) => item.state !== 'dirty').filter(() => this.rng.next() < CAR_SPLASH_CHANCE);
     for (const i of hit) this.slots[i].item!.state = 'dirty';
     return hit;
@@ -205,14 +203,13 @@ export class ClothesLine {
   /** The bird's dropping lands on a slot: the item there gets dirty (unless it was taken down meanwhile). */
   birdHit(slot: number): boolean {
     const item = this.slots[slot].item;
-    if (!item || item.state === 'dirty' || this.covered || this.guarded) return false;
+    if (!item || item.state === 'dirty' || this.covered) return false;
     item.state = 'dirty';
     return true;
   }
 
   /** Ball: knocks one hung item onto the lawn. */
   ballHit(): number | null {
-    if (this.guarded) return null;
     const i = this.pickSlot();
     if (i !== null) this.dropFromSlot(i, 0);
     return i;
@@ -240,15 +237,6 @@ export class ClothesLine {
       s.dryLeft = s.dryTotal;
     }
     for (const g of this.ground) if (g.item.state === 'dirty' && covers(g)) rinsed(g.item);
-  }
-
-  /** Unpaid pigeons: everything on the line gets dirty, covered or not. */
-  bombard(): void {
-    for (const { item } of this.slots) {
-      if (!item) continue;
-      item.state = 'dirty';
-      delete item.dried;
-    }
   }
 
   /** Makes everything clean on the line and the lawn wet through. */

@@ -163,7 +163,7 @@ export const COOP_THAW_TIME = 3; // s in the house before it can move again
 export const COOP_ALL_FROZEN_TIME = 6; // s after which both raccoons, frozen outdoors, are put back into the house: there is nobody left to help
 export const SNOWFLAKES = 130;
 
-// ---- DLC: pigeon mafia (pay them in bread and they guard the line until their next visit; or else...) ----
+// ---- DLC: pigeon mafia (pay them in bread and they fly away; or else the line and the clean basket get dirty) ----
 // Not affected by tempo; the cover doesn't help: they walk in under it.
 export const PIGEON_FIRST = 12; // s before the first visit
 export const PIGEON_INTERVAL = [28, 38] as const; // s from one visit to the next

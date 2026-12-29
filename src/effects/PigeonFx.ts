@@ -15,7 +15,7 @@ const PIGEON_TEX = { boss: 'pigeon-boss', pal: 'pigeon-pal', bread: 'pigeon-brea
 const INK = PAL.outline;
 const W = 70;
 const H = 84;
-const AIR_DEPTH = 902; // flying, or sitting on the wire
+const AIR_DEPTH = 902; // flying
 const FLY_SPEED = 4; // part of the way left, per second
 const ARRIVED = 12; // px from the place: feet on the ground
 const SPOTS = [[0, 6], [-40, -8], [40, -4]] as const; // the boss in front, a pal on each side
@@ -57,7 +57,7 @@ export function createPigeonTextures(scene: Phaser.Scene): void {
   bake(scene, PIGEON_TEX.bread, 48, 34, drawBread);
 }
 
-/** The pigeon mafia of one yard: on the lawn asking for bread, on the wire on guard, or gone. */
+/** The pigeon mafia of one yard: on the lawn asking for bread, or gone. */
 export class PigeonFx {
   private readonly birds: Phaser.GameObjects.Image[];
   private readonly bubble: Phaser.GameObjects.Container;
@@ -70,7 +70,8 @@ export class PigeonFx {
     private readonly scene: Phaser.Scene,
     private readonly gang: PigeonGang,
     private readonly grid: GardenGrid,
-    private readonly pegs: { pegX: number; pegY: number }[],
+    /** Where the droppings land: the clothes on the line and the clean basket. */
+    private readonly targets: Point[],
     private readonly onVisit: () => void,
   ) {
     this.birds = SPOTS.map((_, i) => scene.add.image(0, 0, i ? PIGEON_TEX.pal : PIGEON_TEX.boss).setOrigin(0.5, 0.97).setScale(i ? 0.85 : 1.1).setPosition(this.sky(i).x, this.sky(i).y));
@@ -95,14 +96,13 @@ export class PigeonFx {
     const waiting = gang.phase === 'waiting';
     const boss = this.grid.cellCenter(gang.cell.col, gang.cell.row);
     this.birds.forEach((bird, i) => {
-      const peg = this.pegs[i % this.pegs.length];
-      const to = waiting ? { x: boss.x + SPOTS[i][0], y: boss.y + SPOTS[i][1] } : gang.phase === 'guarding' ? { x: peg.pegX + 32, y: peg.pegY + 2 } : this.sky(i);
+      const to = waiting ? { x: boss.x + SPOTS[i][0], y: boss.y + SPOTS[i][1] } : this.sky(i);
       const k = 1 - Math.exp(-FLY_SPEED * dt);
       bird.setPosition(bird.x + (to.x - bird.x) * k, bird.y + (to.y - bird.y) * k);
       const landed = Math.hypot(to.x - bird.x, to.y - bird.y) < ARRIVED;
       // flapping in the air, nodding on the ground
       bird.setAngle(landed ? Math.max(0, Math.sin(this.time * 5 + i * 2)) * 7 : Math.sin(this.time * 30 + i) * 14);
-      bird.setDepth(waiting && landed ? floorDepth(bird.x, to.y, 0.25) : AIR_DEPTH).setVisible(gang.phase !== 'away' || !landed);
+      bird.setDepth(waiting && landed ? floorDepth(bird.x, to.y, 0.25) : AIR_DEPTH).setVisible(waiting || !landed);
     });
     this.bubble.setVisible(waiting).setPosition(boss.x + 46, boss.y + BUBBLE_Y + Math.sin(this.time * 4) * 3);
     if (!waiting) return;
@@ -119,13 +119,13 @@ export class PigeonFx {
   /** What happens to laundry that nobody has paid for. */
   private bomb(): void {
     audio.play('splat');
-    for (const { pegX, pegY } of this.pegs) {
+    for (const { x, y } of this.targets) {
       for (let k = 0; k < 4; k++) {
-        const img = this.scene.add.image(pegX + Phaser.Math.Between(-60, 60), pegY - 260, TEX.dropping).setScale(1.4).setDepth(AIR_DEPTH).setVisible(false);
+        const img = this.scene.add.image(x + Phaser.Math.Between(-60, 60), y - 260, TEX.dropping).setScale(1.4).setDepth(AIR_DEPTH).setVisible(false);
         this.scene.tweens.add({
           targets: img,
-          x: pegX + Phaser.Math.Between(-24, 24),
-          y: pegY + Phaser.Math.Between(16, 56),
+          x: x + Phaser.Math.Between(-24, 24),
+          y: y + Phaser.Math.Between(16, 56),
           delay: k * 110,
           duration: 320,
           ease: 'Quad.easeIn',

@@ -127,7 +127,7 @@ export class YardModel implements TaskSource, DisasterTarget {
     for (let i = 0; i < START_WET_ITEMS; i++) this.cleanBasket.push(this.newItem('wet'));
     this.spawnLeft = FIRST_SPAWN_DELAY / tempo;
     this.washTotal = WASH_TIME / tempo;
-    this.pigeons = extras.pigeons ? new PigeonGang(new Rng(extras.seed), this.line, PIGEON_CELLS) : null;
+    this.pigeons = extras.pigeons ? new PigeonGang(new Rng(extras.seed), () => this.pigeonPrey(), PIGEON_CELLS) : null;
     this.foam = extras.foam ? new Foam(new Rng(extras.seed + 1), { col: GATE_COL, row: 0 }, (from, dir) => this.canStep(from, dir)) : null;
     this.expose();
   }
@@ -173,6 +173,11 @@ export class YardModel implements TaskSource, DisasterTarget {
     this.foam?.update(dt);
     if (this.foam?.active) this.line.rinse((cell) => this.foam!.covers(cell));
     this.expose();
+  }
+
+  /** Clean laundry on the line and in the clean basket. */
+  private pigeonPrey(): ClothesItem[] {
+    return [...this.slots.flatMap((s) => s.item ?? []), ...this.cleanBasket].filter((i) => i.state !== 'dirty');
   }
 
   /** The whole yard is outdoors; the helper brings the washed clothes out of the house. */
@@ -244,7 +249,7 @@ export class YardModel implements TaskSource, DisasterTarget {
     if (this.locusts) return [{ kind: 'hide', col: GATE_COL, row: 0 }];
     const { needsCover, needsUncover } = this.line;
     const crank: Task[] = needsCover || needsUncover ? [{ kind: needsCover ? 'cover' : 'uncover', col: COVER_CELL[0], row: COVER_CELL[1] }] : [];
-    const gate = this.slots.some((s) => s.item) && !this.line.guarded ? this.gate.tasks() : []; // the ball only matters when something hangs
+    const gate = this.slots.some((s) => s.item) ? this.gate.tasks() : []; // the ball only matters when something hangs
     return [...(this.pigeons?.tasks() ?? []), ...crank, ...gate, ...this.laundryTasks()];
   }
 

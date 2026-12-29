@@ -120,8 +120,9 @@ ale nigdy nie wyschną, więc nigdy nie trafią do skrzynki ani kosza z gwiazdk�
 
 ### Gołębia mafia
 Co jakiś czas (`PIGEON_*` w configu) szef z dwoma gołębiami staje na trawniku i chce chleba (`src/game/pigeons.ts`, `src/effects/PigeonFx.ts`).
-Akcja na polu szefa płaci (`PIGEON_PRICE` punktów, nigdy poniżej 0; działa z praniem w łapach) i gołębie do następnej wizyty siedzą na drucie:
-chronią przed ptakiem, piłką i ochlapaniem (nie przed deszczem i wiatrem). Bez zapłaty po `PIGEON_PATIENCE` s brudzą wszystko na drucie, także pod daszkiem.
+Akcja na polu szefa płaci (`PIGEON_PRICE` punktów, nigdy poniżej 0; działa z praniem w łapach) i gołębie odlatują do następnej wizyty.
+W niczym nie pomagają, tylko żądają. Bez zapłaty po `PIGEON_PATIENCE` s brudzą wszystko na drucie (także pod daszkiem) i w koszu z czystym praniem;
+w kooperacji, gdzie takiego kosza w ogrodzie nie ma, także miski niesione przez szopy na dworze.
 
 ### Impreza w pianie
 Co jakiś czas (`FOAM_*` w configu) z domu (w kooperacji: z pralki) wylewa się piana i pole po polu zalewa wszystko (`src/game/foam.ts`, `src/effects/FoamFx.ts`).
