@@ -36,7 +36,7 @@ import { gardenGrid } from '../scene/gardenGrid';
 import { layoutGame, toScreenX, type GameLayout } from '../scene/gameLayout';
 import { CELL_W, FENCE_Y, YARD_BACK_Y, YARD_SHEAR, YARD_WIDTH, yardLeft } from '../scene/layout';
 import { drawStreet } from '../scene/drawStreet';
-import { applySeasonLook } from '../scene/season';
+import { applySeasonLook, LOOK } from '../scene/season';
 import { yardStyleFor } from '../scene/yardStyle';
 import { EventBanner } from '../ui/EventBanner';
 import { HintPlate } from '../ui/HintPlate';
@@ -462,11 +462,12 @@ export class GameScene extends Phaser.Scene {
     if (phase === 'warn') {
       const all = this.yards.map((_, i) => i);
       this.obstacleTargets = SAME_OBSTACLES_FOR_ALL ? all : [this.targetRng.pick(all)];
-      const kind = obstacle.type === 'wind' ? (obstacle.strength === 'light' ? 'windLight' : 'windStrong') : obstacle.type;
+      const snow = obstacle.type === 'rain' && LOOK.snow;
+      const kind = snow ? 'snow' : obstacle.type === 'wind' ? (obstacle.strength === 'light' ? 'windLight' : 'windStrong') : obstacle.type;
       const title = t(kind === 'friend' && this.obstacleTargets.length > 1 ? 'obstacle.friends' : `obstacle.${kind}`);
       const good = (HELP_OPTIONS as readonly string[]).includes(kind);
       this.asUi(() => this.banner.show(title, this.lessons?.first(kind) ? t(`info.${kind}`) : null, ICON[kind], !good, EVENT_INFO_TIME));
-      audio.play(obstacle.type === 'rain' ? 'thunder' : obstacle.type === 'sun' ? 'sun' : 'warning');
+      audio.play(obstacle.type === 'rain' && !snow ? 'thunder' : obstacle.type === 'sun' ? 'sun' : 'warning');
       this.obstacleTargets.forEach((i) => this.lineOf(i).threaten(threatTime(obstacle, session.tempo)));
       if (obstacle.type === 'ball') this.obstacleTargets.forEach((i) => (this.modelOf(i).gate.kids = true));
       this.obstacleFx.warn(obstacle, this.obstacleTargets);
@@ -477,7 +478,7 @@ export class GameScene extends Phaser.Scene {
       this.obstacleFx.start(obstacle, this.obstacleTargets);
       if (obstacle.type === 'rain') {
         targets.forEach((m) => m.setRain(true));
-        audio.startLoop('rain');
+        if (!LOOK.snow) audio.startLoop('rain'); // snow falls quietly
       }
       if (obstacle.type === 'wind') {
         audio.startLoop('wind');

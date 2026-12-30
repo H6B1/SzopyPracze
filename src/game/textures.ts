@@ -28,6 +28,7 @@ export const TEX = {
   padRing: 'pad-ring',
   car: (variant: number) => `car-${variant}`,
   ball: 'ball',
+  snowball: 'snowball',
   birdUp: 'bird-up',
   birdDown: 'bird-down',
   puddle: 'puddle',
@@ -221,6 +222,12 @@ function drawBall(g: G): void {
   g.lineStyle(3, INK, 1).strokeCircle(20, 20, 17);
 }
 
+function drawSnowball(g: G): void {
+  g.fillStyle(0xffffff, 1).fillCircle(20, 20, 16);
+  g.fillStyle(0xd4e6f4, 1).fillCircle(24, 26, 7).fillCircle(13, 24, 4);
+  g.lineStyle(3, INK, 1).strokeCircle(20, 20, 16);
+}
+
 function drawBird(g: G, wingsUp: boolean): void {
   // small dark bird flying to the right
   const wing = wingsUp ? [[22, 22], [8, 2], [34, 18]] : [[22, 24], [10, 42], [34, 26]];
@@ -250,6 +257,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   bake(scene, TEX.padRing, TOUCH_ACTION_SIZE + 20, TOUCH_ACTION_SIZE + 20, (g) => drawPadRing(g, TOUCH_ACTION_SIZE + 20));
   CAR_PAINTS.forEach((paint, i) => bake(scene, TEX.car(i), 222, 92, (g) => drawCar(g, paint)));
   bake(scene, TEX.ball, 40, 40, drawBall);
+  bake(scene, TEX.snowball, 40, 40, drawSnowball);
   bake(scene, TEX.bus, BUS_W, BUS_H, drawBus);
   KID_SPECS.forEach((spec, i) => bake(scene, TEX.kid(i), RACCOON_W * KID_SCALE, RACCOON_H * KID_SCALE, (g) => drawRaccoon(g, spec, KID_SCALE)));
   bake(scene, TEX.birdUp, 64, 46, (g) => drawBird(g, true));

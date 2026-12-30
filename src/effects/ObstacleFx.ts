@@ -7,6 +7,7 @@ import type { TrafficCar } from '../game/Traffic';
 import { BUS_W, TEX } from '../game/textures';
 import type { YardAnchors } from '../scene/drawYard';
 import { LANE_Y } from '../scene/drawStreet';
+import { LOOK } from '../scene/season';
 import { SchoolBus, type KidSpot } from './SchoolBus';
 import { FENCE_Y, YARD_SHEAR, YARD_WIDTH } from '../scene/layout';
 
@@ -17,6 +18,8 @@ const MUD = 0x7a5a3a;
 const BIRD_Y = 400;
 const DROPPING_FALL_TIME = 0.6; // s for a bird dropping to fall onto the line
 const RAIN_DARKNESS = 0.18;
+const SNOW_DARKNESS = 0.08;
+const SLUSH = 0xb9c8d4; // puddles in winter
 const KIDS = 3; // little raccoons getting off the school bus
 const BUS_PAD_CLEARANCE = 340; // distance of a bus stop beside the outer pads from their center
 const KID_SPREAD = 120; // px between a kicking kid and a kid just playing next to it
@@ -79,6 +82,7 @@ export class ObstacleFx {
     this.rainGfx = scene.add.graphics().setDepth(RAIN_DEPTH);
     // puddles lie on the road right in front of the houses
     this.puddles = yards.map((y) => scene.add.image(y.houseX, LANE_Y.far + 14, TEX.puddle).setDepth(CAR_DEPTH - 1).setAlpha(0));
+    if (LOOK.snow) this.puddles.forEach((p) => p.setTint(SLUSH));
   }
 
   private yardCenterX(i: number): number {
@@ -104,7 +108,7 @@ export class ObstacleFx {
         this.bus = new SchoolBus(this.scene, spots, (yard) => this.kick(yard), this.busStopX(spots));
       }
     }
-    if (o.type === 'rain') this.scene.tweens.add({ targets: this.darkness, alpha: RAIN_DARKNESS, duration: 1500 });
+    if (o.type === 'rain') this.scene.tweens.add({ targets: this.darkness, alpha: LOOK.snow ? SNOW_DARKNESS : RAIN_DARKNESS, duration: 1500 });
   }
 
   start(o: Obstacle, targets: number[]): void {
@@ -166,7 +170,7 @@ export class ObstacleFx {
       const puddle = this.puddles[yard];
       audio.play('splash');
       for (let k = 0; k < 8; k++) {
-        this.splash(puddle.x, LANE_Y.far, { x: puddle.x + Phaser.Math.Between(-120, 120), y: LANE_Y.far - Phaser.Math.Between(40, 140) }, PUDDLE_WATER, 0);
+        this.splash(puddle.x, LANE_Y.far, { x: puddle.x + Phaser.Math.Between(-120, 120), y: LANE_Y.far - Phaser.Math.Between(40, 140) }, LOOK.snow ? SLUSH : PUDDLE_WATER, 0);
       }
       for (const slot of this.hits.carSplash(yard)) this.splash(car.img.x, FENCE_Y, this.slotPoint(yard, slot), MUD, 14);
     });
@@ -268,7 +272,7 @@ export class ObstacleFx {
     const from = { x: this.kickX(yard), y: FENCE_Y + 20 };
     const s = this.yards[yard].lineSlots;
     const to = { x: (s[0].pegX + s[s.length - 1].pegX) / 2, y: s[0].pegY + 30 };
-    const ball = this.scene.add.image(from.x, from.y, TEX.ball).setDepth(SKY_DEPTH);
+    const ball = this.scene.add.image(from.x, from.y, LOOK.snow ? TEX.snowball : TEX.ball).setDepth(SKY_DEPTH);
     const flight = { t: 0 };
     this.scene.tweens.add({
       targets: flight,
@@ -313,7 +317,7 @@ export class ObstacleFx {
     });
     const drops: RainDrop[] = [];
     for (const [a, b] of ranges) {
-      for (let k = 0; k < 70; k++) drops.push({ x: Phaser.Math.Between(a, b), y: Phaser.Math.Between(100, FENCE_Y), speed: Phaser.Math.Between(700, 950) });
+      for (let k = 0; k < 70; k++) drops.push({ x: Phaser.Math.Between(a, b), y: Phaser.Math.Between(100, FENCE_Y), speed: LOOK.snow ? Phaser.Math.Between(120, 220) : Phaser.Math.Between(700, 950) });
     }
     this.rain = { drops, ranges };
   }
@@ -345,6 +349,7 @@ export class ObstacleFx {
     if (this.rain) {
       const g = this.rainGfx.clear();
       g.lineStyle(3, 0xd7ecf7, 0.75);
+      g.fillStyle(0xffffff, 0.95);
       for (const d of this.rain.drops) {
         d.y += d.speed * dt;
         d.x += d.speed * dt * 0.12;
@@ -353,7 +358,9 @@ export class ObstacleFx {
           d.x = Phaser.Math.Between(a, b);
           d.y = Phaser.Math.Between(80, 140);
         }
-        g.lineBetween(d.x, d.y, d.x + 3, d.y + 22);
+        // snowflakes sway as they fall (the speed tells them apart)
+        if (LOOK.snow) g.fillCircle(d.x + Math.sin(d.y / 40 + d.speed) * 14, d.y, 3 + (d.speed % 3));
+        else g.lineBetween(d.x, d.y, d.x + 3, d.y + 22);
       }
     }
   }
