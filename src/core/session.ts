@@ -1,6 +1,8 @@
 import {
   DEFAULT_FPS,
   DEFAULT_MATCH_DURATION_MIN,
+  DEFAULT_SEASON,
+  SEASON_CHOICES,
   FPS_OPTIONS,
   GAME_MODES,
   LOCKED_MODES,
@@ -15,6 +17,7 @@ import {
   TEMPO_OPTIONS,
   type GameMode,
   type ObstacleOption,
+  type SeasonChoice,
 } from '../config';
 
 export type ControlScheme = 'keyboard' | 'touch';
@@ -30,6 +33,7 @@ export interface SessionSettings {
   players: PlayerSetup[]; // always MAX_PLAYERS entries; only the first playerCount are used
   durationMin: number;
   tempo: number;
+  season: SeasonChoice;
   fps: number;
   musicOn: boolean;
   soundsOn: boolean;
@@ -56,6 +60,7 @@ function defaults(): SessionSettings {
     })),
     durationMin: DEFAULT_MATCH_DURATION_MIN,
     tempo: DEFAULT_TEMPO,
+    season: DEFAULT_SEASON,
     fps: DEFAULT_FPS,
     musicOn: true,
     soundsOn: true,
@@ -76,6 +81,7 @@ function load(): SessionSettings {
     }
     if ((MATCH_DURATIONS_MIN as readonly number[]).includes(raw.durationMin)) base.durationMin = raw.durationMin;
     if ((TEMPO_OPTIONS as readonly number[]).includes(raw.tempo)) base.tempo = raw.tempo;
+    if ((SEASON_CHOICES as readonly string[]).includes(raw.season)) base.season = raw.season;
     if ((FPS_OPTIONS as readonly number[]).includes(raw.fps)) base.fps = raw.fps;
     if (typeof raw.musicOn === 'boolean') base.musicOn = raw.musicOn;
     if (typeof raw.soundsOn === 'boolean') base.soundsOn = raw.soundsOn;

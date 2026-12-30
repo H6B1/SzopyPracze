@@ -38,6 +38,12 @@ export const ICON = {
   windLight: 'icon-wind-light',
   sun: 'icon-sun',
   friend: 'icon-friend',
+  snow: 'icon-snow',
+  spring: 'icon-spring',
+  summer: 'icon-summer',
+  autumn: 'icon-autumn',
+  winter: 'icon-winter',
+  random: 'icon-random',
 } as const;
 
 const CORAL = '#e2674a';
@@ -47,6 +53,17 @@ const stroke = `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
 const drop = (x: number, y: number) => `<path d="M${x} ${y - 9} Q${x + 7} ${y} ${x} ${y + 5} Q${x - 7} ${y} ${x} ${y - 9} Z" fill="${WATER}" ${stroke}/>`;
 const swoosh = (y: number, len: number, width: number) =>
   `<path d="M6 ${y} H${6 + len} Q${14 + len} ${y} ${14 + len} ${y - 7} Q${14 + len} ${y - 13} ${8 + len} ${y - 12}" fill="none" stroke="${INK}" stroke-width="${width}" stroke-linecap="round"/>`;
+
+const flake = (cx: number, cy: number, r: number, width: number) =>
+  [0, 60, 120]
+    .map((a) => {
+      const arm = `M${cx} ${cy - r} V${cy + r} M${cx - r * 0.35} ${cy - r * 0.85} L${cx} ${cy - r * 0.55} L${cx + r * 0.35} ${cy - r * 0.85} M${cx - r * 0.35} ${cy + r * 0.85} L${cx} ${cy + r * 0.55} L${cx + r * 0.35} ${cy + r * 0.85}`;
+      return `<path d="${arm}" transform="rotate(${a} ${cx} ${cy})" fill="none" stroke="${INK}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    })
+    .join('');
+const petals = [0, 72, 144, 216, 288]
+  .map((a) => `<ellipse cx="32" cy="17" rx="11" ry="14" transform="rotate(${a} 32 32)" fill="#f7b9cc" ${stroke}/>`)
+  .join('');
 
 export const KEYCAP_W = 44;
 export const KEYCAP_WIDE_W = 104;
@@ -126,6 +143,29 @@ const ICONS: Record<string, IconDef> = {
       `<path d="M32 32 L60.8 28.5 L60.8 35.5 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L54.8 49.9 L49.9 54.8 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L35.5 60.8 L28.5 60.8 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L14.1 54.8 L9.2 49.9 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L3.2 35.5 L3.2 28.5 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L9.2 14.1 L14.1 9.2 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L28.5 3.2 L35.5 3.2 Z" fill="#ffb347" ${stroke}/><path d="M32 32 L49.9 9.2 L54.8 14.1 Z" fill="#ffb347" ${stroke}/>` +
       `<circle cx="32" cy="32" r="15" fill="#ffd25a" ${stroke}/>`,
   },
+  [ICON.snow]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M14 36 Q4 36 6 27 Q8 19 17 21 Q19 10 31 10 Q43 10 45 21 Q57 19 58 29 Q58 36 50 36 Z" fill="#ffffff" ${stroke}/>` +
+      flake(18, 49, 8, 2.5) + flake(33, 54, 8, 2.5) + flake(48, 49, 8, 2.5),
+  },
+  [ICON.spring]: { w: 64, h: 64, body: petals + `<circle cx="32" cy="32" r="9" fill="#f6d55c" ${stroke}/>` },
+  [ICON.autumn]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M32 4 L39 17 L50 12 L47 26 L60 29 L49 39 L53 48 L37 46 L32 52 L27 46 L11 48 L15 39 L4 29 L17 26 L14 12 L25 17 Z" fill="#d96a2b" ${stroke}/>` +
+      `<path d="M32 22 V60" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`,
+  },
+  [ICON.winter]: { w: 64, h: 64, body: flake(32, 32, 27, 5) },
+  [ICON.random]: {
+    w: 64,
+    h: 64,
+    body:
+      `<rect x="8" y="8" width="48" height="48" rx="11" fill="#ffffff" ${stroke}/>` +
+      [[21, 21], [43, 21], [32, 32], [21, 43], [43, 43]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="${INK}"/>`).join(''),
+  },
   [ICON.friend]: {
     w: 64,
     h: 64,
@@ -134,6 +174,8 @@ const ICONS: Record<string, IconDef> = {
       `<circle cx="20" cy="28" r="4" fill="${INK}"/><circle cx="32" cy="28" r="4" fill="${INK}"/><circle cx="44" cy="28" r="4" fill="${INK}"/>`,
   },
 };
+
+ICONS[ICON.summer] = ICONS[ICON.sun];
 
 function svgUrl({ w, h, body }: IconDef): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * SUPERSAMPLE}" height="${h * SUPERSAMPLE}" viewBox="0 0 ${w} ${h}">${body}</svg>`;

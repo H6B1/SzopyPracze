@@ -50,6 +50,7 @@ export function threatTime(o: Obstacle, tempo: number): number {
  * One obstacle at a time; the next interval starts counting after the previous one ends.
  * All times are divided by the tempo. Only the obstacles switched on in `enabled` happen
  * (wind: strong and light separately); with none on, nothing happens.
+ * `weights` (the season's) say how often each happens compared to the others; without them all are equally likely.
  */
 export class ObstacleScheduler {
   private current: Obstacle | null = null;
@@ -62,14 +63,17 @@ export class ObstacleScheduler {
 
   private readonly types: ObstacleType[];
   private readonly windStrengths: ('light' | 'strong')[];
+  private readonly weightOf: (option: ObstacleOption) => number;
 
   constructor(
     private readonly rng: Rng,
     private readonly tempo: number,
     enabled: Record<ObstacleOption, boolean>,
+    weights?: Partial<Record<ObstacleOption, number>>,
   ) {
-    this.windStrengths = [...(enabled.windLight ? ['light' as const] : []), ...(enabled.windStrong ? ['strong' as const] : [])];
-    this.types = OBSTACLE_TYPES.filter((type) => (type === 'wind' ? this.windStrengths.length > 0 : enabled[type]));
+    this.weightOf = (option) => (enabled[option] ? (weights ? (weights[option] ?? 0) : 1) : 0);
+    this.windStrengths = (['light', 'strong'] as const).filter((s) => this.weightOf(s === 'light' ? 'windLight' : 'windStrong') > 0);
+    this.types = OBSTACLE_TYPES.filter((type) => this.typeWeight(type) > 0);
     this.left = this.types.length > 0 ? FIRST_OBSTACLE_DELAY / tempo : Infinity;
   }
 
@@ -113,8 +117,18 @@ export class ObstacleScheduler {
     this.left = OBSTACLE_WARNING_TIME / this.tempo;
   }
 
+  private typeWeight(type: ObstacleType): number {
+    return type === 'wind' ? this.weightOf('windLight') + this.weightOf('windStrong') : this.weightOf(type);
+  }
+
   private next(): Obstacle {
-    return this.make(this.rng.pick(this.types), () => this.rng.next());
+    return this.make(this.weighted(this.types, (type) => this.typeWeight(type), this.rng.next()), () => this.rng.next());
+  }
+
+  /** The item at point `r` (0..1) of the weights laid end to end. */
+  private weighted<T>(items: readonly T[], weight: (item: T) => number, r: number): T {
+    let left = r * items.reduce((sum, item) => sum + weight(item), 0);
+    return items.find((item) => (left -= weight(item)) < 0) ?? items[items.length - 1];
   }
 
   private make(type: ObstacleType, random: () => number): Obstacle {
@@ -123,7 +137,7 @@ export class ObstacleScheduler {
     if (type === 'wind') {
       return {
         type,
-        strength: this.windStrengths.length > 0 ? this.windStrengths[Math.floor(random() * this.windStrengths.length)] : 'light',
+        strength: this.windStrengths.length > 0 ? this.weighted(this.windStrengths, (s) => this.weightOf(s === 'light' ? 'windLight' : 'windStrong'), random()) : 'light',
         duration: (WIND_DURATION_MIN + random() * (WIND_DURATION_MAX - WIND_DURATION_MIN)) / this.tempo,
       };
     }

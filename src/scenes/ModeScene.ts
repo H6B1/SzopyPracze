@@ -15,6 +15,7 @@ import { addSettingsButton } from '../ui/settingsButton';
 import { addIcon, ICON } from '../ui/icons';
 import { centerDesign, COVER_ALL, designPoint, onViewChange, VIEW } from '../core/view';
 import { applyModeTheme, UI, UI_FONT } from '../ui/theme';
+import { applySeasonLook } from '../scene/season';
 
 const W = GAME_WIDTH;
 const H = GAME_HEIGHT;
@@ -94,6 +95,7 @@ export class ModeScene extends Phaser.Scene {
   }
 
   create(): void {
+    applySeasonLook(null, session.mode); // the menus have no season
     setMenuMusic();
     centerDesign(this);
     onViewChange(this, () => this.scene.restart());

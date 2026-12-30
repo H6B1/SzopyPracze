@@ -122,6 +122,8 @@ export class CoopModel implements TaskSource {
     obstacleRng: Rng,
     private readonly tempo: number,
     puddles = true,
+    /** Drying speed of the season. */
+    dryRate = 1,
   ) {
     this.players = COOP_START.map(([col, row]) => ({ pos: { col, row }, carrying: [] }));
     this.line = new ClothesLine(
@@ -130,6 +132,7 @@ export class CoopModel implements TaskSource {
       COOP_LINE_COLS.map((col) => ({ col, row: COOP_WIRE_ROW })),
       { row: COOP_WIRE_ROW + 1, minCol: COOP_GARDEN_COL, maxCol: COOP_COLS - 1 },
       puddles,
+      dryRate,
     );
     for (const [col, row, count] of COOP_START_PILES) {
       for (let i = 0; i < count; i++) this.addDirty(col, row);

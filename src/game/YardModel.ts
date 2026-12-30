@@ -104,8 +104,10 @@ export class YardModel implements TaskSource {
     slotCells: { col: number; row: number }[],
     /** Whether rain leaves puddles that passing cars splash through. */
     puddles = true,
+    /** Drying speed of the season. */
+    dryRate = 1,
   ) {
-    this.line = new ClothesLine(obstacleRng, tempo, slotCells, { row: Math.min(GARDEN_ROWS - 1, WIRE_ROW + 1), minCol: 0, maxCol: GARDEN_COLS - 1 }, puddles);
+    this.line = new ClothesLine(obstacleRng, tempo, slotCells, { row: Math.min(GARDEN_ROWS - 1, WIRE_ROW + 1), minCol: 0, maxCol: GARDEN_COLS - 1 }, puddles, dryRate);
     this.player = { col: PLAYER_START_CELL[0], row: PLAYER_START_CELL[1] };
     for (let i = 0; i < START_WET_ITEMS; i++) this.cleanBasket.push(this.newItem('wet'));
     this.spawnLeft = FIRST_SPAWN_DELAY / tempo;

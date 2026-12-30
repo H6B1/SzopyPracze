@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Rng } from '../core/rng';
 import type { Point } from './gardenGrid';
 import { PAL, shade } from './palette';
+import { LOOK } from './season';
 import { box, line, poly } from './shapes';
 import type { TreeKind } from './yardStyle';
 
@@ -22,6 +23,14 @@ export function drawBush(g: G, x: number, y: number, r: number): void {
   }
   g.fillStyle(light, 1).fillCircle(x - r * 0.35, y - r * 0.95, r * 0.32);
   g.fillStyle(0xffffff, 0.25).fillCircle(x - r * 0.45, y - r * 1.05, r * 0.14);
+  if (LOOK.snow) snowCap(g, x, y - r * 1.4, r * 1.3);
+}
+
+/** A lump of snow resting on top of something, `w` wide, its top around (x, y). */
+export function snowCap(g: G, x: number, y: number, w: number): void {
+  g.fillStyle(0xffffff, 1).fillEllipse(x, y, w, w * 0.34);
+  g.fillEllipse(x - w * 0.28, y + w * 0.08, w * 0.5, w * 0.24);
+  g.fillEllipse(x + w * 0.3, y + w * 0.1, w * 0.45, w * 0.22);
 }
 
 export const STEEL = 0xb4bec6;
@@ -78,6 +87,7 @@ function drawPost(g: G, x: number, y: number, height = FENCE_HEIGHT, width = POS
   poly(g, [[x - width / 2, y], [x - width / 2, y - height + 4], [x, y - height], [x + width / 2, y - height + 4], [x + width / 2, y]], PAL.wood, PAL.outline, 3);
   g.fillStyle(shade(PAL.wood, 1.3), 1).fillRect(x - width / 2 + 2, y - height + 6, 2, height - 8);
   g.fillStyle(shade(PAL.wood, 0.7), 1).fillRect(x + width / 2 - 4, y - height + 6, 2, height - 8);
+  if (LOOK.snow) snowCap(g, x, y - height + 1, width + 5);
   g.lineStyle(2, PAL.grassDark, 0.9);
   g.beginPath();
   g.moveTo(x - 6, y);
@@ -193,6 +203,7 @@ function drawGateFrame(g: G, centerX: number, baseY: number, width: number, flow
 
 /** Small flower patch: green stems with colored blooms. */
 export function drawFlowers(g: G, x: number, y: number, colors: number[], count: number, rng: Rng): void {
+  if (!LOOK.flowers) return;
   for (let i = 0; i < count; i++) {
     const fx = x + (rng.next() - 0.5) * 70;
     const fy = y + (rng.next() - 0.5) * 22;
@@ -232,6 +243,7 @@ export function drawTree(g: G, x: number, y: number, kind: TreeKind, scale = 1):
       poly(g, [[x - w / 2, ty], [x + w / 2, ty], [x, ty - 56 * s]], mid, PAL.outline, 3);
       poly(g, [[x, ty], [x + w / 2, ty], [x, ty - 56 * s]], dark, null);
       poly(g, [[x - w / 2, ty], [x - w * 0.1, ty], [x - w * 0.1, ty - 40 * s]], light, null, 0, 0.5);
+      if (LOOK.snow) snowCap(g, x, ty - 44 * s, w * 0.36);
     }
     return;
   }
@@ -239,7 +251,18 @@ export function drawTree(g: G, x: number, y: number, kind: TreeKind, scale = 1):
   blob(x - 30 * s, top - 6 * s, 34 * s);
   blob(x + 30 * s, top - 6 * s, 34 * s);
   blob(x, top - 34 * s, 42 * s);
-  if (kind === 'apple') {
+  if (LOOK.blossom !== null) {
+    for (const [ax, ay] of [[-42, -6], [-24, -30], [-8, -12], [6, -60], [20, -38], [40, -14], [-12, -48], [30, 8], [-30, 10]]) {
+      g.fillStyle(LOOK.blossom, 1).fillCircle(x + ax * s, top + ay * s, 6 * s);
+      g.fillStyle(0xffffff, 0.8).fillCircle(x + ax * s, top + ay * s, 2.2 * s);
+    }
+  }
+  if (LOOK.snow) {
+    snowCap(g, x, top - 72 * s, 52 * s);
+    snowCap(g, x - 36 * s, top - 36 * s, 40 * s);
+    snowCap(g, x + 36 * s, top - 36 * s, 40 * s);
+  }
+  if (kind === 'apple' && !LOOK.snow && LOOK.blossom === null) {
     for (const [ax, ay] of [[-24, -10], [18, -30], [32, -4], [-6, -44], [-34, -34]]) {
       g.fillStyle(PAL.coral, 1).fillCircle(x + ax * s, top + ay * s, 6 * s);
       g.fillStyle(0xffffff, 0.5).fillCircle(x + (ax - 2) * s, top + (ay - 2) * s, 2 * s);

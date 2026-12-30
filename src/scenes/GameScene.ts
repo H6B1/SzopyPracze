@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COOP_COLS, COOP_ROWS, HELP_OPTIONS, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, type ObstacleOption, type ObstacleType } from '../config';
+import { COOP_COLS, COOP_ROWS, HELP_OPTIONS, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, SEASON_RULES, SEASONS, TIME_TICK_FROM, type ObstacleOption, type ObstacleType, type Season } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { activeObstacles, activePlayerCount, optionAvailable, saveSession, session } from '../core/session';
 import { onViewChange, VIEW } from '../core/view';
@@ -7,6 +7,7 @@ import { audio } from '../audio/AudioEngine';
 import { setMusicForMode } from '../audio/Music';
 import { Clouds } from '../effects/Clouds';
 import { ObstacleFx } from '../effects/ObstacleFx';
+import { SeasonDrift } from '../effects/SeasonDrift';
 import { Sun } from '../effects/Sun';
 import { Wind } from '../effects/Wind';
 import { FRIEND_ANIMALS, type FriendAnimal } from '../game/animals';
@@ -35,9 +36,11 @@ import { gardenGrid } from '../scene/gardenGrid';
 import { layoutGame, toScreenX, type GameLayout } from '../scene/gameLayout';
 import { CELL_W, FENCE_Y, YARD_BACK_Y, YARD_SHEAR, YARD_WIDTH, yardLeft } from '../scene/layout';
 import { drawStreet } from '../scene/drawStreet';
+import { applySeasonLook, LOOK } from '../scene/season';
 import { yardStyleFor } from '../scene/yardStyle';
 import { EventBanner } from '../ui/EventBanner';
 import { HintPlate } from '../ui/HintPlate';
+import { createSeasonBadge } from '../ui/seasonBadge';
 import { ICON } from '../ui/icons';
 import { isUpright } from '../ui/rotateHint';
 import { createKeyHint } from '../ui/keyHint';
@@ -105,6 +108,9 @@ export class GameScene extends Phaser.Scene {
   private wind!: Wind;
   private clouds!: Clouds;
   private sun!: Sun;
+  private drift!: SeasonDrift;
+  /** The season of this match; it stays the same until the end (public for the dev API). */
+  season!: Season;
   private players: PlayerSlot[] = [];
   /** Set in the co-op mode (then `players` is empty). */
   private coop: CoopMatch | null = null;
@@ -120,6 +126,8 @@ export class GameScene extends Phaser.Scene {
   /** Shown before the match, until the first player decides about the tutorial. */
   private choice: TutorialChoice | null = null;
   private asking = false;
+  /** The season wheel is up: the match waits for it. */
+  private spinning = false;
   /** Which instructions are still to be shown; null without the tutorial. */
   private lessons: Lessons | null = null;
   private uiParts: { destroy(): void }[] = [];
@@ -134,6 +142,8 @@ export class GameScene extends Phaser.Scene {
   private obstacleFx!: ObstacleFx;
   private traffic!: Traffic;
   private targetRng!: Rng;
+  /** Obstacles and helps of this match: switched on in the menu and possible in the mode. */
+  private options!: Record<ObstacleOption, boolean>;
   /** Yards affected by the obstacle in progress. */
   private obstacleTargets: number[] = [];
 
@@ -157,17 +167,20 @@ export class GameScene extends Phaser.Scene {
     this.inputs = [];
     this.uiParts = [];
     this.fitScreen();
+    const seed = randomSeed();
+    this.season = session.season === 'random' ? new Rng(seed ^ 0x2c1b3c6d).pick(SEASONS) : session.season;
+    applySeasonLook(this.season, session.mode); // before anything is drawn
+    // some options don't exist in co-op (the friend)
+    this.options = Object.fromEntries(Object.entries(activeObstacles()).map(([o, on]) => [o, on && optionAvailable(o as ObstacleOption)])) as ReturnType<typeof activeObstacles>;
     this.clouds = new Clouds(this, -2);
     this.sun = new Sun(this);
     this.placeSun();
-    const seed = randomSeed();
+    this.drift = new SeasonDrift(this);
     const obstacleSeed = (seed ^ 0x5bd1e995) >>> 0;
     if (session.mode === 'coop') this.createCoop(seed, obstacleSeed);
     else this.createVersus(seed, obstacleSeed);
     this.wind = new Wind(this);
-    // some options don't exist in co-op (the friend)
-    const options = Object.fromEntries(Object.entries(activeObstacles()).map(([o, on]) => [o, on && optionAvailable(o as ObstacleOption)])) as ReturnType<typeof activeObstacles>;
-    this.obstacles = new ObstacleScheduler(new Rng(obstacleSeed + 1), session.tempo, options);
+    this.obstacles = new ObstacleScheduler(new Rng(obstacleSeed + 1), session.tempo, this.options, SEASON_RULES[this.season].chances);
     this.targetRng = new Rng(obstacleSeed + 2);
     this.traffic = new Traffic(new Rng(obstacleSeed + 3), CAR_PAINTS.length);
     this.obstacleFx = new ObstacleFx(this, this.yards, {
@@ -187,10 +200,14 @@ export class GameScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.inputs.forEach((input) => input.destroy());
       audio.stopAllLoops();
+      applySeasonLook(null, session.mode);
+      this.scene.stop('SeasonWheel');
     });
 
     this.buildUi();
     this.showStart();
+    this.spinning = session.season === 'random';
+    if (this.spinning) this.scene.launch('SeasonWheel', { season: this.season, done: () => (this.spinning = false) });
     onViewChange(this, () => {
       this.fitScreen();
       this.placeSun();
@@ -264,6 +281,7 @@ export class GameScene extends Phaser.Scene {
       this.hud?.destroy();
       this.hud = new Hud(this, chips, this.layout, coop, this.hud?.lit);
       this.uiParts.push({ destroy: addSettingsButton(this, { x: w - safe.right - 74 * hud, y: safe.top + 60 * hud, scale: hud }) });
+      this.uiParts.push(createSeasonBadge(this, w - safe.right - 74 * hud, safe.top + 154 * hud, hud, this.season));
       if (this.asking) {
         const { raccoon, controls } = session.players[0];
         this.choice = new TutorialChoice(this, this.layout, { raccoon, controls, shared: spots.length > 1 }, this.choice?.tutorial ?? !session.tutorialSeen);
@@ -301,7 +319,7 @@ export class GameScene extends Phaser.Scene {
     this.players = this.yards.map((yard, i) => {
       const clothesRng = new Rng(SAME_CLOTHES_FOR_ALL ? seed : seed + i * 7919);
       const hitRng = new Rng(SAME_OBSTACLES_FOR_ALL ? obstacleSeed : obstacleSeed + i * 7919);
-      const model = new YardModel(clothesRng, hitRng, session.tempo, yard.lineSlots, session.obstacles.puddles);
+      const model = new YardModel(clothesRng, hitRng, session.tempo, yard.lineSlots, this.options.puddles, SEASON_RULES[this.season].dryRate);
       return { model, view: new YardView(this, model, yard, session.players[i].raccoon) };
     });
   }
@@ -311,7 +329,7 @@ export class GameScene extends Phaser.Scene {
     const anchors = this.setStatics(coopLineGroundY(gardenGrid(coopLeft(), COOP_COLS, COOP_ROWS)), drawCoopScene);
     anchors.walls.forEach((wall) => addPiece(this, wall));
     this.yards = [anchors.fx];
-    const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, activeObstacles().puddles);
+    const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, this.options.puddles, SEASON_RULES[this.season].dryRate);
     const raccoons = model.players.map((_, i) => session.players[i].raccoon);
     this.coop = { model, view: new CoopView(this, model, anchors, raccoons) };
   }
@@ -320,9 +338,15 @@ export class GameScene extends Phaser.Scene {
     this.wind.update(delta);
     this.clouds.update(delta, this.wind.cloudPush);
     this.sun.update(delta);
+    this.drift.update(delta);
     if (this.ended || isUpright()) return;
 
     const dt = (Math.min(delta, 100) / 1000) * this.timeScale;
+    if (this.spinning) {
+      this.inputs.forEach((input) => input.poll(dt)); // keys pressed meanwhile don't count
+      this.hud?.update(this.scores(), this.timeLeft);
+      return;
+    }
     if (this.choice) {
       this.hud?.update(this.scores(), this.timeLeft); // it may have been rebuilt
       this.waitForChoice(dt, this.choice);
@@ -450,11 +474,12 @@ export class GameScene extends Phaser.Scene {
     if (phase === 'warn') {
       const all = this.yards.map((_, i) => i);
       this.obstacleTargets = SAME_OBSTACLES_FOR_ALL ? all : [this.targetRng.pick(all)];
-      const kind = obstacle.type === 'wind' ? (obstacle.strength === 'light' ? 'windLight' : 'windStrong') : obstacle.type;
+      const snow = obstacle.type === 'rain' && LOOK.snow;
+      const kind = snow ? 'snow' : obstacle.type === 'wind' ? (obstacle.strength === 'light' ? 'windLight' : 'windStrong') : obstacle.type;
       const title = t(kind === 'friend' && this.obstacleTargets.length > 1 ? 'obstacle.friends' : `obstacle.${kind}`);
       const good = (HELP_OPTIONS as readonly string[]).includes(kind);
       this.asUi(() => this.banner.show(title, this.lessons?.first(kind) ? t(`info.${kind}`) : null, ICON[kind], !good, EVENT_INFO_TIME));
-      audio.play(obstacle.type === 'rain' ? 'thunder' : obstacle.type === 'sun' ? 'sun' : 'warning');
+      audio.play(obstacle.type === 'rain' && !snow ? 'thunder' : obstacle.type === 'sun' ? 'sun' : 'warning');
       this.obstacleTargets.forEach((i) => this.lineOf(i).threaten(threatTime(obstacle, session.tempo)));
       if (obstacle.type === 'ball') this.obstacleTargets.forEach((i) => (this.modelOf(i).gate.kids = true));
       this.obstacleFx.warn(obstacle, this.obstacleTargets);
@@ -465,7 +490,7 @@ export class GameScene extends Phaser.Scene {
       this.obstacleFx.start(obstacle, this.obstacleTargets);
       if (obstacle.type === 'rain') {
         targets.forEach((m) => m.setRain(true));
-        audio.startLoop('rain');
+        if (!LOOK.snow) audio.startLoop('rain'); // snow falls quietly
       }
       if (obstacle.type === 'wind') {
         audio.startLoop('wind');

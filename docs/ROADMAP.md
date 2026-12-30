@@ -23,4 +23,5 @@ Każdy etap = wiele małych commitów.
 12. ✅ **Kooperacja** (`docs/COOP_DESIGN.md`) → wersja 1.1.0. Od 1.0.0 każda zmiana na osobnej gałęzi + PR.
 13. ✅ **Czytelność i telefony** → wersja 1.2.0: gra na cały ekran, większe HUD i przyciski na telefonach, wspólne podpowiedzi w obu trybach
     (strzałki), samouczek do pominięcia, cofanie akcji, banery zdarzeń, szybszy start i pranie, daszek na korbę chroniący pranie, przeganianie dzieci z piłką.
-14. **Testy na prawdziwym dużym ekranie dotykowym** i poprawki po nich.
+14. ✅ **Pory roku**: wybór w menu lub losowanie na kole; tempo schnięcia, częstość utrudnień i wygląd planszy zależą od pory.
+15. **Testy na prawdziwym dużym ekranie dotykowym** i poprawki po nich.

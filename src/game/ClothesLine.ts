@@ -75,6 +75,8 @@ export class ClothesLine {
     private readonly drop: DropArea,
     /** Whether rain leaves puddles that passing cars splash through. */
     private readonly puddles = true,
+    /** Drying speed of the season. */
+    private readonly seasonRate = 1,
   ) {
     this.slots = slotCells.map(({ col, row }) => ({ col, row, item: null, dryLeft: 0, dryTotal: 1 }));
   }
@@ -110,7 +112,7 @@ export class ClothesLine {
     this.threatLeft = Math.max(0, this.threatLeft - dt);
     if (this.puddleLeft > 0) this.puddleLeft = Math.max(0, this.puddleLeft - dt);
     const shade = this.covered ? COVER_DRY_RATE : this.raining ? 0 : 1;
-    const dryRate = shade * (this.wind === 'light' ? WIND_LIGHT_DRY_SPEEDUP : 1); // the wind blows under the cover too
+    const dryRate = this.seasonRate * shade * (this.wind === 'light' ? WIND_LIGHT_DRY_SPEEDUP : 1); // the wind blows under the cover too
     this.slots.forEach((s, i) => {
       if (!s.item) return;
       if (this.wind === 'strong' && this.rng.next() < 1 - Math.pow(1 - WIND_STRONG_DROP_CHANCE, dt)) {

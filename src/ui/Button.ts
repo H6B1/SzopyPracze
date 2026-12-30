@@ -11,6 +11,7 @@ export interface ButtonOptions {
   label: string;
   /** Icon texture (see ui/icons) shown instead of the label. */
   icon?: string;
+  iconScale?: number;
   onClick: () => void;
   selected?: boolean;
   fontSize?: number;
@@ -45,7 +46,7 @@ export function createButton(scene: Phaser.Scene, o: ButtonOptions): void {
   draw(false);
   // content moves down with the button when pressed
   const text: Phaser.GameObjects.Image | Phaser.GameObjects.Text = o.icon
-    ? addIcon(scene, o.x, o.y, o.icon)
+    ? addIcon(scene, o.x, o.y, o.icon, o.iconScale)
     : scene.add.text(o.x, o.y, o.label, { fontFamily: UI_FONT, fontSize: `${o.fontSize ?? 40}px`, color: TEXT, fontStyle: 'bold', align: 'center' }).setOrigin(0.5);
   const zone = scene.add.zone(o.x, o.y, o.width, o.height).setInteractive({ useHandCursor: true });
   zone.on('pointerdown', () => {

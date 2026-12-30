@@ -24,7 +24,7 @@ export const PAL = {
   teal: 0x4f9a8f,
   mustard: 0xe0b04a,
   wire: 0x3c3a36,
-} as const;
+};
 
 
 /** Sky and hill colors of the backdrop; each game mode has its own (co-op is bluer). */
