@@ -15,6 +15,21 @@ Najechanie myszką (albo pierwsze dotknięcie) poszerza stronę do 85% ekranu i 
 kliknięcie (drugie dotknięcie) rozsuwa ją na cały ekran i przechodzi do menu wybranego trybu.
 Logo: font Chewy (dołączony do buildu przez `@fontsource/chewy`), szary napis, ogonek litery „y” to pasiasty ogon szopa.
 
+## Pory roku
+Każda rozgrywka ma jedną porę roku, wspólną dla wszystkich i niezmienną do końca. W menu wybiera się konkretną porę
+albo **losową** (domyślnie): po starcie, przed meczem, widać górną 1/3 dużego koła, które kręci się pod wskaźnikiem
+i zwalnia na wylosowanej porze. Wylosowana pora zależy od seeda meczu; „Zagraj ponownie” losuje od nowa.
+
+| Pora | Schnięcie | Częściej | Wygląd |
+|---|---|---|---|
+| Wiosna | normalne (1) | ptaki | świeża zieleń, kwitnące drzewa, płatki w powietrzu |
+| Lato | szybkie (1,35) | deszcz, słońce | ciepła zieleń, niebieskie niebo |
+| Jesień | wolne (0,75) | silny wiatr | pomarańczowe drzewa i wzgórza, spadające liście |
+| Zima | bardzo wolne (0,55) | śnieg (zamiast deszczu) | śnieg na dachach, drzewach i płotach, błoto pośniegowe, śnieżka zamiast piłki |
+
+W każdej porze mogą się zdarzyć wszystkie utrudnienia i ułatwienia włączone w menu; pora zmienia tylko ich częstość.
+Wartości: `SEASON_RULES` w `src/config.ts`. Mała ikona pory roku jest pod zębatką.
+
 ## Założenia
 - Platforma: przeglądarka, Full HD, duże ekrany dotykowe (działa też z klawiaturą i myszką).
 - Docelowo hosting na GitHub Pages (statyczna strona, bez backendu).
