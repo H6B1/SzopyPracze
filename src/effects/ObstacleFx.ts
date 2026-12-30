@@ -19,7 +19,7 @@ const BIRD_Y = 400;
 const DROPPING_FALL_TIME = 0.6; // s for a bird dropping to fall onto the line
 const RAIN_DARKNESS = 0.18;
 const SNOW_DARKNESS = 0.08;
-const SLUSH = 0xb9c8d4; // puddles in winter
+const SLUSH = 0xaebdca; // splashes from the winter slush
 const KIDS = 3; // little raccoons getting off the school bus
 const BUS_PAD_CLEARANCE = 340; // distance of a bus stop beside the outer pads from their center
 const KID_SPREAD = 120; // px between a kicking kid and a kid just playing next to it
@@ -81,8 +81,7 @@ export class ObstacleFx {
     this.darkness = scene.add.rectangle(0, 0, COVER_ALL, COVER_ALL, 0x1d2a3a, 1).setAlpha(0).setDepth(RAIN_DEPTH - 1);
     this.rainGfx = scene.add.graphics().setDepth(RAIN_DEPTH);
     // puddles lie on the road right in front of the houses
-    this.puddles = yards.map((y) => scene.add.image(y.houseX, LANE_Y.far + 14, TEX.puddle).setDepth(CAR_DEPTH - 1).setAlpha(0));
-    if (LOOK.snow) this.puddles.forEach((p) => p.setTint(SLUSH));
+    this.puddles = yards.map((y) => scene.add.image(y.houseX, LANE_Y.far + 14, LOOK.snow ? TEX.slush : TEX.puddle).setDepth(CAR_DEPTH - 1).setAlpha(0));
   }
 
   private yardCenterX(i: number): number {
