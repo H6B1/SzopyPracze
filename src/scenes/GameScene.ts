@@ -40,6 +40,7 @@ import { applySeasonLook, LOOK } from '../scene/season';
 import { yardStyleFor } from '../scene/yardStyle';
 import { EventBanner } from '../ui/EventBanner';
 import { HintPlate } from '../ui/HintPlate';
+import { createSeasonBadge } from '../ui/seasonBadge';
 import { ICON } from '../ui/icons';
 import { isUpright } from '../ui/rotateHint';
 import { createKeyHint } from '../ui/keyHint';
@@ -125,6 +126,8 @@ export class GameScene extends Phaser.Scene {
   /** Shown before the match, until the first player decides about the tutorial. */
   private choice: TutorialChoice | null = null;
   private asking = false;
+  /** The season wheel is up: the match waits for it. */
+  private spinning = false;
   /** Which instructions are still to be shown; null without the tutorial. */
   private lessons: Lessons | null = null;
   private uiParts: { destroy(): void }[] = [];
@@ -198,10 +201,13 @@ export class GameScene extends Phaser.Scene {
       this.inputs.forEach((input) => input.destroy());
       audio.stopAllLoops();
       applySeasonLook(null, session.mode);
+      this.scene.stop('SeasonWheel');
     });
 
     this.buildUi();
     this.showStart();
+    this.spinning = session.season === 'random';
+    if (this.spinning) this.scene.launch('SeasonWheel', { season: this.season, done: () => (this.spinning = false) });
     onViewChange(this, () => {
       this.fitScreen();
       this.placeSun();
@@ -275,6 +281,7 @@ export class GameScene extends Phaser.Scene {
       this.hud?.destroy();
       this.hud = new Hud(this, chips, this.layout, coop, this.hud?.lit);
       this.uiParts.push({ destroy: addSettingsButton(this, { x: w - safe.right - 74 * hud, y: safe.top + 60 * hud, scale: hud }) });
+      this.uiParts.push(createSeasonBadge(this, w - safe.right - 74 * hud, safe.top + 154 * hud, hud, this.season));
       if (this.asking) {
         const { raccoon, controls } = session.players[0];
         this.choice = new TutorialChoice(this, this.layout, { raccoon, controls, shared: spots.length > 1 }, this.choice?.tutorial ?? !session.tutorialSeen);
@@ -335,6 +342,11 @@ export class GameScene extends Phaser.Scene {
     if (this.ended || isUpright()) return;
 
     const dt = (Math.min(delta, 100) / 1000) * this.timeScale;
+    if (this.spinning) {
+      this.inputs.forEach((input) => input.poll(dt)); // keys pressed meanwhile don't count
+      this.hud?.update(this.scores(), this.timeLeft);
+      return;
+    }
     if (this.choice) {
       this.hud?.update(this.scores(), this.timeLeft); // it may have been rebuilt
       this.waitForChoice(dt, this.choice);

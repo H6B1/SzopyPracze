@@ -216,7 +216,8 @@ export function drawHouse(g: G, doorCenterX: number, baseY: number, style: YardS
   poly(g, [[win.x + 8, win.y + win.h - 5], [win.x + 20, win.y + 12], [win.x + 28, win.y + 12], [win.x + 16, win.y + win.h - 5]], 0xffffff, null, 0, 0.3);
   // flower box under the window
   box(g, win.x - 10, win.y + win.h + 6, win.w + 20, 12, style.accentColor);
-  for (let i = 0; i < 5; i++) {
+  if (LOOK.snow) snowCap(g, win.x + win.w / 2, win.y + win.h + 5, win.w + 18);
+  for (let i = 0; LOOK.flowers && i < 5; i++) {
     const fx = win.x - 4 + i * ((win.w + 8) / 4);
     g.fillStyle(PAL.hillNearLine, 1).fillCircle(fx, win.y + win.h + 5, 5);
     g.fillStyle(style.flowerColors[i % style.flowerColors.length], 1).fillCircle(fx, win.y + win.h, 4);

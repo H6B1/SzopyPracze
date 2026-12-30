@@ -26,6 +26,7 @@ import { drawHills, drawSky } from '../scene/drawBackdrop';
 import { addSettingsButton } from '../ui/settingsButton';
 import { logoTexture } from '../ui/logo';
 import { createTape } from '../ui/tape';
+import { applySeasonLook } from '../scene/season';
 
 const FONT = UI_FONT;
 const DARK = UI.inkCss;
@@ -42,6 +43,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create(): void {
+    applySeasonLook(null, session.mode); // the menus have no season
     setMenuMusic();
     centerDesign(this);
     onViewChange(this, () => this.scene.restart());
