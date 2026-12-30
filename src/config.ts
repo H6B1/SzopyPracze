@@ -112,6 +112,37 @@ export const POINTS = {
   // handing dry clothes in at the crate awards CLOTHES[type].points
 };
 
+// ---- Seasons ----
+// One season per match, the same for everybody: it sets how fast laundry dries, how the yards look
+// and which obstacles and helps happen.
+export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
+export type Season = (typeof SEASONS)[number];
+/** Menu choices: a given season, or one drawn on the wheel when the match starts. */
+export const SEASON_CHOICES = ['random', ...SEASONS] as const;
+export type SeasonChoice = (typeof SEASON_CHOICES)[number];
+export const DEFAULT_SEASON: SeasonChoice = 'random';
+
+export interface SeasonRules {
+  /** Drying speed of laundry on the line (1 = spring). */
+  dryRate: number;
+  /**
+   * What can happen in the season (and is switched on in the menu), with how often compared to each other.
+   * Not listed: never happens. In winter `rain` is snow and `puddles` is slush.
+   */
+  events: Partial<Record<ObstacleOption, number>>;
+}
+
+export const SEASON_RULES: Record<Season, SeasonRules> = {
+  spring: { dryRate: 1, events: { bird: 3, ball: 1, windLight: 1, sun: 1, friend: 1 } },
+  summer: { dryRate: 1.35, events: { rain: 2, puddles: 1, ball: 1, windLight: 1, sun: 2, friend: 1 } },
+  autumn: { dryRate: 0.75, events: { windStrong: 3, ball: 1, friend: 1 } },
+  winter: { dryRate: 0.55, events: { rain: 2, puddles: 1, ball: 1, friend: 1 } },
+};
+
+// ---- Season wheel (random season) ----
+export const WHEEL_SPIN_TIME = 4; // s the wheel spins
+export const WHEEL_RESULT_TIME = 2.5; // s the drawn season stays on screen (a tap goes on at once)
+
 // ---- Obstacles ----
 /** Scheduled weather and events; besides the obstacles also the helps (sun, a visiting friend). */
 export type ObstacleType = 'ball' | 'bird' | 'rain' | 'wind' | 'sun' | 'friend';
