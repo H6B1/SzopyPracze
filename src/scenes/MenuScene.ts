@@ -6,6 +6,7 @@ import {
   MATCH_DURATIONS_MIN,
   RACCOON_COUNT,
   RACCOON_COLORS,
+  SEASON_CHOICES,
   TEMPO_OPTIONS,
   type ObstacleOption,
 } from '../config';
@@ -29,7 +30,7 @@ import { createTape } from '../ui/tape';
 const FONT = UI_FONT;
 const DARK = UI.inkCss;
 const OPTION_FONT = 40; // option labels in the card
-
+const ROW_Y = [240, 308, 376, 444, 512]; // option rows in the card
 
 export class MenuScene extends Phaser.Scene {
   private clouds!: Clouds;
@@ -56,24 +57,32 @@ export class MenuScene extends Phaser.Scene {
     // all options are sliders; the player count rebuilds the panels, so it applies on release
     if (session.mode === 'coop') {
       // co-op is always for two: the row just says so
-      this.optionLabel(t('menu.players'), 250);
-      this.add.text(930, 250, t('players.2'), { fontFamily: FONT, fontSize: '34px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
+      this.optionLabel(t('menu.players'), ROW_Y[0]);
+      this.add.text(930, ROW_Y[0], t('players.2'), { fontFamily: FONT, fontSize: '34px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
     } else {
-      this.sliderRow(t('menu.players'), 250, [1, 2, 3], (n) => t(`players.${n}` as TranslationKey), session.playerCount, (n) => {
+      this.sliderRow(t('menu.players'), ROW_Y[0], [1, 2, 3], (n) => t(`players.${n}` as TranslationKey), session.playerCount, (n) => {
         this.change(() => {
           session.playerCount = n;
         });
       }, true);
     }
-    this.sliderRow(t('menu.duration'), 320, [...MATCH_DURATIONS_MIN], (n) => t('menu.minutes', { n }), session.durationMin, (n) => {
+    this.sliderRow(t('menu.duration'), ROW_Y[1], [...MATCH_DURATIONS_MIN], (n) => t('menu.minutes', { n }), session.durationMin, (n) => {
       session.durationMin = n;
       saveSession();
     });
     const tempos = TEMPO_OPTIONS as readonly number[];
-    this.sliderRow(t('menu.difficulty'), 390, tempos, (n) => t(`difficulty.${tempos.indexOf(n)}` as TranslationKey), session.tempo, (n) => {
+    this.sliderRow(t('menu.difficulty'), ROW_Y[2], tempos, (n) => t(`difficulty.${tempos.indexOf(n)}` as TranslationKey), session.tempo, (n) => {
       session.tempo = n;
       saveSession();
     });
+
+    // the season rebuilds the menu (the obstacle count follows it), so it applies on release
+    const seasons = SEASON_CHOICES.map((_, i) => i);
+    this.sliderRow(t('menu.season'), ROW_Y[3], seasons, (i) => t(`season.${SEASON_CHOICES[i]}`), SEASON_CHOICES.indexOf(session.season), (i) => {
+      this.change(() => {
+        session.season = SEASON_CHOICES[i];
+      });
+    }, true);
 
     this.drawObstaclesButton();
     this.drawPlayerPanels();
@@ -85,7 +94,7 @@ export class MenuScene extends Phaser.Scene {
 
     createButton(this, {
       x: GAME_WIDTH / 2,
-      y: GAME_HEIGHT - 72,
+      y: GAME_HEIGHT - 66,
       width: 520,
       height: 90,
       label: t('menu.start'),
@@ -108,8 +117,8 @@ export class MenuScene extends Phaser.Scene {
     bakeStatic(this, (g) => drawHills(g), -1);
     // cream card behind the option rows so labels stay readable over the hatched hills
     bakeStatic(this, (g) => {
-      g.fillStyle(UI.panel, 0.92).fillRoundedRect(200, 205, 1520, 305, 30);
-      g.lineStyle(5, UI.ink, 1).strokeRoundedRect(200, 205, 1520, 305, 30);
+      g.fillStyle(UI.panel, 0.92).fillRoundedRect(200, 202, 1520, 344, 30);
+      g.lineStyle(5, UI.ink, 1).strokeRoundedRect(200, 202, 1520, 344, 30);
     }, 0);
   }
 
@@ -123,10 +132,10 @@ export class MenuScene extends Phaser.Scene {
     this.scene.restart();
   }
 
-  /** Fourth option row: opens the obstacle selector; shows how many obstacles and helps are on. */
+  /** Last option row: opens the obstacle selector; shows how many obstacles and helps are on. */
   private drawObstaclesButton(): void {
     const all = Object.entries(activeObstacles()).filter(([o]) => optionAvailable(o as ObstacleOption)).map(([, on]) => on);
-    const y = 458;
+    const y = ROW_Y[4];
     this.add.text(260, y, t('menu.obstacles'), { fontFamily: FONT, fontSize: `${OPTION_FONT}px`, color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
     createButton(this, {
       x: 930,
@@ -174,8 +183,8 @@ export class MenuScene extends Phaser.Scene {
     const count = activePlayerCount();
     const total = count * panelW + (count - 1) * gap;
     const startX = (GAME_WIDTH - total) / 2 + panelW / 2;
-    const top = 526;
-    const panelH = 412;
+    const top = 558;
+    const panelH = 400;
 
     for (let i = 0; i < count; i++) {
       const cx = startX + i * (panelW + gap);
@@ -212,7 +221,7 @@ export class MenuScene extends Phaser.Scene {
           }),
         });
       });
-      if (p.controls === 'keyboard') createKeyHint(this, cx, top + 378, i, 0.75);
+      if (p.controls === 'keyboard') createKeyHint(this, cx, top + 370, i, 0.75);
     }
   }
 }
