@@ -43,6 +43,7 @@ export const ICON = {
   summer: 'icon-summer',
   autumn: 'icon-autumn',
   winter: 'icon-winter',
+  random: 'icon-random',
 } as const;
 
 const CORAL = '#e2674a';
@@ -158,6 +159,13 @@ const ICONS: Record<string, IconDef> = {
       `<path d="M32 22 V60" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`,
   },
   [ICON.winter]: { w: 64, h: 64, body: flake(32, 32, 27, 5) },
+  [ICON.random]: {
+    w: 64,
+    h: 64,
+    body:
+      `<rect x="8" y="8" width="48" height="48" rx="11" fill="#ffffff" ${stroke}/>` +
+      [[21, 21], [43, 21], [32, 32], [21, 43], [43, 43]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="${INK}"/>`).join(''),
+  },
   [ICON.friend]: {
     w: 64,
     h: 64,

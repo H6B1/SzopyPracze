@@ -78,11 +78,7 @@ export class MenuScene extends Phaser.Scene {
       saveSession();
     });
 
-    const seasons = SEASON_CHOICES.map((_, i) => i);
-    this.sliderRow(t('menu.season'), ROW_Y[3], seasons, (i) => t(`season.${SEASON_CHOICES[i]}`), SEASON_CHOICES.indexOf(session.season), (i) => {
-      session.season = SEASON_CHOICES[i];
-      saveSession();
-    });
+    this.seasonRow(ROW_Y[3]);
 
     this.drawObstaclesButton();
     this.drawPlayerPanels();
@@ -149,6 +145,27 @@ export class MenuScene extends Phaser.Scene {
         this.scene.launch('Obstacles');
       },
     });
+  }
+
+  /** One button per season and a die for a random one; the name of the chosen one stands beside them. */
+  private seasonRow(y: number): void {
+    this.optionLabel(t('menu.season'), y);
+    SEASON_CHOICES.forEach((season, i) => {
+      createButton(this, {
+        x: 734 + i * 98,
+        y,
+        width: 88,
+        height: 60,
+        label: '',
+        icon: ICON[season],
+        iconScale: 0.72,
+        selected: session.season === season,
+        onClick: () => this.change(() => {
+          session.season = season;
+        }),
+      });
+    });
+    this.add.text(1234, y, t(`season.${session.season}`), { fontFamily: FONT, fontSize: '34px', color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
   }
 
   private sliderRow(
