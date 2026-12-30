@@ -114,7 +114,7 @@ export const POINTS = {
 
 // ---- Seasons ----
 // One season per match, the same for everybody: it sets how fast laundry dries, how the yards look
-// and which obstacles and helps happen.
+// and how often each obstacle and help happens.
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
 export type Season = (typeof SEASONS)[number];
 /** Menu choices: a given season, or one drawn on the wheel when the match starts. */
@@ -126,17 +126,17 @@ export interface SeasonRules {
   /** Drying speed of laundry on the line (1 = spring). */
   dryRate: number;
   /**
-   * What can happen in the season (and is switched on in the menu), with how often compared to each other.
-   * Not listed: never happens. In winter `rain` is snow and `puddles` is slush.
+   * How often each obstacle and help happens compared to the others (1 = the usual).
+   * All of them can happen in every season; the menu switches them off. In winter `rain` is snow.
    */
-  events: Partial<Record<ObstacleOption, number>>;
+  chances: Record<Exclude<ObstacleOption, 'puddles'>, number>;
 }
 
 export const SEASON_RULES: Record<Season, SeasonRules> = {
-  spring: { dryRate: 1, events: { bird: 3, ball: 1, windLight: 1, sun: 1, friend: 1 } },
-  summer: { dryRate: 1.35, events: { rain: 2, puddles: 1, ball: 1, windLight: 1, sun: 2, friend: 1 } },
-  autumn: { dryRate: 0.75, events: { windStrong: 3, ball: 1, friend: 1 } },
-  winter: { dryRate: 0.55, events: { rain: 2, puddles: 1, ball: 1, friend: 1 } },
+  spring: { dryRate: 1, chances: { bird: 3, rain: 1, ball: 1, windStrong: 0.5, windLight: 1, sun: 1, friend: 1 } },
+  summer: { dryRate: 1.35, chances: { bird: 1, rain: 3, ball: 1, windStrong: 0.5, windLight: 1, sun: 2, friend: 1 } },
+  autumn: { dryRate: 0.75, chances: { bird: 0.5, rain: 1, ball: 1, windStrong: 3, windLight: 0.5, sun: 0.5, friend: 1 } },
+  winter: { dryRate: 0.55, chances: { bird: 0.5, rain: 2, ball: 1, windStrong: 1.5, windLight: 0.5, sun: 0.3, friend: 1 } },
 };
 
 // ---- Season wheel (random season) ----

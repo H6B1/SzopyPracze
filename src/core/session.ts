@@ -3,7 +3,6 @@ import {
   DEFAULT_MATCH_DURATION_MIN,
   DEFAULT_SEASON,
   SEASON_CHOICES,
-  SEASON_RULES,
   FPS_OPTIONS,
   GAME_MODES,
   LOCKED_MODES,
@@ -118,10 +117,9 @@ export function activeObstacles(): Record<ObstacleOption, boolean> {
   return session.mode === 'coop' ? session.coopObstacles : session.obstacles;
 }
 
-/** Whether an obstacle or help can happen in the session's mode and season (random season: any of them). */
+/** Whether an obstacle or help can happen in the session's mode. */
 export function optionAvailable(option: ObstacleOption): boolean {
-  if (session.mode === 'coop' && COOP_OPTIONS_OFF.includes(option)) return false;
-  return session.season === 'random' || option in SEASON_RULES[session.season].events;
+  return session.mode !== 'coop' || !COOP_OPTIONS_OFF.includes(option);
 }
 
 export function saveSession(): void {

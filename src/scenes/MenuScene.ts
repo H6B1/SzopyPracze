@@ -76,13 +76,11 @@ export class MenuScene extends Phaser.Scene {
       saveSession();
     });
 
-    // the season rebuilds the menu (the obstacle count follows it), so it applies on release
     const seasons = SEASON_CHOICES.map((_, i) => i);
     this.sliderRow(t('menu.season'), ROW_Y[3], seasons, (i) => t(`season.${SEASON_CHOICES[i]}`), SEASON_CHOICES.indexOf(session.season), (i) => {
-      this.change(() => {
-        session.season = SEASON_CHOICES[i];
-      });
-    }, true);
+      session.season = SEASON_CHOICES[i];
+      saveSession();
+    });
 
     this.drawObstaclesButton();
     this.drawPlayerPanels();
