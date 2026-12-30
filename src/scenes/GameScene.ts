@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COOP_COLS, COOP_ROWS, HELP_OPTIONS, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, TIME_TICK_FROM, type ObstacleOption, type ObstacleType } from '../config';
+import { COOP_COLS, COOP_ROWS, HELP_OPTIONS, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, SEASON_RULES, SEASONS, TIME_TICK_FROM, type ObstacleOption, type ObstacleType, type Season } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { activeObstacles, activePlayerCount, optionAvailable, saveSession, session } from '../core/session';
 import { onViewChange, VIEW } from '../core/view';
@@ -7,6 +7,7 @@ import { audio } from '../audio/AudioEngine';
 import { setMusicForMode } from '../audio/Music';
 import { Clouds } from '../effects/Clouds';
 import { ObstacleFx } from '../effects/ObstacleFx';
+import { SeasonDrift } from '../effects/SeasonDrift';
 import { Sun } from '../effects/Sun';
 import { Wind } from '../effects/Wind';
 import { FRIEND_ANIMALS, type FriendAnimal } from '../game/animals';
@@ -35,6 +36,7 @@ import { gardenGrid } from '../scene/gardenGrid';
 import { layoutGame, toScreenX, type GameLayout } from '../scene/gameLayout';
 import { CELL_W, FENCE_Y, YARD_BACK_Y, YARD_SHEAR, YARD_WIDTH, yardLeft } from '../scene/layout';
 import { drawStreet } from '../scene/drawStreet';
+import { applySeasonLook } from '../scene/season';
 import { yardStyleFor } from '../scene/yardStyle';
 import { EventBanner } from '../ui/EventBanner';
 import { HintPlate } from '../ui/HintPlate';
@@ -105,6 +107,9 @@ export class GameScene extends Phaser.Scene {
   private wind!: Wind;
   private clouds!: Clouds;
   private sun!: Sun;
+  private drift!: SeasonDrift;
+  /** The season of this match; it stays the same until the end (public for the dev API). */
+  season!: Season;
   private players: PlayerSlot[] = [];
   /** Set in the co-op mode (then `players` is empty). */
   private coop: CoopMatch | null = null;
@@ -134,6 +139,8 @@ export class GameScene extends Phaser.Scene {
   private obstacleFx!: ObstacleFx;
   private traffic!: Traffic;
   private targetRng!: Rng;
+  /** Obstacles and helps of this match: switched on in the menu and possible in the mode. */
+  private options!: Record<ObstacleOption, boolean>;
   /** Yards affected by the obstacle in progress. */
   private obstacleTargets: number[] = [];
 
@@ -157,17 +164,20 @@ export class GameScene extends Phaser.Scene {
     this.inputs = [];
     this.uiParts = [];
     this.fitScreen();
+    const seed = randomSeed();
+    this.season = session.season === 'random' ? new Rng(seed ^ 0x2c1b3c6d).pick(SEASONS) : session.season;
+    applySeasonLook(this.season, session.mode); // before anything is drawn
+    // some options don't exist in co-op (the friend)
+    this.options = Object.fromEntries(Object.entries(activeObstacles()).map(([o, on]) => [o, on && optionAvailable(o as ObstacleOption)])) as ReturnType<typeof activeObstacles>;
     this.clouds = new Clouds(this, -2);
     this.sun = new Sun(this);
     this.placeSun();
-    const seed = randomSeed();
+    this.drift = new SeasonDrift(this);
     const obstacleSeed = (seed ^ 0x5bd1e995) >>> 0;
     if (session.mode === 'coop') this.createCoop(seed, obstacleSeed);
     else this.createVersus(seed, obstacleSeed);
     this.wind = new Wind(this);
-    // some options don't exist in co-op (the friend)
-    const options = Object.fromEntries(Object.entries(activeObstacles()).map(([o, on]) => [o, on && optionAvailable(o as ObstacleOption)])) as ReturnType<typeof activeObstacles>;
-    this.obstacles = new ObstacleScheduler(new Rng(obstacleSeed + 1), session.tempo, options);
+    this.obstacles = new ObstacleScheduler(new Rng(obstacleSeed + 1), session.tempo, this.options, SEASON_RULES[this.season].chances);
     this.targetRng = new Rng(obstacleSeed + 2);
     this.traffic = new Traffic(new Rng(obstacleSeed + 3), CAR_PAINTS.length);
     this.obstacleFx = new ObstacleFx(this, this.yards, {
@@ -187,6 +197,7 @@ export class GameScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.inputs.forEach((input) => input.destroy());
       audio.stopAllLoops();
+      applySeasonLook(null, session.mode);
     });
 
     this.buildUi();
@@ -301,7 +312,7 @@ export class GameScene extends Phaser.Scene {
     this.players = this.yards.map((yard, i) => {
       const clothesRng = new Rng(SAME_CLOTHES_FOR_ALL ? seed : seed + i * 7919);
       const hitRng = new Rng(SAME_OBSTACLES_FOR_ALL ? obstacleSeed : obstacleSeed + i * 7919);
-      const model = new YardModel(clothesRng, hitRng, session.tempo, yard.lineSlots, session.obstacles.puddles);
+      const model = new YardModel(clothesRng, hitRng, session.tempo, yard.lineSlots, this.options.puddles, SEASON_RULES[this.season].dryRate);
       return { model, view: new YardView(this, model, yard, session.players[i].raccoon) };
     });
   }
@@ -311,7 +322,7 @@ export class GameScene extends Phaser.Scene {
     const anchors = this.setStatics(coopLineGroundY(gardenGrid(coopLeft(), COOP_COLS, COOP_ROWS)), drawCoopScene);
     anchors.walls.forEach((wall) => addPiece(this, wall));
     this.yards = [anchors.fx];
-    const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, activeObstacles().puddles);
+    const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, this.options.puddles, SEASON_RULES[this.season].dryRate);
     const raccoons = model.players.map((_, i) => session.players[i].raccoon);
     this.coop = { model, view: new CoopView(this, model, anchors, raccoons) };
   }
@@ -320,6 +331,7 @@ export class GameScene extends Phaser.Scene {
     this.wind.update(delta);
     this.clouds.update(delta, this.wind.cloudPush);
     this.sun.update(delta);
+    this.drift.update(delta);
     if (this.ended || isUpright()) return;
 
     const dt = (Math.min(delta, 100) / 1000) * this.timeScale;

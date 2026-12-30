@@ -18,6 +18,7 @@ import {
   GAME_WIDTH,
 } from '../config';
 import { Rng } from '../core/rng';
+import { drawLitter } from './drawLitter';
 import { drawBush, drawCrank, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawTree, drawWire } from './drawProps';
 import { CRANK_Y, gateLeaf, type YardAnchors } from './drawYard';
 import { gardenGrid, type GardenGrid, type Point } from './gardenGrid';
@@ -484,6 +485,7 @@ export function drawCoopScene(layers: { ground: G; line: G; front: G }): CoopAnc
   drawFenceRun(g, strip(0, YARD_DEPTH), strip(COOP_GARDEN_COL, YARD_DEPTH));
   drawFenceRun(g, strip(0, YARD_DEPTH), strip(0, COOP_ROWS * CELL_H), 76);
   lawn(g, grid, COOP_GARDEN_COL, COOP_COLS, rng);
+  drawLitter(g, grid, COOP_GARDEN_COL, COOP_COLS, new Rng(200));
   drawTree(g, grid.pointAt(COOP_COLS - 0.6, YARD_DEPTH + 10).x, grid.pointAt(COOP_COLS - 0.6, YARD_DEPTH + 10).y, 'apple', 1.05);
   drawTree(g, grid.pointAt(COOP_GARDEN_COL + 1.6, YARD_DEPTH + 10).x, grid.pointAt(COOP_GARDEN_COL + 1.6, YARD_DEPTH + 10).y, 'oak', 0.95);
   drawFenceRun(g, grid.pointAt(COOP_GARDEN_COL, YARD_DEPTH), grid.pointAt(COOP_COLS, YARD_DEPTH));

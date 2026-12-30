@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { createCloudTextures } from '../effects/Clouds';
+import { createFlakeTexture } from '../effects/SeasonDrift';
 import { createLeafTexture } from '../effects/Wind';
 import { createCoopTextures } from '../game/coopTextures';
 import { createGameTextures } from '../game/textures';
@@ -19,6 +20,7 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     applyModeTheme(session.mode);
     createLeafTexture(this);
+    createFlakeTexture(this);
     createCloudTextures(this);
     createGearTexture(this);
     createGameTextures(this);

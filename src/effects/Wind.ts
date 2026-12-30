@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { VIEW } from '../core/view';
 import { CLOUD_WIND_PUSH_LIGHT, CLOUD_WIND_PUSH_STRONG } from '../config';
+import { LOOK } from '../scene/season';
 
 export type WindStrength = 'none' | 'light' | 'strong';
 
@@ -27,7 +28,6 @@ interface Streak {
   life: number;
 }
 
-const LEAF_TINTS = [0x8fb34a, 0xe0b04a, 0xe2674a, 0xb9744a, 0x6fae7c, 0xc4553a];
 const FIELD_TOP = 110; // wind lives between the HUD and the road
 const FIELD_BOTTOM = 960;
 
@@ -115,7 +115,7 @@ export class Wind {
   private spawnLeaf(strong: boolean): void {
     if (this.leaves.length > 90) return;
     const img = this.scene.add.image(VIEW.left - 40, 0, 'leaf').setDepth(1101);
-    img.setTint(Phaser.Utils.Array.GetRandom(LEAF_TINTS));
+    img.setTint(Phaser.Utils.Array.GetRandom(LOOK.windTints));
     img.setScale(Phaser.Math.FloatBetween(0.8, 1.4));
     const leaf: Leaf = {
       img,

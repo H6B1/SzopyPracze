@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GATE_COL, WIRE_ROW } from '../config';
 import { Rng } from '../core/rng';
+import { drawLitter } from './drawLitter';
 import { drawHouse, HOUSE_DEPTH_DX, HOUSE_DEPTH_DY, type HouseAnchors } from './drawHouse';
 import { drawBush, drawCrank, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawTree, drawWire } from './drawProps';
 import { gardenGrid, lineSlotCols, type GardenGrid } from './gardenGrid';
@@ -145,6 +146,7 @@ export function drawYards(layers: YardLayers, styles: YardStyle[]): YardAnchors[
 
   // 1) lawns
   grids.forEach((grid, i) => drawGround(g, grid, rngs[i]));
+  grids.forEach((grid, i) => drawLitter(g, grid, 0, grid.cols, new Rng(200 + i)));
 
   // 2a) trees stand behind the back fence, in the gaps between the houses (one per yard, at its right boundary)
   grids.forEach((grid, i) => {
