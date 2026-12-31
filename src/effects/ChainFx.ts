@@ -8,7 +8,7 @@ import { PAL } from '../scene/palette';
 import { CHAIN_TEX, DECAL } from './chainTextures';
 
 const DECAL_DEPTH = -0.5; // on the lawn, under the player's tile and everything that stands
-const DAMAGE_DEPTH = -0.6; // on the house, which is part of the static picture
+const SMOKE_DEPTH = -0.6; // over the crater, which is part of the static picture
 const AIR_DEPTH = 1035;
 const FX_DEPTH = 960;
 const SKY_DEPTH = 1041;
@@ -36,12 +36,28 @@ function burst(scene: Phaser.Scene, at: Point, color: number, count = 7): void {
   }
 }
 
-/** The hole the laser burns into a house: it smokes on and stays until the match ends. */
-export function addHouseDamage(scene: Phaser.Scene, at: Point): void {
-  scene.add.image(at.x, at.y, CHAIN_TEX.damage).setDepth(DAMAGE_DEPTH).setAngle(FloatBetween(-12, 12));
-  for (let i = 0; i < 3; i++) {
-    const puff = scene.add.circle(at.x, at.y, 11, 0x6d6a66, 0.6).setDepth(DAMAGE_DEPTH + 0.05);
-    scene.tweens.add({ targets: puff, x: at.x + 34, y: at.y - 95, scale: 2.2, alpha: 0, duration: 2600, delay: i * 850, repeat: -1 });
+/** The crater smokes on until the match ends. */
+function addCraterSmoke(scene: Phaser.Scene, at: Point): void {
+  for (let i = 0; i < 6; i++) {
+    const x = at.x + ((i % 3) - 1) * 70;
+    const puff = scene.add.circle(x, at.y, 14, 0x6d6a66, 0.55).setDepth(SMOKE_DEPTH);
+    scene.tweens.add({ targets: puff, x: x + 40, y: at.y - 130, scale: 2.6, alpha: 0, duration: 2600, delay: i * 430, repeat: -1 });
+  }
+}
+
+/** The house blows up: a flash, then clouds and bits of it flying everywhere. */
+function explode(scene: Phaser.Scene, at: Point): void {
+  const flash = scene.add.circle(at.x, at.y, 60, 0xffe39a, 0.95).setDepth(FX_DEPTH + 2);
+  scene.tweens.add({ targets: flash, scale: 4, alpha: 0, duration: 500, ease: 'Cubic.easeOut', onComplete: () => flash.destroy() });
+  for (let i = 0; i < 14; i++) {
+    const cloud = scene.add.circle(at.x + FloatBetween(-90, 90), at.y + FloatBetween(-50, 40), FloatBetween(26, 52), [0x8d8a85, 0xb5b0a6, 0xff8a3c][i % 3], 0.9).setDepth(FX_DEPTH + 1);
+    scene.tweens.add({ targets: cloud, x: cloud.x + FloatBetween(-120, 120), y: cloud.y - FloatBetween(40, 180), scale: 1.8, alpha: 0, delay: i * 30, duration: FloatBetween(900, 1500), onComplete: () => cloud.destroy() });
+  }
+  for (let i = 0; i < 16; i++) {
+    const bit = scene.add.image(at.x, at.y, CHAIN_TEX.debris).setDepth(FX_DEPTH + 3).setScale(FloatBetween(0.6, 1.3));
+    scene.tweens.add({ targets: bit, x: at.x + FloatBetween(-260, 260), angle: FloatBetween(-500, 500), duration: 900 });
+    scene.tweens.add({ targets: bit, y: at.y - FloatBetween(80, 280), duration: 450, ease: 'Quad.easeOut', yoyo: true });
+    scene.tweens.add({ targets: bit, alpha: 0, delay: 700, duration: 300, onComplete: () => bit.destroy() });
   }
 }
 
@@ -62,6 +78,8 @@ export class ChainFx {
     private readonly grid: GardenGrid,
     /** The spot on the house the UFO shoots at. */
     private readonly house: Point,
+    /** Where the crater smokes afterwards. */
+    private readonly crater: Point,
   ) {
     this.cells = yard.cells.map((c) => {
       const at = this.at(c.col, c.row);
@@ -193,8 +211,8 @@ export class ChainFx {
     const laser = this.scene.add.graphics().setDepth(AIR_DEPTH + 2);
     for (const [w, color] of [[16, 0xff5a3c], [7, 0xffe39a]]) laser.lineStyle(w, color, 1).lineBetween(from.x, from.y, this.house.x, this.house.y);
     this.scene.tweens.add({ targets: laser, alpha: 0, delay: 250, duration: 300, onComplete: () => laser.destroy() });
-    burst(this.scene, this.house, 0xff8a3c, 14);
-    addHouseDamage(this.scene, this.house);
+    explode(this.scene, this.house);
+    addCraterSmoke(this.scene, this.crater);
   }
 
   /** Keeps `count` images of a texture around. */

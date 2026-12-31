@@ -62,6 +62,13 @@ export class Foam {
     }
   }
 
+  /** No more parties, and this one is over. */
+  stop(): void {
+    this.next = Infinity;
+    this.time = null;
+    for (const c of this.cells) c.level = 0;
+  }
+
   covers(cell: CellPos): boolean {
     return (this.byKey.get(key(cell))?.level ?? 0) >= COVERS_FROM;
   }

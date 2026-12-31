@@ -40,10 +40,10 @@ import { t } from '../i18n';
 import type { Sfx } from '../audio/AudioEngine';
 import { bakeLayers, bakeStatic } from '../scene/bake';
 import { addPiece } from '../scene/pieces';
-import { coopLeft, coopLineGroundY, drawCoopScene } from '../scene/drawCoop';
+import { coopCrater, coopLeft, coopLineGroundY, drawCoopScene } from '../scene/drawCoop';
 import { drawHills, drawSky } from '../scene/drawBackdrop';
 import { addMotes, addSkyLight, addSunbeams, addVignette, LIGHT } from '../effects/light';
-import { drawYards, FRONT_LAYER_Y, lineGroundY, type YardAnchors, type YardLayers } from '../scene/drawYard';
+import { drawYards, FRONT_LAYER_Y, lineGroundY, versusCrater, type YardAnchors, type YardLayers } from '../scene/drawYard';
 import { gardenGrid, type GardenGrid, type Point } from '../scene/gardenGrid';
 import { layoutGame, toScreenX, type GameLayout } from '../scene/gameLayout';
 import { CELL_W, FENCE_Y, YARD_BACK_Y, YARD_SHEAR, YARD_WIDTH, yardLeft } from '../scene/layout';
@@ -161,6 +161,8 @@ export class GameScene extends Phaser.Scene {
   private uiParts: { destroy(): void }[] = [];
   private drawStatics!: () => Phaser.GameObjects.GameObject[];
   private statics: Phaser.GameObjects.GameObject[] = [];
+  /** Takes the house out of the picture, once the UFO has shot it. */
+  private ruinScenery!: () => void;
   /** Sunbeams and glowing dust over the yards; they go out while it rains. */
   private sunlight!: Phaser.GameObjects.Container;
   /** More beams, while the sun is out. */
@@ -249,7 +251,7 @@ export class GameScene extends Phaser.Scene {
     this.disasterFx = new DisasterFx(this, this.disasterGrids);
     this.struck = [];
     this.extraFx = this.createExtraFx();
-    this.chain = new ChainReaction(obstacleSeed + 6, () => this.chainHosts());
+    this.chain = new ChainReaction(obstacleSeed + 6, () => this.chainHosts(), session.durationMin * 60);
     this.chainFx = [];
     this.chainForced = false;
     this.downpour = new DownpourFx(this);
@@ -280,8 +282,7 @@ export class GameScene extends Phaser.Scene {
       this.fitScreen();
       this.sun.place(1 / this.layout.zoom); // the same size on every screen
       this.rainbow.place();
-      this.statics.forEach((rt) => rt.destroy());
-      this.statics = this.drawStatics();
+      this.redrawStatics();
       this.buildUi();
     });
   }
@@ -368,6 +369,11 @@ export class GameScene extends Phaser.Scene {
     return anchors;
   }
 
+  private redrawStatics(): void {
+    this.statics.forEach((rt) => rt.destroy());
+    this.statics = this.drawStatics();
+  }
+
   /** What the DLC do to everything outdoors. */
   private get climate(): Climate {
     return { smog: session.dlc.cracow, winter: session.dlc.winter };
@@ -421,7 +427,11 @@ export class GameScene extends Phaser.Scene {
 
   /** One yard per player, each with its own model and view. */
   private createVersus(seed: number, obstacleSeed: number): void {
-    const styles = session.players.slice(0, session.playerCount).map((p) => yardStyleFor(p.raccoon));
+    const styles = session.players.slice(0, session.playerCount).map((p) => ({ ...yardStyleFor(p.raccoon) }));
+    this.ruinScenery = () => {
+      styles.forEach((style) => (style.ruined = true));
+      this.redrawStatics();
+    };
     this.yards = this.setStatics([lineGroundY(gardenGrid(yardLeft(styles.length, 0)))], (layers) => drawYards(layers, styles));
     // one clothes sequence for everybody (or one per player), see SAME_CLOTHES_FOR_ALL;
     // obstacles hit every yard the same way (or one random yard each time), see SAME_OBSTACLES_FOR_ALL
@@ -438,8 +448,17 @@ export class GameScene extends Phaser.Scene {
   private createCoop(seed: number, obstacleSeed: number): void {
     const grid = gardenGrid(coopLeft(), COOP_COLS, COOP_ROWS);
     const lineYs = Array.from({ length: COOP_TEAMS[activePlayerCount()].lines }, (_, k) => coopLineGroundY(grid, k));
-    const anchors = this.setStatics(lineYs, drawCoopScene);
-    anchors.walls.forEach((wall) => addPiece(this, wall));
+    let ruined = false;
+    const anchors = this.setStatics(lineYs, (layers, lines) => drawCoopScene(layers, lines, ruined));
+    const walls = anchors.walls.map((wall) => addPiece(this, wall));
+    this.ruinScenery = () => {
+      ruined = true;
+      this.redrawStatics();
+      walls.forEach((wall) => wall.destroy());
+      this.coop!.view.ruinHouse();
+      this.snow?.keepOut([]); // it snows where the house was
+      this.smog?.coverHouse();
+    };
     this.yards = [anchors.fx];
     const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, this.options.puddles && !this.ploughs, SEASON_RULES[this.season].dryRate, activePlayerCount(), this.climate, this.extras(obstacleSeed));
     const raccoons = model.players.map((_, i) => session.players[i].raccoon);
@@ -575,7 +594,8 @@ export class GameScene extends Phaser.Scene {
     if (this.coop) {
       const { model } = this.coop;
       return [{
-        lawn: lawn(COOP_GARDEN_COL, COOP_COLS - COOP_GARDEN_COL, COOP_ROWS),
+        // once the house is gone the ready basket stands on the lawn
+        lawn: lawn(COOP_GARDEN_COL, COOP_COLS - COOP_GARDEN_COL, COOP_ROWS).filter((c) => !model.houseGone || c.col !== model.readyCell[0] || c.row !== model.readyCell[1]),
         cols: [COOP_GARDEN_COL, COOP_COLS - 1],
         players: () => model.players.flatMap((p, id) => (p.pos.col >= COOP_GARDEN_COL ? [{ id, pos: p.pos }] : [])),
         canStep: (from, dir) => model.canStep(from, dir),
@@ -603,11 +623,25 @@ export class GameScene extends Phaser.Scene {
     return { x: door.x + door.w / 2 + 70 + Phaser.Math.Between(-55, 55), y: door.y + door.h - 190 };
   }
 
+  private craterAt(i: number): Point {
+    return this.coop ? coopCrater(this.disasterGrids[0]) : versusCrater(this.yards[i].grid);
+  }
+
+  /** The laser hit: the house goes, in every yard, and no new laundry comes. */
+  private destroyHouses(): void {
+    this.yards.forEach((_, i) => this.modelOf(i).destroyHouse());
+    this.disasters.ban('locusts'); // nowhere to hide from them
+    this.asUi(() => this.banner.show(t('chain.ruined'), ICON.chain, true, DLC_BANNER_TIME, t('chainInfo.ruined')));
+    this.ruinScenery();
+    this.cameras.main.flash(250, 255, 227, 154);
+    this.cameras.main.shake(900, 0.014);
+  }
+
   private updateChain(dt: number): void {
     const enabled = session.dlc.chain || this.chainForced;
     // once it's due, the usual troubles wait until it's over
     this.obstacles.hold = this.disasters.hold = enabled && this.chain.due;
-    const clear = this.obstacles.idle && this.disasters.idle && !this.plough && this.players.every((p) => !p.model.friend);
+    const clear = !this.modelOf(0).houseGone && this.obstacles.idle && this.disasters.idle && !this.plough && this.players.every((p) => !p.model.friend);
     for (const e of this.chain.update(dt, enabled, clear, this.timeLeft)) this.handleChain(e);
     this.chain.yards.forEach((yard, i) => {
       for (const e of yard.takeEvents()) {
@@ -622,7 +656,7 @@ export class GameScene extends Phaser.Scene {
         else if (e.kind === 'mark') audio.play('warning');
         else if (e.kind === 'laser') {
           audio.play('laser');
-          this.cameras.main.shake(350, 0.006);
+          this.destroyHouses();
         }
       }
     });
@@ -634,7 +668,7 @@ export class GameScene extends Phaser.Scene {
 
   private handleChain(e: ChainEvent): void {
     if (e.phase === 'open') {
-      this.chainFx = this.chain.yards.map((yard, i) => new ChainFx(this, yard, this.disasterGrids[i], this.houseTarget(i)));
+      this.chainFx = this.chain.yards.map((yard, i) => new ChainFx(this, yard, this.disasterGrids[i], this.houseTarget(i), this.craterAt(i)));
       this.chain.yards.forEach((yard, i) => (this.modelOf(i).terrain = yard));
     } else if (e.phase === 'close') {
       this.chainFx.forEach((fx) => fx.destroy());

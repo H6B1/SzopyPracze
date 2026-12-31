@@ -126,6 +126,9 @@ export class CoopView {
   private readonly bus: Phaser.GameObjects.Image;
   private readonly kids: Phaser.GameObjects.Image[];
   private arrivalsSeen = 0;
+  /** What stands in the house and goes down with it. */
+  private readonly indoorThings: Phaser.GameObjects.Image[] = [];
+  private readonly readyBasket: Phaser.GameObjects.Image;
   private kidsOut = false;
   private chuteDrops = 0;
   private washerWas = 'open';
@@ -144,7 +147,7 @@ export class CoopView {
     // stations stand on the front middle of their cell
     const washer = this.station(COOP_WASHER_CELL, COOP_TEX.washer, WASHER_SIZE);
     const basketAt = this.cell(COOP_READY_BASKET_CELL);
-    scene.add.image(basketAt.x, basketAt.y + 10, COOP_TEX.readyBasket).setOrigin(0.5, 0.92).setDepth(floorDepth(basketAt.x, basketAt.y + 10));
+    this.readyBasket = scene.add.image(basketAt.x, basketAt.y + 10, COOP_TEX.readyBasket).setOrigin(0.5, 0.92).setDepth(floorDepth(basketAt.x, basketAt.y + 10));
 
     // washer: clothes tumbling behind the porthole, dots above it telling how much is in
     this.porthole = { x: washer.x + WASHER_SIZE.porthole.x - WASHER_SIZE.foot.x, y: washer.y + WASHER_SIZE.porthole.y - WASHER_SIZE.foot.y };
@@ -215,11 +218,21 @@ export class CoopView {
   private station([col, row]: Cell, texture: string, size: { w: number; h: number; foot: { x: number; y: number } }): { x: number; y: number } {
     const at = this.anchors.grid.corner(col + 0.5, row + 1);
     const foot = { x: at.x + 6, y: at.y - 4 };
-    this.scene.add
+    const image = this.scene.add
       .image(foot.x, foot.y, texture)
       .setOrigin(size.foot.x / size.w, size.foot.y / size.h)
       .setDepth(floorDepth(foot.x, foot.y));
+    this.indoorThings.push(image);
     return foot;
+  }
+
+  /** The UFO took the house: everything in it is gone, the ready basket stands in the garden. */
+  ruinHouse(): void {
+    this.indoorThings.forEach((o) => o.setVisible(false));
+    this.players.forEach((v) => v.hung?.setAlpha(0));
+    const at = this.cell(this.model.readyCell);
+    const depth = floorDepth(at.x, at.y + 10);
+    this.readyBasket.setPosition(at.x, at.y + 10).setDepth(depth);
   }
 
   update(dt: number): void {
@@ -328,7 +341,7 @@ export class CoopView {
       img.setPosition(this.porthole.x + Math.cos(a) * r, this.porthole.y + 6 + Math.sin(a) * r * (washing ? 1 : 0.5)).setAngle(washing ? (a * 180) / Math.PI : 0);
     });
     this.fill.clear();
-    if (m.washerState !== 'open') return;
+    if (m.washerState !== 'open' || m.houseGone) return;
     for (let k = 0; k < m.team.washer; k++) {
       const x = this.washerTop.x + 10 + (k - (m.team.washer - 1) / 2) * 30;
       const y = this.washerTop.y - 22;

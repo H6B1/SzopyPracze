@@ -2,11 +2,14 @@ import { CHAIN, CHAIN_STAGES, type ChainStage } from '../../config';
 import { Rng } from '../../core/rng';
 import { ChainYard, type ChainHost } from './ChainYard';
 
+/** s before the start when the other troubles stop coming, so they are over in time. */
+const SOON = 8;
+
 export type ChainEvent = { phase: 'warn' | 'start' | 'stageEnd'; stage: ChainStage } | { phase: 'open' | 'close' };
 
 /**
  * Runs the chain reaction in all the yards at once: when it starts, the announcement before each stage, the time
- * limit of each stage, and the pause until the next chain (which only counts after one is over).
+ * limit of each stage. A match has at most one chain by itself.
  */
 export class ChainReaction {
   /** One per yard while a chain runs, otherwise empty. */
@@ -21,8 +24,12 @@ export class ChainReaction {
   constructor(
     private readonly seed: number,
     private readonly hosts: () => ChainHost[],
+    /** s the match lasts. */
+    duration: number,
   ) {
-    this.left = this.between(new Rng(seed), CHAIN.firstDelay);
+    const rng = new Rng(seed);
+    const happens = rng.next() < CHAIN.chance;
+    this.left = happens ? rng.range(CHAIN.earliest, Math.max(CHAIN.earliest + 2, duration - CHAIN.length)) : Infinity;
   }
 
   /** A chain is running. */
@@ -30,9 +37,9 @@ export class ChainReaction {
     return this.phase !== 'idle';
   }
 
-  /** It's time, or nearly: nothing else should start now. */
+  /** It's running or about to: nothing else should start now. */
   get due(): boolean {
-    return this.active || this.left <= 0;
+    return this.active || this.left <= SOON;
   }
 
   /** `enabled`: the DLC is on; `clear`: nothing else is going on. `timeLeft`: s of the match. */
@@ -102,11 +109,7 @@ export class ChainReaction {
     this.yards = [];
     this.stage = null;
     this.phase = 'idle';
-    this.left = this.between(new Rng((this.seed + this.runs) >>> 0), CHAIN.interval);
+    this.left = Infinity; // one a match
     events.push({ phase: 'close' });
-  }
-
-  private between(rng: Rng, [min, max]: readonly [number, number]): number {
-    return rng.range(min, max);
   }
 }

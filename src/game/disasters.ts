@@ -63,6 +63,8 @@ export class DisasterScheduler {
   private forced: DisasterType | null = null;
   /** Set while something bigger is going on: nothing new starts, what runs still finishes. */
   hold = false;
+  /** These don't come any more. */
+  readonly banned = new Set<DisasterType>();
 
   constructor(private readonly rng: Rng) {}
 
@@ -108,6 +110,12 @@ export class DisasterScheduler {
     this.forced = type;
   }
 
+  /** No more of this one (the one already going on finishes). */
+  ban(type: DisasterType): void {
+    this.banned.add(type);
+    this.bag = this.bag.filter((t) => t !== type);
+  }
+
   private rest(): void {
     this.phase = 'idle';
     this.type = null;
@@ -115,7 +123,7 @@ export class DisasterScheduler {
   }
 
   private next(): DisasterType {
-    if (this.bag.length === 0) this.bag = [...DISASTER_TYPES];
+    if (this.bag.length === 0) this.bag = DISASTER_TYPES.filter((type) => !this.banned.has(type));
     return this.bag.splice(Math.floor(this.rng.next() * this.bag.length), 1)[0];
   }
 }

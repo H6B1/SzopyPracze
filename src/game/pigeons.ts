@@ -50,6 +50,12 @@ export class PigeonGang {
     }
   }
 
+  /** No more visits: they fly off for good. */
+  stop(): void {
+    this.leave();
+    this.next = Infinity;
+  }
+
   /** They wait for bread and nobody has fetched it yet. */
   get wantsBread(): boolean {
     return this.phase === 'waiting' && this.breadWith === null;

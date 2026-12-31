@@ -171,6 +171,8 @@ export const en = {
   'chain.ufo': 'What is that light?!',
   'chainInfo.ufo': 'Somebody really likes cows...',
   'chainStage.ufo': 'UFO',
+  'chain.ruined': 'The UFO destroyed the house!',
+  'chainInfo.ruined': 'No more laundry is coming. Finish what is left outside.',
   'chain.test': 'Chain reaction test',
   'chain.testStart': 'Start from a stage',
   'disaster.birds': 'Something screeched up there...',

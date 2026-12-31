@@ -79,17 +79,22 @@ const fail = (what: string) => {
 for (const [name, make] of [['versus', versus], ['coop', coop]] as const) {
   const longest: Partial<Record<ChainStage, number>> = {};
   const shortest: Partial<Record<ChainStage, number>> = {};
+  let longestToLaser = 0;
   for (let seed = 1; seed <= 200; seed++) {
     const game = make(seed);
     const walker = new Rng(seed * 31);
-    const chain = new ChainReaction(seed, () => [game.host]);
+    const chain = new ChainReaction(seed, () => [game.host], 120);
     chain.force(CHAIN_STAGES[0]);
     let start = 0;
+    let begun = 0;
     for (let t = 0; t < 200; t += DT) {
       for (const e of chain.update(DT, true, true, 999)) {
         if (e.phase === 'open') game.model.terrain = chain.yards[0];
         if (e.phase === 'close') game.model.terrain = null;
-        if (e.phase === 'start') start = t;
+        if (e.phase === 'start') {
+          start = t;
+          if (e.stage === CHAIN_STAGES[0]) begun = t;
+        }
         if (e.phase === 'stageEnd') {
           longest[e.stage] = Math.max(longest[e.stage] ?? 0, t - start);
           shortest[e.stage] = Math.min(shortest[e.stage] ?? 99, t - start);
@@ -101,6 +106,11 @@ for (const [name, make] of [['versus', versus], ['coop', coop]] as const) {
       }
       if (!chain.active) break;
       const yard = chain.yards[0];
+      if (yard.takeEvents().some((e) => e.kind === 'laser')) {
+        longestToLaser = Math.max(longestToLaser, t - begun);
+        game.model.destroyHouse();
+        if (game.positions().some((p) => reachable(game.model, p) < 4)) fail(`${name} ${seed}: shut in after the house went`);
+      }
       game.model.update(DT);
       game.positions().forEach((pos, i) => {
         const cmd = yard.filter(i, { move: walker.next() < 0.2 ? DIRS[Math.floor(walker.next() * 4)] : null, action: false });
@@ -119,7 +129,22 @@ for (const [name, make] of [['versus', versus], ['coop', coop]] as const) {
     if (chain.active) fail(`${name} ${seed}: the chain never ended`);
   }
   const span = CHAIN_STAGES.map((s) => `${s} ${shortest[s]!.toFixed(1)}-${longest[s]!.toFixed(1)}`).join(', ');
+  console.log(`${name}: the laser at most ${longestToLaser.toFixed(1)} s after the start (CHAIN.length ${CHAIN.length})`);
   console.log(`${name}: ${span} (limits: ${Object.values(CHAIN.timeLimit).join('/')})`);
 }
+// how often a match has one by itself, and whether it is over in time
+const match = 120;
+let happened = 0;
+const rolls = 2000;
+for (let seed = 1; seed <= rolls; seed++) {
+  const game = versus(seed);
+  const chain = new ChainReaction(seed * 7919, () => [game.host], match);
+  for (let t = 0; t < match && !chain.active; t += 0.5) chain.update(0.5, true, true, match - t);
+  if (chain.active) happened++;
+}
+const share = happened / rolls;
+console.log(`a ${match} s match has a chain reaction in ${(share * 100).toFixed(1)}% of cases (CHAIN.chance ${CHAIN.chance})`);
+if (Math.abs(share - CHAIN.chance) > 0.03) fail('the chance is off');
+
 console.log(failures ? `${failures} FAILURES` : 'all checks passed');
 if (failures) process.exitCode = 1;

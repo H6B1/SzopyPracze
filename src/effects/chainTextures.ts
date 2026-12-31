@@ -21,7 +21,6 @@ export const CHAIN_TEX = {
   cow: (look: number) => `chain-cow-${look % COW_SPOTS.length}`,
   ufo: 'chain-ufo',
   debris: 'chain-debris',
-  damage: 'chain-damage',
 } as const;
 
 const INK = PAL.outline;
@@ -199,24 +198,8 @@ function drawDebris(g: G): void {
   poly(g, [[20, 40], [28, 26], [36, 42]], 0xf4e4b8);
 }
 
-/** A scorched hole in a house. */
-function drawDamage(g: G, r: number): void {
-  const jagged = (k: number): Pt[] => Array.from({ length: 16 }, (_, i): Pt => {
-    const a = (i / 16) * Math.PI * 2;
-    const reach = r * k * (i % 2 ? 0.66 : 1) * (1 + 0.12 * Math.sin(i * 2.7));
-    return [r * 1.4 + Math.cos(a) * reach * 1.25, r * 1.2 + Math.sin(a) * reach];
-  });
-  poly(g, jagged(1.1), 0x5a4638, null, 0, 0.75);
-  poly(g, jagged(0.8), PAL.coral, null);
-  poly(g, jagged(0.66), 0x2a2320, INK, 2);
-  for (const [a, len] of [[0.4, 1.5], [2.5, 1.4], [4.1, 1.3]]) {
-    line(g, r * 1.4 + Math.cos(a) * r * 0.7, r * 1.2 + Math.sin(a) * r * 0.6, r * 1.4 + Math.cos(a) * r * len, r * 1.2 + Math.sin(a) * r * len * 0.85, 3, INK);
-  }
-  line(g, r * 0.9, r * 1.1, r * 1.9, r * 1.5, 7, PAL.woodDark); // a broken beam across
-}
-
-/** Call once from the boot scene. `damageR`: radius of the hole the laser leaves. */
-export function createChainTextures(scene: Phaser.Scene, damageR: number): void {
+/** Call once from the boot scene. */
+export function createChainTextures(scene: Phaser.Scene): void {
   bake(scene, CHAIN_TEX.hole, DECAL.w, DECAL.h, drawHole);
   bake(scene, CHAIN_TEX.manure, DECAL.w, DECAL.h, drawManure);
   bake(scene, CHAIN_TEX.seeds, DECAL.w, DECAL.h, (g) => drawSoil(g, false));
@@ -233,5 +216,4 @@ export function createChainTextures(scene: Phaser.Scene, damageR: number): void 
   COW_SPOTS.forEach((spots, i) => bake(scene, CHAIN_TEX.cow(i), COW.w, COW.h, (g) => drawCow(g, spots)));
   bake(scene, CHAIN_TEX.ufo, UFO.w, UFO.h, drawUfo);
   bake(scene, CHAIN_TEX.debris, 62, 50, drawDebris);
-  bake(scene, CHAIN_TEX.damage, damageR * 2.8, damageR * 2.4, (g) => drawDamage(g, damageR));
 }

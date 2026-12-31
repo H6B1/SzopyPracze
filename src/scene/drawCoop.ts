@@ -18,6 +18,7 @@ import {
   GAME_WIDTH,
 } from '../config';
 import { Rng } from '../core/rng';
+import { drawCrater } from './drawCrater';
 import { drawLitter } from './drawLitter';
 import { drawBush, drawCrank, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawTree, drawWire } from './drawProps';
 import { CRANK_Y, gateLeaf, type LineCoverAnchor, type YardAnchors } from './drawYard';
@@ -509,7 +510,12 @@ function dryingLine(g: G, lineG: G, grid: GardenGrid, k: number, crank: boolean)
 }
 
 /** Draws the static co-op scene into the layers (`lineLayers`: one per drying line) and returns where things are. */
-export function drawCoopScene(layers: { ground: G; front: G }, lineLayers: G[]): CoopAnchors {
+/** The middle of the hole where the co-op house stood. */
+export function coopCrater(grid: GardenGrid): Point {
+  return grid.corner(COOP_GARDEN_COL / 2, COOP_ROWS / 2);
+}
+
+export function drawCoopScene(layers: { ground: G; front: G }, lineLayers: G[], ruined = false): CoopAnchors {
   const g = layers.ground;
   const left = coopLeft();
   const grid = gardenGrid(left, COOP_COLS, COOP_ROWS);
@@ -533,18 +539,25 @@ export function drawCoopScene(layers: { ground: G; front: G }, lineLayers: G[]):
   drawFlowers(g, patch.x - 8, patch.y, [PAL.coral, 0xffffff, PAL.mustard], 4, rng);
   drawBush(g, grid.pointAt(COOP_COLS - 0.3, YARD_DEPTH - 20).x, grid.pointAt(COOP_COLS - 0.3, YARD_DEPTH - 20).y, 22);
 
+  // a house shot away is still measured (into a scratch picture); a crater is left of it
+  const scratch = ruined ? g.scene.make.graphics({}, false) : null;
   // house: floors, back wall, walls cut down low
-  woodFloor(g, grid, 0, COOP_LAUNDRY_COL);
-  tileFloor(g, grid, COOP_LAUNDRY_COL, COOP_GARDEN_COL);
-  floorCells(g, grid, 0, COOP_LAUNDRY_COL, shade(FLOOR_WOOD, 0.6));
-  floorCells(g, grid, COOP_LAUNDRY_COL, COOP_GARDEN_COL, LAUNDRY_TILE_LINE);
-  windowLight(g, grid);
-  houseShadows(g, grid);
-  const chute = backWall(g, grid);
-  leftWall(g, grid);
-  houseDecor(g, grid);
-  stairs(g, grid);
-  frontEdge(g, grid);
+  woodFloor(scratch ?? g, grid, 0, COOP_LAUNDRY_COL);
+  tileFloor(scratch ?? g, grid, COOP_LAUNDRY_COL, COOP_GARDEN_COL);
+  floorCells(scratch ?? g, grid, 0, COOP_LAUNDRY_COL, shade(FLOOR_WOOD, 0.6));
+  floorCells(scratch ?? g, grid, COOP_LAUNDRY_COL, COOP_GARDEN_COL, LAUNDRY_TILE_LINE);
+  windowLight(scratch ?? g, grid);
+  houseShadows(scratch ?? g, grid);
+  const chute = backWall(scratch ?? g, grid);
+  leftWall(scratch ?? g, grid);
+  houseDecor(scratch ?? g, grid);
+  stairs(scratch ?? g, grid);
+  frontEdge(scratch ?? g, grid);
+  scratch?.destroy();
+  if (ruined) {
+    const { x, y } = coopCrater(grid);
+    drawCrater(g, x, y, COOP_GARDEN_COL * CELL_W * 0.5, COOP_ROWS * CELL_H * 0.46);
+  }
   const gardenDoor = grid.corner(COOP_GARDEN_COL, COOP_GARDEN_DOOR_ROW + 0.5);
 
   // drying lines in the garden, one behind the other
@@ -587,5 +600,5 @@ export function drawCoopScene(layers: { ground: G; front: G }, lineLayers: G[]):
     cover: lines[0].cover,
     gate,
   };
-  return { grid, gardenGrid: garden, covers: lines.map((l) => l.cover), lineSlots, chute, fx, kidsRoute, stairs: (u) => stairsAt(grid, u), walls: wallPieces(grid), house: houseOutline(grid) };
+  return { grid, gardenGrid: garden, covers: lines.map((l) => l.cover), lineSlots, chute, fx, kidsRoute, stairs: (u) => stairsAt(grid, u), walls: ruined ? [] : wallPieces(grid), house: houseOutline(grid) };
 }

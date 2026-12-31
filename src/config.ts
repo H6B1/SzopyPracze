@@ -207,6 +207,8 @@ export const KIDS_PLAY_TIME = 2.4; // s the kids play on the sidewalk before kic
 // ---- DLC: extras that change the whole game, all off by default (switched on in the DLC window of the menus) ----
 export const DLC_IDS = ['disasters', 'cracow', 'winter', 'pigeons', 'foam', 'chain'] as const;
 export type DlcId = (typeof DLC_IDS)[number];
+/** On without anybody asking. */
+export const DLC_ON: readonly DlcId[] = ['chain'];
 
 // ---- DLC: Cracow (smog outdoors: washed clothes are black again as soon as they leave the house) ----
 export const SMOG_ALPHA = 0.6; // how dark the smog is (0..1)
@@ -247,8 +249,10 @@ export const CHAIN_STAGES = ['dogs', 'gorilla', 'gardener', 'downpour', 'turbo',
 export type ChainStage = (typeof CHAIN_STAGES)[number];
 /** All times in seconds, not affected by tempo. */
 export const CHAIN = {
-  firstDelay: [20, 45], // before the first chain of a match
-  interval: [180, 300], // from the end of one chain to the next one
+  chance: 0.85, // that a match has a chain reaction at all (there is one at most: it ends with the house gone)
+  /** It starts at a random time between these, early enough for the whole chain to fit into the match. */
+  earliest: 8,
+  length: 112, // the longest it takes from the warning to the shot
   minTimeLeft: 40, // none starts by itself this close to the end of the match
   warning: 2.5, // the announcement before every stage
   minTime: 10, // a stage lasts at least this long, even with its goal reached
@@ -266,8 +270,11 @@ export const CHAIN = {
   /** s a player can't do anything. */
   stun: { manure: 1.2, gardener: 0.8, debris: 1 },
   shooPause: 4, // s the gardener leaves a chased player alone
-  /** The laser: the target is marked this long before the shot; the damage stays for the rest of the match. */
-  house: { markTime: 2, holeSize: 34, debris: 5, debrisTime: 4 },
+  /**
+   * The laser: the target is marked this long before the shot, then the whole house is gone: a crater is left
+   * (half axes in px), no new laundry comes and nothing can be washed; what is outdoors can still be dried and handed in.
+   */
+  house: { markTime: 2, crater: { rx: 185, ry: 50 }, debris: 5, debrisTime: 4 },
 } as const;
 
 // ---- DLC: natural disasters ----

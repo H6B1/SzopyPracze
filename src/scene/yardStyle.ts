@@ -6,6 +6,8 @@ export type AtticWindow = 'round' | 'square' | 'none';
 
 /** Everything that makes one player's yard look different from the others. */
 export interface YardStyle {
+  /** The UFO was here: a crater instead of the house. */
+  ruined?: boolean;
   roofColor: number;
   wallColor: number;
   accentColor: number; // shutters, gate, flower box

@@ -29,14 +29,15 @@ interface Puff {
 /** The Cracow DLC: dark, dense smog over everything outdoors, all match long. */
 export class SmogFx {
   private readonly puffs: Puff[];
+  private readonly haze: Phaser.GameObjects.Graphics;
 
   /** `house`: outline of a house that is open to the viewer; there is no smog in it. */
   constructor(
     scene: Phaser.Scene,
-    private readonly house: Point[] | null,
+    private house: Point[] | null,
   ) {
     const far = COVER_ALL / 2;
-    const haze = scene.add.graphics().setDepth(SMOG_DEPTH).fillStyle(SMOG, SMOG_ALPHA);
+    const haze = (this.haze = scene.add.graphics().setDepth(SMOG_DEPTH).fillStyle(SMOG, SMOG_ALPHA));
     if (house) {
       // everything around the house: one outline that comes in from below, goes around the house and back
       const door = house[house.length - 1];
@@ -50,6 +51,14 @@ export class SmogFx {
       puff.age = FloatBetween(0, puff.life);
       return puff;
     });
+  }
+
+  /** There is no house any more: the smog gets there too. */
+  coverHouse(): void {
+    if (!this.house) return;
+    this.house = null;
+    const far = COVER_ALL / 2;
+    this.haze.clear().fillStyle(SMOG, SMOG_ALPHA).fillRect(-far, -far, COVER_ALL, COVER_ALL);
   }
 
   update(dt: number): void {

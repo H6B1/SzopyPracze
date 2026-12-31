@@ -173,6 +173,8 @@ export const pl: Record<TranslationKey, string> = {
   'chain.ufo': 'Co to świeci?!',
   'chainInfo.ufo': 'Ktoś tu bardzo lubi krowy...',
   'chainStage.ufo': 'UFO',
+  'chain.ruined': 'UFO zniszczyło dom!',
+  'chainInfo.ruined': 'Nowego prania nie będzie. Dokończcie to, co zostało na dworze.',
   'chain.test': 'Test reakcji łańcuchowej',
   'chain.testStart': 'Uruchom od wybranego etapu',
   'disaster.birds': 'Coś tam w górze zaskrzeczało...',

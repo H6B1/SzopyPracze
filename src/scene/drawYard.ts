@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
-import { GATE_COL, WIRE_ROW } from '../config';
+import { CHAIN, GATE_COL, WIRE_ROW } from '../config';
 import { Rng } from '../core/rng';
+import { drawCrater } from './drawCrater';
 import { drawLitter } from './drawLitter';
 import { drawHouse, HOUSE_DEPTH_DX, HOUSE_DEPTH_DY, type HouseAnchors } from './drawHouse';
 import { drawBush, drawCrank, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawTree, drawWire } from './drawProps';
@@ -80,6 +81,11 @@ export function gateLeaf(key: string, x: number, w: number, color: number): Piec
 }
 
 const toPts = (pts: { x: number; y: number }[]): Pt[] => pts.map((p): Pt => [p.x, p.y]);
+
+/** The middle of the hole where a yard's house stood. */
+export function versusCrater(grid: GardenGrid): { x: number; y: number } {
+  return { x: grid.corner(GATE_COL + 0.5, 0).x + 95, y: GARDEN_BACK_Y - CHAIN.house.crater.ry };
+}
 
 /** Lawn of one yard (garden + back strip), cell hints and the path from door to gate. */
 function drawGround(g: G, grid: GardenGrid, rng: Rng): void {
@@ -164,15 +170,20 @@ export function drawYards(layers: YardLayers, styles: YardStyle[]): YardAnchors[
     const style = styles[i];
     const rng = rngs[i];
     const doorX = grid.corner(GATE_COL + 0.5, 0).x;
-    const house = drawHouse(g, doorX, GARDEN_BACK_Y, style);
+    // a house shot away is still measured (into a scratch picture), everything else keeps its place around it
+    const scratch = style.ruined ? g.scene.make.graphics({}, false) : null;
+    const house = drawHouse(scratch ?? g, doorX, GARDEN_BACK_Y, style);
+    scratch?.destroy();
     houses.push(house);
+    const crater = style.ruined ? versusCrater(grid) : null;
+    if (crater) drawCrater(g, crater.x, crater.y, CHAIN.house.crater.rx, CHAIN.house.crater.ry);
 
     const bushes: [number, number, number][] = [
       [house.x0 - 6, GARDEN_BACK_Y + 3, 26],
       [house.x0 + 146, GARDEN_BACK_Y + 3, 18],
       [house.x1 + HOUSE_DEPTH_DX * 0.55, GARDEN_BACK_Y - HOUSE_DEPTH_DY * 0.55, 22],
     ];
-    for (let b = 0; b < style.bushCount; b++) drawBush(g, bushes[b][0], bushes[b][1], bushes[b][2]);
+    for (let b = 0; !style.ruined && b < style.bushCount; b++) drawBush(g, bushes[b][0], bushes[b][1], bushes[b][2]);
 
     const leftPatch = grid.pointAt(0.2, CELL_H * 1.7);
     const rightPatch = grid.pointAt(grid.cols - 0.2, CELL_H * 2.6);

@@ -97,6 +97,8 @@ export class YardModel implements TaskSource, DisasterTarget {
   /** s until the player comes out of the house with bread for the pigeons (0: not looking for it). */
   private breadLeft = 0;
   score = 0;
+  /** The UFO has shot the house away: nothing new comes and nothing gets washed. */
+  houseGone = false;
   /** Points for handing clothes in are multiplied by this (more under a rainbow). */
   deliverMultiplier = 1;
   /** A friend visiting and helping (null when nobody is there). */
@@ -166,12 +168,12 @@ export class YardModel implements TaskSource, DisasterTarget {
   }
 
   update(dt: number): void {
-    this.updateSpawn(dt);
+    if (!this.houseGone) this.updateSpawn(dt);
     for (let i = this.incoming.length - 1; i >= 0; i--) {
       this.incoming[i].left -= dt;
       if (this.incoming[i].left <= 0) this.dirtyBasket.push(this.incoming.splice(i, 1)[0].item);
     }
-    this.updateHelper(dt);
+    if (!this.houseGone) this.updateHelper(dt);
     if (this.friend) {
       this.events.push(...this.friend.update(dt));
       if (this.friend.phase === 'gone') this.friend = null;
@@ -246,7 +248,7 @@ export class YardModel implements TaskSource, DisasterTarget {
   }
 
   private get atDoor(): boolean {
-    return this.player.col === GATE_COL && this.player.row === 0;
+    return !this.houseGone && this.player.col === GATE_COL && this.player.row === 0;
   }
 
   private hide(): void {
@@ -279,7 +281,7 @@ export class YardModel implements TaskSource, DisasterTarget {
 
   tasks(): Task[] {
     if (this.indoors) return [];
-    if (this.locusts) return [{ kind: 'hide', col: GATE_COL, row: 0 }];
+    if (this.locusts && !this.houseGone) return [{ kind: 'hide', col: GATE_COL, row: 0 }];
     const { needsCover, needsUncover } = this.line;
     const crank: Task[] = needsCover || needsUncover ? [{ kind: needsCover ? 'cover' : 'uncover', col: COVER_CELL[0], row: COVER_CELL[1] }] : [];
     const gate = this.slots.some((s) => s.item) ? this.gate.tasks() : []; // the ball only matters when something hangs
@@ -431,6 +433,19 @@ export class YardModel implements TaskSource, DisasterTarget {
   /** A friend (`animal`) drops by and does `jobs` jobs; ignored while another one is still here. */
   friendVisit(jobs: number, animal: FriendAnimal): void {
     if (!this.friend) this.friend = new Friend(this, this.tempo, jobs, animal);
+  }
+
+  /** The house is gone, with the helper, what is in the wash and what was flying out of the window. */
+  destroyHouse(): void {
+    this.houseGone = true;
+    this.incoming.length = 0;
+    this.helperPhase = 'idle';
+    this.helperItem = null;
+    this.indoors = false;
+    this.breadLeft = 0;
+    if (this.carrying?.state === 'dirty') this.carrying = null;
+    this.pigeons?.stop();
+    this.foam?.stop();
   }
 
   // ---- disasters (see disasters.ts) ----
