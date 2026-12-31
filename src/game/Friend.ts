@@ -230,7 +230,7 @@ export class Friend {
       case 'deliver':
         if (c?.state !== 'dry') return [];
         this.carrying = null;
-        return done('deliver', c, CLOTHES[c.type].points, true);
+        return done('deliver', c, CLOTHES[c.type].points * m.deliverMultiplier, true);
       case 'returnDirty':
         if (c?.state !== 'dirty') return [];
         this.carrying = null;

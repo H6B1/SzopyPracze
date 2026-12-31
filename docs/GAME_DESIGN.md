@@ -25,7 +25,19 @@ i zwalnia na wylosowanej porze. Wylosowana pora zależy od seeda meczu; „Zagra
 | Wiosna | normalne (1) | ptaki | świeża zieleń, kwitnące drzewa, płatki w powietrzu |
 | Lato | szybkie (1,35) | deszcz, słońce | ciepła zieleń, niebieskie niebo |
 | Jesień | wolne (0,75) | silny wiatr | pomarańczowe drzewa i wzgórza, spadające liście |
-| Zima | bardzo wolne (0,55) | śnieg (zamiast deszczu) | śnieg na dachach, drzewach i płotach, błoto pośniegowe, śnieżka zamiast piłki |
+| Zima | bardzo wolne (0,55) | śnieg (zamiast deszczu) | śnieg na dachach, drzewach i płotach, śnieg na jezdni po śnieżycy, śnieżka zamiast piłki |
+
+Ulica też pokazuje porę roku (`src/game/vehicles.ts`); mniej więcej co drugi pojazd jest sezonowy:
+
+| Pora | Pojazdy | Autobus z dziećmi |
+|---|---|---|
+| Wiosna | szop na rowerze, auto z rowerem na dachu, pickup z kwiatami | szkolny |
+| Lato | auto z deską surfingową, lodziarnia, kabriolet z kołem do pływania | miejski (nie ma szkoły) |
+| Jesień | traktor z dyniami, pickup z jabłkami | szkolny |
+| Zima | auta ze śniegiem na dachu, z choinką, z nartami; pług po śnieżycy | szkolny w śniegu i lampkach |
+
+Pojazdy sezonowe (poza pługiem, patrz Utrudnienia) nie zmieniają zasad. Rower, traktor, lodziarnia i pług jadą wolniej, tylko pasem przy chodniku.
+Nazwy w oknie przeszkód są krótkie i takie same przez cały rok (Opady, Auta chlapią, Dzieci…); komunikat mówi, że dzieci psocą, bez wspominania o piłce czy śnieżce.
 
 W każdej porze mogą się zdarzyć wszystkie utrudnienia i ułatwienia włączone w menu; pora zmienia tylko ich częstość.
 Wartości: `SEASON_RULES` w `src/config.ts`. Mała ikona pory roku jest pod zębatką.
@@ -105,6 +117,9 @@ Chroni przed deszczem, ptakiem i ochlapaniem (wiatr i piłka i tak dosięgną pr
 Działa też z praniem w łapach. Gdy coś wisi i nadchodzi zagrożenie, zostaje jedna, koralowa strzałka do korby; po zagrożeniu zwykła strzałka przypomina, żeby zwinąć daszek (w kooperacji bliższemu szopowi).
 1. **Kałuże po deszczu** – po ulicy cały czas jeżdżą auta (w obu pasach) i zwykle nic nie robią. Po deszczu przez chwilę leżą kałuże;
    auto jadące pasem przy chodniku ochlapuje wtedy pranie → brudne, trzeba prać od nowa. Zapowiedź: widoczne kałuże, klakson.
+   **Zimą zamiast kałuż jest pług:** śnieżyca zasypuje jezdnię, a zwykłe auta jadą po śniegu bez szkody. `PLOUGH_DELAY` s po śnieżycy zawsze
+   przyjeżdża pług z migającym kogutem (gdy stoi autobus, czeka, aż odjedzie), odgarnia śnieg z pasa przy chodniku wielką falą na bok (`src/effects/snowTextures.ts`): wzdłuż chodnika zostaje zaspa, a bryły lecą za płoty; pranie bez daszka jest znów mokre
+   (nie brudne). Zapowiedź: komunikat i strzałka do korby. Włącza się go razem z kałużami („Auta chlapią”).
 2. **Dzieci z piłką** – podjeżdża szkolny autobus, wyskakują z niego małe szopy, bawią się na chodniku i kopią piłkę przez płot;
    **Obrona:** akcja przy furtce ją otwiera (zamknięta nie przepuszcza), a szop stojący na chodniku przed furtką przegania dzieci, zanim kopną (`src/game/Gate.ts`).
    Furtka zamyka się sama, gdy nikt przy niej nie stoi. W rywalizacji każdy pilnuje swojego ogródka, w kooperacji wystarczy jeden szop. Bez obrony
@@ -126,6 +141,8 @@ Losowane razem z przeszkodami (jedno zdarzenie naraz, z komunikatem), każde mo�
    (dymek z kropkami) i wykonuje za gracza 1–3 zadania (`FRIEND_JOBS_MIN`–`MAX`): zdejmuje suche pranie i oddaje do skrzynki,
    odnosi brudne do kosza, podnosi pranie z trawy albo bierze mokre z kosza i wiesza. Punkty dostaje gracz.
    Każde zadanie sprawdza ponownie na miejscu (gracz mógł być szybszy). Gdy nie ma nic do roboty, chwilę gada i wraca do domu.
+4. **Tęcza** – tylko wiosną (`rainbow` w `SEASON_RULES`), zawsze gdy skończy się deszcz: przez `RAINBOW_DURATION` s suche pranie oddane do gwiazdki
+   daje `RAINBOW_MULTIPLIER` razy więcej punktów, a chmury na ten czas się rozpływają (także to odniesione przez znajomego). Opłaca się więc przykryć suche pranie daszkiem przed deszczem.
 
 Jak działają w grze (etap 7):
 - Ruch uliczny (`game/Traffic.ts`, seedowany): auto co `TRAFFIC_INTERVAL_MIN`–`MAX` s w każdym pasie. Kałuże leżą w czasie deszczu

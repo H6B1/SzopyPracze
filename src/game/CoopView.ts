@@ -24,7 +24,9 @@ import { CoverView } from './CoverView';
 import { GateView } from './GateView';
 import { Guide } from './Guide';
 import type { Task } from './tasks';
-import { BUS_DOOR_DX, BUS_W, TEX, WET_TINT } from './textures';
+import { LOOK } from '../scene/season';
+import { TEX, WET_TINT } from './textures';
+import { BUS_DOOR_DX, BUS_W } from './vehicles';
 import type { CellPos } from './YardModel';
 
 type Cell = readonly [number, number];
@@ -146,7 +148,7 @@ export class CoopView {
     this.gate = new GateView(scene, anchors.fx.gate);
 
     // the kids coming home on the school bus (shown while the model has an arrival)
-    this.bus = scene.add.image(0, LANE_Y.near, TEX.bus).setOrigin(0.5, 0.81).setDepth(BUS_DEPTH).setVisible(false);
+    this.bus = scene.add.image(0, LANE_Y.near, TEX.bus(LOOK.bus)).setOrigin(0.5, 0.81).setDepth(BUS_DEPTH).setVisible(false);
     this.kids = Array.from({ length: COOP_KIDS_COUNT[1] }, (_, i) => scene.add.image(0, 0, TEX.kid(i % KID_SPECS.length)).setOrigin(0.5, 1).setVisible(false));
 
     // the two raccoons
