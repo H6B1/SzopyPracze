@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { COVER_ALL, VIEW } from '../core/view';
 import { Rng } from '../core/rng';
+import { paintLater } from '../art/lazy';
 import { glowTexture } from '../art/paint';
 
 const SUN_R = 200;
@@ -46,7 +47,7 @@ function createSunTextures(scene: Phaser.Scene): void {
     }
     return { len, out };
   });
-  for (let frame = 0; frame < RAY_FRAMES; frame++) {
+  const paintRays = (frame: number) => {
     const phase = (frame / RAY_FRAMES) * Math.PI * 2;
     const rays = document.createElement('canvas');
     rays.width = rays.height = size;
@@ -73,7 +74,8 @@ function createSunTextures(scene: Phaser.Scene): void {
       }
     });
     scene.textures.addCanvas(TEX_RAYS(frame), rays);
-  }
+  };
+  for (let frame = 0; frame < RAY_FRAMES; frame++) paintLater(scene.textures, TEX_RAYS(frame), () => paintRays(frame));
 
   // disc: horizontal stripes inside a circle, with short random breaks like the clouds
   const pad = 14;
