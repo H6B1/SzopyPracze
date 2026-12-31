@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
-import { canvasTexture } from '../art/paint';
+import { canvasTexture, dropWithScene } from '../art/paint';
 import { SEASONS, type Season } from '../config';
+import { uiScale } from '../core/view';
 import { UI } from './theme';
 
 export const WHEEL_RADIUS = 1000;
@@ -9,6 +10,8 @@ export const WHEEL_SLICE = 360 / WHEEL_SLICES; // degrees
 const RIM = 46; // width of the golden rim
 const PAD = 60; // room for the shadow
 const SIZE = (WHEEL_RADIUS + PAD) * 2;
+const PHONE_SHARPNESS = 0.7; // the wheel is huge; on a small screen this is sharp enough and takes half the memory
+const GLOW_SHARPNESS = 0.5; // soft anyway
 const INNER = WHEEL_RADIUS - RIM;
 const POINTER = { w: 120, h: 150 };
 
@@ -71,8 +74,10 @@ function drawSlice(c: CanvasRenderingContext2D, season: Season, seed: number): v
 }
 
 /** The disc: landscapes of the seasons in a golden rim with a peg between every two; slice 0 is at the top. */
-export function wheelTexture(scene: Phaser.Scene): string {
-  return canvasTexture(scene, 'season-wheel', SIZE, SIZE, (c) => {
+export function addWheel(scene: Phaser.Scene): Phaser.GameObjects.Image {
+  const sharp = uiScale(scene) > 1 ? PHONE_SHARPNESS : 1;
+  const key = canvasTexture(scene, 'season-wheel', SIZE * sharp, SIZE * sharp, (c) => {
+    c.scale(sharp, sharp);
     c.translate(SIZE / 2, SIZE / 2);
     const circle = (r: number) => {
       c.beginPath();
@@ -132,11 +137,14 @@ export function wheelTexture(scene: Phaser.Scene): string {
       c.stroke();
     }
   });
+  dropWithScene(scene, key);
+  return scene.add.image(0, 0, key).setDisplaySize(SIZE, SIZE);
 }
 
 /** White slice laid over the drawn one, to make it glow. */
-export function sliceGlowTexture(scene: Phaser.Scene): string {
-  return canvasTexture(scene, 'season-wheel-glow', SIZE, SIZE / 2, (c) => {
+export function addSliceGlow(scene: Phaser.Scene): Phaser.GameObjects.Image {
+  const key = canvasTexture(scene, 'season-wheel-glow', SIZE * GLOW_SHARPNESS, (SIZE / 2) * GLOW_SHARPNESS, (c) => {
+    c.scale(GLOW_SHARPNESS, GLOW_SHARPNESS);
     c.translate(SIZE / 2, SIZE / 2);
     slicePath(c, INNER);
     const light = c.createRadialGradient(0, -INNER * 0.78, 40, 0, -INNER * 0.78, INNER * 0.45);
@@ -145,6 +153,8 @@ export function sliceGlowTexture(scene: Phaser.Scene): string {
     c.fillStyle = light;
     c.fill();
   });
+  dropWithScene(scene, key);
+  return scene.add.image(0, 0, key).setOrigin(0.5, 1).setDisplaySize(SIZE, SIZE / 2);
 }
 
 /** The pointer above the wheel: a glossy drop; its origin is the middle of the round part (it swings there). */
