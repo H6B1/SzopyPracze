@@ -1,14 +1,14 @@
 import type { GameMode } from '../config';
 import type { MusicSource } from './AudioEngine';
-import { CANON, JESU_JOY, MINUET, MORNING_MOOD, ODE_TO_JOY, type Piece, type VoiceName } from './scores';
+import { GARDEN_CHASE, HOME_TOGETHER, MORNING_DEW, RACCOON_WALTZ, SHEETS_IN_THE_BREEZE, type Piece, type VoiceName } from './scores';
 
 /** The music of a part of the game: pieces played one after another, over and over. */
 export type MusicStyle = 'menu' | GameMode;
 
 const PLAYLISTS: Record<MusicStyle, Piece[]> = {
-  menu: [CANON],
-  versus: [ODE_TO_JOY, MINUET],
-  coop: [JESU_JOY, MORNING_MOOD],
+  menu: [MORNING_DEW],
+  versus: [GARDEN_CHASE, RACCOON_WALTZ],
+  coop: [HOME_TOGETHER, SHEETS_IN_THE_BREEZE],
 };
 
 const LOOKAHEAD = 0.4; // s of notes scheduled ahead
@@ -97,7 +97,7 @@ export function arrange(piece: Piece): { notes: Note[]; beats: number } {
   return { notes: notes.sort((a, b) => a.at - b.at), beats: start };
 }
 
-/** Plays classical melodies in the background with soft strings and a flute in a hall; every part of the game has its own. */
+/** Plays the game's melodies in the background with soft strings and a flute in a hall; every part of the game has its own. */
 export class Music implements MusicSource {
   private ctx: AudioContext | null = null;
   private master!: AudioNode;

@@ -1,5 +1,5 @@
 /**
- * The background music: arrangements of classical melodies whose composers died long ago (public domain).
+ * The background music: the game's own melodies, written in the manner of classical music.
  * Notes are "name:beats" ("F#5:2"), chords "root[m]:beats" ("Bm:2"); a length stays until the next one is given,
  * "r" is a rest. The voices of a section are as long as its chords.
  */
@@ -19,85 +19,90 @@ export interface Piece {
   sections: Section[];
 }
 
-// ---- Johann Pachelbel, Canon in D ----
-const CANON_CHORDS = 'D:2 A Bm F#m G D G A';
-const CANON_LONG = 'F#5:2 E5 D5 C#5 B4 A4 B4 C#5';
-const CANON_THIRDS = 'D5:2 C#5 B4 A4 G4 F#4 G4 E4';
-const CANON_QUARTERS = 'D5:1 F#5 A5 G5 F#5 D5 F#5 E5 D5 B4 D5 A5 G5 B5 A5 G5';
-const CANON_RUNS =
-  'A5:1/2 F#5:1/4 G5 A5:1/2 F#5:1/4 G5 A5 A4 B4 C#5 D5 E5 F#5 G5 F#5:1/2 D5:1/4 E5 F#5:1/2 F#4:1/4 G4 A4 B4 A4 G4 A4 F#4 G4 A4 ' +
-  'G4:1/2 B4:1/4 A4 G4:1/2 F#4:1/4 E4 F#4 E4 D4 E4 F#4 G4 A4 B4 G4:1/2 B4:1/4 A4 B4:1/2 C#5:1/4 D5 A4 B4 C#5 D5 E5 F#5 G5 A5';
+// ---- Menus: slow and dreamy ----
+const DEW_A = 'B4:2 D5:1 B4 G4:3 A4:1 C5:2 E5:1 C5 A4:4 B4:2 D5:1 G5 E5:3 D5:1 C5 E5 A4 F#4 G4:4';
+const DEW_A_CHORDS = 'G:4 Em C D G Em Am:2 D G:4';
+const DEW_A_LOW = 'D4:4 B3 E4 F#4 G4 G4 E4:2 C4 B3:4';
+const DEW_B = 'G5:3/2 F#5:1/2 E5:2 F#5:3/2 E5:1/2 D5:2 E5:3/2 D5:1/2 C5:2 B4:3 D5:1 C5 E5 A5:2 G5:3 E5:1 E5:2 D5:1 F#5 D5:4';
+const DEW_B_CHORDS = 'Em:4 Bm C G Am Em C:2 D D:4';
 
-export const CANON: Piece = {
-  bpm: 54,
+export const MORNING_DEW: Piece = {
+  bpm: 62,
   sections: [
-    { chords: CANON_CHORDS, voices: [{ voice: 'strings', notes: CANON_LONG }] },
-    { chords: CANON_CHORDS, voices: [{ voice: 'strings', notes: CANON_LONG }, { voice: 'strings', notes: CANON_THIRDS, volume: 0.7 }] },
-    { chords: CANON_CHORDS, voices: [{ voice: 'flute', notes: CANON_QUARTERS }, { voice: 'strings', notes: CANON_THIRDS, volume: 0.5 }] },
-    { chords: CANON_CHORDS, voices: [{ voice: 'strings', notes: CANON_RUNS, volume: 0.8 }] },
-    { chords: CANON_CHORDS, voices: [{ voice: 'flute', notes: CANON_QUARTERS, volume: 0.8 }, { voice: 'strings', notes: CANON_LONG, volume: 0.6 }] },
+    { chords: DEW_A_CHORDS, voices: [{ voice: 'strings', notes: DEW_A }] },
+    { chords: DEW_A_CHORDS, voices: [{ voice: 'flute', notes: DEW_A }, { voice: 'strings', notes: DEW_A_LOW, volume: 0.6 }] },
+    { chords: DEW_B_CHORDS, voices: [{ voice: 'strings', notes: DEW_B }] },
+    { chords: DEW_A_CHORDS, voices: [{ voice: 'flute', notes: DEW_A, volume: 0.8 }, { voice: 'strings', notes: DEW_A_LOW, volume: 0.7 }] },
   ],
 };
 
-// ---- Edvard Grieg, Morning Mood ----
-const MORNING = 'B5:1/3 G#5 F#5 E5 F#5 G#5 B5 G#5 F#5 E5 F#5:1/6 G#5 F#5 G#5 B5:1/3 G#5 B5 C#6 G#5 C#6 B5 G#5 F#5 E5:1';
-const MORNING_LOW = 'B4:1/3 G#4 F#4 E4 F#4 G#4 B4 G#4 F#4 E4 F#4:1/6 G#4 F#4 G#4 B4:1/3 G#4 B4 C#5 G#4 C#5 B4 G#4 F#4 E4:1';
-const MORNING_CHORDS = 'E:4 C#m:2 E';
+// ---- Versus: bright and brisk ----
+const CHASE_A =
+  'A4:1 D5:3/2 E5:1/2 F#5:1 G5 B5:1/2 G5 F#5:1 D5 E5 G5:1/2 E5 C#5:1 E5 D5:3 A4:1 ' +
+  'F#5:3/2 E5:1/2 D5:1 F#5 B5:3/2 A5:1/2 F#5:1 D5 G5 E5 C#5 E5 D5:4';
+const CHASE_A_CHORDS = 'D:4 G:2 D Em A D:4 D Bm Em:2 A D:4';
+const CHASE_B =
+  'B4:1 D5:1/2 F#5 B5:2 A5:1 F#5:1/2 A5 C#5:2 B4:1 D5:1/2 G5 B5:2 A5:3/2 F#5:1/2 D5:2 ' +
+  'E5:1/2 F#5 G5:1 E5 B4 D5:1/2 E5 F#5:1 D5 B4 B4 D5 C#5 E5 A5:3 G5:1';
+const CHASE_B_CHORDS = 'Bm:4 F#m G D Em Bm G:2 A A:4';
 
-export const MORNING_MOOD: Piece = {
-  bpm: 52,
-  sections: [
-    { chords: MORNING_CHORDS, voices: [{ voice: 'flute', notes: MORNING }] },
-    { chords: MORNING_CHORDS, voices: [{ voice: 'strings', notes: MORNING_LOW }] },
-    { chords: MORNING_CHORDS, voices: [{ voice: 'flute', notes: MORNING_LOW }], transpose: 5 },
-    { chords: MORNING_CHORDS, voices: [{ voice: 'strings', notes: MORNING_LOW }], transpose: 5 },
-    { chords: MORNING_CHORDS, voices: [{ voice: 'flute', notes: MORNING, volume: 0.8 }, { voice: 'strings', notes: MORNING_LOW }] },
-  ],
-};
-
-// ---- Johann Sebastian Bach, Jesu, Joy of Man's Desiring ----
-const JOY_CHORDS = 'G:2 C:1 G:2 Em:1 C:1 G A D:3 G:2 C:1 G:2 Em:1 C:1 G D G:3';
-const JOY =
-  'r:1/3 G4 A4 B4 D5 C5 C5 E5 D5 D5 G5 F#5 G5 D5 B4 G4 A4 B4 C5 D5 E5 D5 C5 B4 A4 B4 G4 F#4 G4 A4 D4 F#4 A4 C5 B4 A4 ' +
-  'B4 G4 A4 B4 D5 C5 C5 E5 D5 D5 G5 F#5 G5 D5 B4 G4 A4 B4 E5 D5 C5 B4 A4 G4 D4 G4 F#4 G4:3';
-
-export const JESU_JOY: Piece = {
-  bpm: 66,
-  sections: [
-    { chords: JOY_CHORDS, voices: [{ voice: 'flute', notes: JOY }] },
-    { chords: JOY_CHORDS, voices: [{ voice: 'strings', notes: JOY }] },
-  ],
-};
-
-// ---- Ludwig van Beethoven, Ode to Joy ----
-const ODE_A = 'F#5:1 F#5 G5 A5 A5 G5 F#5 E5 D5 D5 E5 F#5 F#5:3/2 E5:1/2 E5:2 F#5:1 F#5 G5 A5 A5 G5 F#5 E5 D5 D5 E5 F#5 E5:3/2 D5:1/2 D5:2';
-const ODE_A_CHORDS = 'D:4 A D:2 Bm D A D:4 A D:2 Bm A D';
-const ODE_B =
-  'E5:1 E5 F#5 D5 E5 F#5:1/2 G5 F#5:1 D5 E5 F#5:1/2 G5 F#5:1 E5 D5 E5 A4:2 F#5:1 F#5 G5 A5 A5 G5 F#5 E5 D5 D5 E5 F#5 E5:3/2 D5:1/2 D5:2';
-const ODE_B_CHORDS = 'A:2 D A D A Bm Em A D:4 A D:2 Bm A D';
-
-export const ODE_TO_JOY: Piece = {
-  bpm: 112,
+export const GARDEN_CHASE: Piece = {
+  bpm: 128,
   flow: 1,
   sections: [
-    { chords: ODE_A_CHORDS, voices: [{ voice: 'strings', notes: ODE_A }] },
-    { chords: ODE_B_CHORDS, voices: [{ voice: 'strings', notes: ODE_B }] },
-    { chords: ODE_B_CHORDS, voices: [{ voice: 'flute', notes: ODE_B }] },
+    { chords: CHASE_A_CHORDS, voices: [{ voice: 'strings', notes: CHASE_A }] },
+    { chords: CHASE_B_CHORDS, voices: [{ voice: 'flute', notes: CHASE_B }] },
+    { chords: CHASE_A_CHORDS, voices: [{ voice: 'strings', notes: CHASE_A }, { voice: 'flute', notes: CHASE_A, volume: 0.4 }] },
   ],
 };
 
-// ---- Christian Petzold, Minuet in G (from the Notebook for Anna Magdalena Bach) ----
-const MINUET_HALF = 'D5:1 G4:1/2 A4 B4 C5 D5:1 G4 G4 E5 C5:1/2 D5 E5 F#5 G5:1 G4 G4 C5 D5:1/2 C5 B4 A4 B4:1 C5:1/2 B4 A4 G4';
-const MINUET_A = `${MINUET_HALF} F#4:1 G4:1/2 A4 B4 G4 A4:3 ${MINUET_HALF} A4:1 B4:1/2 A4 G4 F#4 G4:3`;
-const MINUET_B =
-  'B5:1 G5:1/2 A5 B5 G5 A5:1 D5:1/2 E5 F#5 D5 G5:1 E5:1/2 F#5 G5 D5 C#5:1 B4:1/2 C#5 A4:1 A4:1/2 B4 C#5 D5 E5 F#5 G5:1 F#5 E5 F#5 A4 C#5 D5:3 ' +
-  'D5:1 G4:1/2 F#4 G4:1 E5 G4:1/2 F#4 G4:1 D5 C5 B4 A4:1/2 G4 F#4 G4 A4:1 D4:1/2 E4 F#4 G4 A4 B4 C5:1 B4 A4 B4:1/2 D5 G4:1 F#4 G4:3';
+const WALTZ_A = 'E5:2 G5:1 C5:1/2 D5 E5:1 C5 A5:2 F5:1 D5:3 G5:2 E5:1 C5:1/2 D5 E5:1 A4 D5 B4 D5 C5:3';
+const WALTZ_A_CHORDS = 'C:3 C F G Em Am G C';
+const WALTZ_B = 'A5:1 G5:1/2 F5 E5:1 B4 E5 G5 F5 E5:1/2 D5 C5:1 E5:3 A4:1 C5 F5 G5 E5 C5 D5:1/2 E5 D5:1 B4 G4 B4 D5';
+const WALTZ_B_CHORDS = 'Am:3 Em F C F C G G';
 
-export const MINUET: Piece = {
-  bpm: 118,
+export const RACCOON_WALTZ: Piece = {
+  bpm: 138,
   flow: 1,
   sections: [
-    { chords: 'G:3 G C G Am G D D G G C G Am G D G', voices: [{ voice: 'flute', notes: MINUET_A }] },
-    { chords: 'G:3 D Em A A Em:2 A:1 D:1 A:2 D:3 G C G D D Am G:1 D:2 G:3', voices: [{ voice: 'strings', notes: MINUET_B }] },
+    { chords: WALTZ_A_CHORDS, voices: [{ voice: 'flute', notes: WALTZ_A }] },
+    { chords: WALTZ_A_CHORDS, voices: [{ voice: 'strings', notes: WALTZ_A }] },
+    { chords: WALTZ_B_CHORDS, voices: [{ voice: 'flute', notes: WALTZ_B }] },
+    { chords: WALTZ_A_CHORDS, voices: [{ voice: 'strings', notes: WALTZ_A }, { voice: 'flute', notes: WALTZ_A, volume: 0.4 }] },
+  ],
+};
+
+// ---- Co-op: warm and unhurried ----
+const HOME_A =
+  'F#4:1 A4 D5:2 D5:1/2 C#5 B4:1 F#5:2 G5:3/2 F#5:1/2 D5:1 B4 C#5:3 E5:1 ' +
+  'F#5:3/2 E5:1/2 D5:1 A4 B4:1/2 C#5 D5:1 F#5:2 G5:1 D5 E5 C#5 D5:4';
+const HOME_A_CHORDS = 'D:4 Bm G A D Bm G:2 A D:4';
+const HOME_B =
+  'B4:1 D5 G5:2 F#5:1/2 E5 D5:1 A4:2 G4:1 B4 E5:2 E5:1/2 D5 C#5:1 A4:2 ' +
+  'B4:1/2 C#5 D5:1 G5:2 F#5:1 C#5 A4:2 B4:1 E5 C#5 E5 D5:4';
+const HOME_B_CHORDS = 'G:4 D Em A G F#m Em:2 A D:4';
+
+export const HOME_TOGETHER: Piece = {
+  bpm: 80,
+  sections: [
+    { chords: HOME_A_CHORDS, voices: [{ voice: 'flute', notes: HOME_A }] },
+    { chords: HOME_B_CHORDS, voices: [{ voice: 'strings', notes: HOME_B }] },
+    { chords: HOME_A_CHORDS, voices: [{ voice: 'strings', notes: HOME_A }] },
+  ],
+};
+
+const SHEETS_A =
+  'D5:2 B4:1 A4 B4:1/2 A4 F#4:1 G4 B4 E5 E5:2 C5:1 B4 D5 G5 G5 F#5:1/2 E5 B4:1 D5:1/2 C5 A4:1 F#4 A4:3 ' +
+  'D5:2 B4:1 A4 B4:1/2 A4 F#4:1 G4 B4 E5 E5:2 C5:1 C5 E5:1/2 D5 C5:1 A4 C5 F#4 G4:6';
+const SHEETS_A_CHORDS = 'G:3 D Em C G Em D D G D Em C Am D G:6';
+const SHEETS_B = 'G5:2 E5:1 D5:2 B4:1 C5 B4:1/2 C5 E5:1 B4:3 E5:1 G5 C5 B4 D5 G4 A4:1/2 B4 C5:1 A4 G4:3';
+const SHEETS_B_CHORDS = 'C:3 G Am Em C G D G';
+
+export const SHEETS_IN_THE_BREEZE: Piece = {
+  bpm: 100,
+  sections: [
+    { chords: SHEETS_A_CHORDS, voices: [{ voice: 'strings', notes: SHEETS_A }] },
+    { chords: SHEETS_B_CHORDS, voices: [{ voice: 'flute', notes: SHEETS_B }] },
+    { chords: SHEETS_B_CHORDS, voices: [{ voice: 'strings', notes: SHEETS_B }] },
   ],
 };
