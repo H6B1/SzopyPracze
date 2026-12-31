@@ -420,12 +420,12 @@ export const VEHICLES = {
   ...Object.fromEntries(paints.map((p) => [`snowyCar${p}`, { w: 222, h: CAR_H + 8, draw: snowyCar(PAINTS[p]) }])),
 } as Record<Vehicle, VehicleSpec>;
 
-/** Every second vehicle or so belongs to the season. */
+/** Every second vehicle or so belongs to the season. The snow plough is not here: it comes only after a snowfall (see GameScene). */
 const SEASON_VEHICLES: Record<Season, Vehicle[]> = {
   spring: [...PLAIN_CARS, 'cyclist', 'cyclist', 'bikesCar', 'bikesCar', 'flowerPickup', 'flowerPickup'],
   summer: [...PLAIN_CARS, 'surfCar', 'surfCar', 'iceCreamVan', 'iceCreamVan', 'beachCar', 'beachCar'],
   autumn: [...PLAIN_CARS, 'pumpkinTractor', 'pumpkinTractor', 'pumpkinTractor', 'applePickup', 'applePickup', 'applePickup'],
-  winter: [...SNOWY_CARS, 'treeCar', 'treeCar', 'skiCar', 'skiCar', 'snowPlough', 'snowPlough'],
+  winter: [...SNOWY_CARS, 'treeCar', 'treeCar', 'treeCar', 'skiCar', 'skiCar', 'skiCar'],
 };
 
 /** What drives in each lane in a season. */
@@ -433,6 +433,10 @@ export function seasonTraffic(season: Season): Record<Lane, Vehicle[]> {
   const all = SEASON_VEHICLES[season];
   return { far: all, near: all.filter((v) => !VEHICLES[v].slow) };
 }
+
+/** The beacon and the blade of the snow plough, from the origin of its image. */
+export const PLOUGH_BEACON = { x: 15, y: -90 };
+export const PLOUGH_BLADE_DX = 110;
 
 export const vehicleTexture = (vehicle: Vehicle) => `vehicle-${vehicle}`;
 

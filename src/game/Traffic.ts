@@ -19,6 +19,8 @@ const LANES: Lane[] = ['far', 'near'];
  */
 export class Traffic {
   paused = false;
+  /** No cars in the lane by the sidewalk for a while: the snow plough drives there. */
+  farClosed = false;
   private readonly left: Record<Lane, number>;
 
   constructor(
@@ -36,7 +38,7 @@ export class Traffic {
       while (this.left[lane] <= 0) {
         this.left[lane] += this.rng.range(TRAFFIC_INTERVAL_MIN, TRAFFIC_INTERVAL_MAX);
         const vehicle = this.rng.pick(this.vehicles[lane]);
-        if (!this.paused) cars.push({ lane, vehicle });
+        if (!this.paused && !(lane === 'far' && this.farClosed)) cars.push({ lane, vehicle });
       }
     }
     return cars;

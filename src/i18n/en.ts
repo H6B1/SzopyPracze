@@ -47,6 +47,8 @@ export const en = {
   'obstacles.hazards': 'Obstacles',
   'obstacles.helps': 'Helps',
   'obstacle.snow': 'Snow is coming!',
+  'obstacle.plough': 'Here comes the snow plough!',
+  'info.plough': 'It throws snow on the laundry. Cover it with the crank!',
   'info.snow': 'It soaks the laundry. Cover it with the crank!',
   'option.rain': 'Rain or snow',
   'option.puddles': 'Splashing cars',

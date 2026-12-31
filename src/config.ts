@@ -177,6 +177,10 @@ export const SLOW_VEHICLE = 1.7; // how many times longer bikes, tractors etc. t
 export const TRAFFIC_INTERVAL_MIN = 3; // s between cars in one lane (not affected by tempo)
 export const TRAFFIC_INTERVAL_MAX = 8;
 export const PUDDLE_TIME = 10; // s puddles stay on the road after the rain; far-lane cars splash the yards then
+// Winter has no puddles: snow stays on the road and doesn't bother the cars, but soon after the snowfall a plough
+// clears it and throws it over the fences; laundry without a cover is soaked again. Switched with the puddles.
+export const PLOUGH_DELAY = 3; // s from the end of the snowfall to the plough (not affected by tempo)
+export const PLOUGH_LANE_GAP = 2.2; // s the lane stays empty behind the slow plough
 export const BIRD_CROSS_TIME = 4; // s for the bird to fly across (visual)
 export const BALL_FLIGHT_TIME = 0.9; // s (visual)
 export const BUS_ARRIVE_TIME = 2.6; // s for the school bus to pull up (visual); the kids then hop out and kick the ball

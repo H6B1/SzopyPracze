@@ -49,6 +49,8 @@ export const pl: Record<TranslationKey, string> = {
   'obstacles.hazards': 'Przeszkody',
   'obstacles.helps': 'Ułatwienia',
   'obstacle.snow': 'Idzie śnieg!',
+  'obstacle.plough': 'Jedzie pług śnieżny!',
+  'info.plough': 'Zasypie pranie śniegiem. Przykryj je korbą!',
   'info.snow': 'Moczy pranie. Zakryj je korbą!',
   'option.rain': 'Opady',
   'option.puddles': 'Auta chlapią',

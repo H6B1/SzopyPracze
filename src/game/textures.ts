@@ -32,7 +32,7 @@ export const TEX = {
   birdUp: 'bird-up',
   birdDown: 'bird-down',
   puddle: 'puddle',
-  slush: 'slush',
+  roadSnow: 'road-snow',
   drop: 'drop',
   badge: 'count-badge',
   dropping: 'bird-dropping',
@@ -228,12 +228,6 @@ export function createGameTextures(scene: Phaser.Scene): void {
     g.fillStyle(0x6f9fc0, 0.85).fillEllipse(135, 22, 266, 38);
     g.fillStyle(0xbfe0f0, 0.7).fillEllipse(100, 16, 110, 10);
     g.fillStyle(0xbfe0f0, 0.5).fillEllipse(190, 27, 50, 7);
-  });
-  bake(scene, TEX.slush, 270, 44, (g) => {
-    // the winter puddle: grey mush with lumps of snow
-    g.fillStyle(0xaebdca, 0.95).fillEllipse(135, 22, 266, 38);
-    g.fillStyle(0xe8f0f6, 1).fillEllipse(70, 18, 60, 12).fillEllipse(165, 28, 46, 10).fillEllipse(215, 18, 38, 9);
-    g.fillStyle(0x8497a8, 0.8).fillEllipse(120, 24, 34, 7);
   });
   bake(scene, TEX.dropping, 24, 28, (g) => {
     // a white blob with a grey outline, falling from the bird

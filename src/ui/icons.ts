@@ -40,6 +40,7 @@ export const ICON = {
   friend: 'icon-friend',
   rainbow: 'icon-rainbow',
   snow: 'icon-snow',
+  plough: 'icon-plough',
   rainOrSnow: 'icon-rain-or-snow',
   spring: 'icon-spring',
   summer: 'icon-summer',
@@ -176,6 +177,14 @@ const ICONS: Record<string, IconDef> = {
       `<path d="M37 30 Q42 25 47 30" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>` +
       `<path d="M31 46 V52 Q36 59 41 52 V44 Z" fill="${CORAL}" stroke="${INK}" stroke-width="2.5"/>` +
       `<path d="M20 43 Q32 51 44 42" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="39" r="3.5" fill="${INK}"/>`,
+  },
+  [ICON.plough]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M4 48 V28 H24 V14 H38 L45 29 H50 V48 Z" fill="#f08a2c" ${stroke}/><path d="M29 19 H36 L40 29 H29 Z" fill="#cfe9ee" stroke="${INK}" stroke-width="2"/>` +
+      `<rect x="28" y="7" width="7" height="7" fill="#e0b04a" stroke="${INK}" stroke-width="2.5"/><path d="M52 28 L57 28 L55 42 L61 55 L54 55 L50 44 Z" fill="#b4bec6" ${stroke}/>` +
+      `<circle cx="14" cy="49" r="7" fill="${INK}"/><circle cx="38" cy="49" r="7" fill="${INK}"/><circle cx="14" cy="49" r="2.5" fill="#d9d9d9"/><circle cx="38" cy="49" r="2.5" fill="#d9d9d9"/>`,
   },
   [ICON.rainbow]: {
     w: 64,

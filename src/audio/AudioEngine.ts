@@ -14,6 +14,8 @@ export type Sfx =
   | 'busHorn'
   | 'kids'
   | 'splash'
+  | 'plough'
+  | 'snowThrow'
   | 'bird'
   | 'splat'
   | 'ball'
@@ -183,6 +185,12 @@ class AudioEngine {
         this.tone(196, 0.5, 'sawtooth', 0.1, 0.45);
         this.tone(247, 0.5, 'sawtooth', 0.08, 0.45);
         return;
+      case 'plough':
+        // a growling engine and the beeps of the beacon
+        this.tone(70, 1.4, 'sawtooth', 0.14, 0, 90);
+        return [0, 0.4, 0.8].forEach((at) => this.tone(880, 0.18, 'square', 0.05, at));
+      case 'snowThrow':
+        return this.burst(0.7, 'bandpass', 1400, 0.45, 0, 400);
       case 'kids':
         // happy squeaks of the little raccoons
         [1320, 1560, 1180, 1760].forEach((f, i) => this.tone(f, 0.09, 'triangle', 0.18, i * 0.12, f * 1.25));
