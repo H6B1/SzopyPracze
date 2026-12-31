@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { AVAILABLE_LANGUAGES, FPS_OPTIONS, GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { saveSession, session } from '../core/session';
+import { saveSession, session, touchOnly } from '../core/session';
 import { getLanguage, setLanguage, t } from '../i18n';
 import type { TranslationKey } from '../i18n/en';
 import { audio } from '../audio/AudioEngine';
@@ -33,12 +33,14 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   create(): void {
-    centerDesign(this, { w: PANEL_W + 40, h: 860 });
-    onViewChange(this, () => centerDesign(this, { w: PANEL_W + 40, h: 860 }));
     const inGame = this.from === 'Game';
     const cx = GAME_WIDTH / 2;
     const canFullscreen = this.sys.game.device.fullscreen.available;
-    const panelH = canFullscreen ? 830 : 730;
+    const withKeys = !touchOnly || session.players.some((p) => p.controls === 'keyboard');
+    const panelH = 730 + (canFullscreen ? 100 : 0) + (withKeys ? 100 : 0);
+    const fit = () => centerDesign(this, { w: PANEL_W + 40, h: panelH + 30 });
+    fit();
+    onViewChange(this, fit);
     const top = (GAME_HEIGHT - panelH) / 2;
     const buttonsY = top + panelH - 85;
     // in game the two bottom buttons sit side by side, otherwise Close is centered
@@ -122,6 +124,20 @@ export class SettingsScene extends Phaser.Scene {
         if (on) this.scale.startFullscreen();
         else this.scale.stopFullscreen();
       }), true);
+    }
+
+    if (withKeys) {
+      const y = top + (canFullscreen ? 690 : 590);
+      this.add.text(left, y, t('settings.keys'), { fontFamily: FONT, fontSize: '44px', color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
+      createButton(this, {
+        x: SLIDER_X + SLIDER_W / 2 + 60,
+        y,
+        width: 300,
+        height: 72,
+        label: t('settings.keysChange'),
+        fontSize: 36,
+        onClick: () => this.scene.start('Keys', { from: this.from }),
+      });
     }
 
     if (inGame) {

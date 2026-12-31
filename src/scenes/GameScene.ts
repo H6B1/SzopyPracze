@@ -203,6 +203,15 @@ export class GameScene extends Phaser.Scene {
       applySeasonLook(null, session.mode);
       this.scene.stop('SeasonWheel');
     });
+    // the keys may have been changed in the settings
+    let keys = JSON.stringify(session.keys);
+    const refreshKeys = () => {
+      if (keys === JSON.stringify(session.keys)) return;
+      keys = JSON.stringify(session.keys);
+      this.buildUi();
+    };
+    this.events.on(Phaser.Scenes.Events.RESUME, refreshKeys);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, refreshKeys));
 
     this.buildUi();
     this.showStart();
