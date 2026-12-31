@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { VIEW } from '../core/view';
-import { LOOK } from '../scene/season';
+import { LOOK, type SeasonLook } from '../scene/season';
 
 const DEPTH = 1090; // above the yards and the rain, below the wind
-const MAX = 80;
+const MAX = 300;
 
 interface Bit {
   img: Phaser.GameObjects.Image;
@@ -35,6 +35,7 @@ export function createFlakeTexture(scene: Phaser.Scene): void {
 export class SeasonDrift {
   private readonly bits: Bit[] = [];
   private budget = 0;
+  private filled = false;
 
   constructor(private readonly scene: Phaser.Scene) {}
 
@@ -42,25 +43,16 @@ export class SeasonDrift {
     const look = LOOK.drift;
     if (!look) return;
     const dt = Math.min(deltaMs, 100) / 1000;
+    if (!this.filled) {
+      // the air is full from the start, not only once the first ones have come down
+      this.filled = true;
+      const count = (look.perSecond * (VIEW.bottom - VIEW.top)) / look.fall;
+      for (let i = 0; i < count; i++) this.spawn(look, Phaser.Math.FloatBetween(VIEW.top, VIEW.bottom));
+    }
     this.budget += look.perSecond * dt;
     while (this.budget >= 1) {
       this.budget -= 1;
-      if (this.bits.length >= MAX) continue;
-      const x = Phaser.Math.FloatBetween(VIEW.left, VIEW.right);
-      const img = this.scene.add
-        .image(x, VIEW.top - 20, look.kind)
-        .setTint(Phaser.Utils.Array.GetRandom(look.tints))
-        .setScale(look.kind === 'leaf' ? Phaser.Math.FloatBetween(0.4, 0.7) : Phaser.Math.FloatBetween(0.6, 1.2))
-        .setDepth(DEPTH);
-      this.bits.push({
-        img,
-        x,
-        vy: look.fall * Phaser.Math.FloatBetween(0.7, 1.4),
-        phase: Phaser.Math.FloatBetween(0, Math.PI * 2),
-        amp: Phaser.Math.FloatBetween(10, 40),
-        spin: look.kind === 'leaf' ? Phaser.Math.FloatBetween(-2, 2) : 0,
-        age: 0,
-      });
+      this.spawn(look, VIEW.top - 20);
     }
     for (let i = this.bits.length - 1; i >= 0; i--) {
       const b = this.bits[i];
@@ -73,5 +65,24 @@ export class SeasonDrift {
         this.bits.splice(i, 1);
       }
     }
+  }
+
+  private spawn(look: NonNullable<SeasonLook['drift']>, y: number): void {
+    if (this.bits.length >= MAX) return;
+    const x = Phaser.Math.FloatBetween(VIEW.left, VIEW.right);
+    const img = this.scene.add
+      .image(x, y, look.kind)
+      .setTint(Phaser.Utils.Array.GetRandom(look.tints))
+      .setScale(look.kind === 'leaf' ? Phaser.Math.FloatBetween(0.5, 0.9) : Phaser.Math.FloatBetween(0.6, 1.4))
+      .setDepth(DEPTH);
+    this.bits.push({
+      img,
+      x,
+      vy: look.fall * Phaser.Math.FloatBetween(0.7, 1.4),
+      phase: Phaser.Math.FloatBetween(0, Math.PI * 2),
+      amp: Phaser.Math.FloatBetween(10, 40),
+      spin: look.kind === 'leaf' ? Phaser.Math.FloatBetween(-2, 2) : 0,
+      age: 0,
+    });
   }
 }

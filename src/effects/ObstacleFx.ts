@@ -19,6 +19,7 @@ const BIRD_Y = 400;
 const DROPPING_FALL_TIME = 0.6; // s for a bird dropping to fall onto the line
 const RAIN_DARKNESS = 0.18;
 const SNOW_DARKNESS = 0.08;
+const DROPS = { rain: 70, snow: 120 }; // falling over each yard; the snowfall must stand out from the flakes of winter
 const SLUSH = 0xaebdca; // splashes from the winter slush
 const KIDS = 3; // little raccoons getting off the school bus
 const BUS_PAD_CLEARANCE = 340; // distance of a bus stop beside the outer pads from their center
@@ -316,7 +317,7 @@ export class ObstacleFx {
     });
     const drops: RainDrop[] = [];
     for (const [a, b] of ranges) {
-      for (let k = 0; k < 70; k++) drops.push({ x: Phaser.Math.Between(a, b), y: Phaser.Math.Between(100, FENCE_Y), speed: LOOK.snow ? Phaser.Math.Between(120, 220) : Phaser.Math.Between(700, 950) });
+      for (let k = 0; k < (LOOK.snow ? DROPS.snow : DROPS.rain); k++) drops.push({ x: Phaser.Math.Between(a, b), y: Phaser.Math.Between(100, FENCE_Y), speed: LOOK.snow ? Phaser.Math.Between(120, 220) : Phaser.Math.Between(700, 950) });
     }
     this.rain = { drops, ranges };
   }
