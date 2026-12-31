@@ -8,6 +8,7 @@ import type { TranslationKey } from '../i18n/en';
 import { createButton } from '../ui/Button';
 import { createKeycap } from '../ui/keyHint';
 import { replaceKey, type PickedKey } from '../ui/keyPick';
+import { drawPanel } from '../ui/box';
 import { UI, UI_FONT } from '../ui/theme';
 
 interface KeysData {
@@ -53,8 +54,7 @@ export class KeysScene extends Phaser.Scene {
     // dim the scene underneath and swallow clicks outside the panel
     this.add.rectangle(cx, GAME_HEIGHT / 2, COVER_ALL, COVER_ALL, UI.dim, 0.5).setInteractive();
     const g = this.add.graphics();
-    g.fillStyle(UI.panel, 0.97).fillRoundedRect(cx - PANEL_W / 2, top, PANEL_W, PANEL_H, 30);
-    g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - PANEL_W / 2, top, PANEL_W, PANEL_H, 30);
+    drawPanel(g, cx - PANEL_W / 2, top, PANEL_W, PANEL_H, 30, UI.panel);
     this.label(cx, top + 62, 56, t('keys.title'), UI.titleCss);
     this.label(cx, top + 130, 32, t(this.message ?? (this.picked ? 'keys.press' : 'keys.pick')));
 

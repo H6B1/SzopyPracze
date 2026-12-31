@@ -72,21 +72,21 @@ export function boxTexture(scene: Phaser.Scene, b: BoxLook): string {
     c.scale(b.sharpness, b.sharpness);
     c.translate(pad, pad);
     c.save();
-    c.shadowColor = css(b.ink, 0.42);
+    c.shadowColor = css(b.ink, 0.34);
     c.shadowBlur = b.blur * b.sharpness;
     c.shadowOffsetY = b.drop * b.sharpness;
     c.fillStyle = css(b.ink);
     roundRect(c, 0, 0, b.w, b.h, b.radius);
     c.fill();
     c.restore();
-    c.fillStyle = linear(c, 0, 0, 0, b.h, [[0, css(shade(b.fill, 1.08))], [0.5, css(b.fill)], [1, css(shade(b.fill, 0.88))]]);
+    c.fillStyle = linear(c, 0, 0, 0, b.h, [[0, css(shade(b.fill, 1.04))], [0.5, css(b.fill)], [1, css(shade(b.fill, 0.93))]]);
     roundRect(c, 0, 0, b.w, b.h, b.radius);
     c.fill();
     c.save();
     c.clip();
     // light along the top edge, shade along the bottom one
     c.lineWidth = b.border + 5;
-    c.strokeStyle = linear(c, 0, 0, 0, b.h, [[0, 'rgba(255,255,255,0.85)'], [0.35, 'rgba(255,255,255,0)'], [0.7, css(b.ink, 0)], [1, css(b.ink, 0.22)]]);
+    c.strokeStyle = linear(c, 0, 0, 0, b.h, [[0, 'rgba(255,255,255,0.7)'], [0.35, 'rgba(255,255,255,0)'], [0.7, css(b.ink, 0)], [1, css(b.ink, 0.13)]]);
     roundRect(c, 0, 0, b.w, b.h, b.radius);
     c.stroke();
     c.restore();

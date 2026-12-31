@@ -6,6 +6,7 @@ import { TEX } from '../game/textures';
 import { raccoonName, t } from '../i18n';
 import { createButton } from '../ui/Button';
 import { centerDesign, COVER_ALL, onViewChange } from '../core/view';
+import { drawPanel } from '../ui/box';
 import { UI, UI_FONT } from '../ui/theme';
 
 interface ResultsData {
@@ -44,8 +45,7 @@ export class ResultsScene extends Phaser.Scene {
 
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, COVER_ALL, COVER_ALL, UI.dim, 0.5).setInteractive();
     const g = this.add.graphics();
-    g.fillStyle(UI.panel, 0.97).fillRoundedRect(cx - PANEL_W / 2, top, PANEL_W, panelH, 30);
-    g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - PANEL_W / 2, top, PANEL_W, panelH, 30);
+    drawPanel(g, cx - PANEL_W / 2, top, PANEL_W, panelH, 30, UI.panel);
 
     const style = (size: number, color: string = UI.inkCss) => ({ fontFamily: UI_FONT, fontSize: `${size}px`, color, fontStyle: 'bold' });
     this.add.text(cx, top + 70, t('end.title'), style(64, UI.titleCss)).setOrigin(0.5);
@@ -77,8 +77,7 @@ export class ResultsScene extends Phaser.Scene {
     const cx = GAME_WIDTH / 2;
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, COVER_ALL, COVER_ALL, UI.dim, 0.5).setInteractive();
     const g = this.add.graphics();
-    g.fillStyle(UI.panel, 0.97).fillRoundedRect(cx - PANEL_W / 2, top, PANEL_W, panelH, 30);
-    g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - PANEL_W / 2, top, PANEL_W, panelH, 30);
+    drawPanel(g, cx - PANEL_W / 2, top, PANEL_W, panelH, 30, UI.panel);
     const style = (size: number, color: string = UI.inkCss) => ({ fontFamily: UI_FONT, fontSize: `${size}px`, color, fontStyle: 'bold' });
     this.add.text(cx, top + 70, t('end.title'), style(64, UI.titleCss)).setOrigin(0.5);
     this.add.text(cx, top + 150, t('end.team', { points }), style(48)).setOrigin(0.5);

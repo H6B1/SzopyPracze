@@ -7,6 +7,7 @@ import { createButton } from '../ui/Button';
 import { addIcon, ICON } from '../ui/icons';
 import { createStepper } from '../ui/Stepper';
 import { centerDesign, COVER_ALL, designPoint, onViewChange } from '../core/view';
+import { drawPanel } from '../ui/box';
 import { UI, UI_FONT } from '../ui/theme';
 
 const PANEL_W = 1000;
@@ -41,8 +42,7 @@ export class ObstaclesScene extends Phaser.Scene {
     // dim the menu and swallow clicks outside the panel
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, COVER_ALL, COVER_ALL, UI.dim, 0.5).setInteractive();
     const g = this.add.graphics();
-    g.fillStyle(UI.panel, 0.97).fillRoundedRect(cx - PANEL_W / 2, top, PANEL_W, PANEL_H, 30);
-    g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - PANEL_W / 2, top, PANEL_W, PANEL_H, 30);
+    drawPanel(g, cx - PANEL_W / 2, top, PANEL_W, PANEL_H, 30, UI.panel);
     this.add.text(cx, top + 62, t('obstacles.title'), { fontFamily: UI_FONT, fontSize: '48px', color: UI.titleCss, fontStyle: 'bold' }).setOrigin(0.5);
 
     // the list: rows in a container, masked to the view and moved up and down

@@ -5,6 +5,7 @@ import { activePlayerCount, session } from '../core/session';
 import { t } from '../i18n';
 import type { GameLayout } from '../scene/gameLayout';
 import { PAL } from '../scene/palette';
+import { drawPanel } from '../ui/box';
 import { UI, UI_FONT } from '../ui/theme';
 import { COOP_TEX, STAR_SIZE } from './coopTextures';
 import { TEX } from './textures';
@@ -79,9 +80,7 @@ export class Hud {
 
   private panel(w: number, h: number, fill: number): Phaser.GameObjects.Graphics {
     const g = this.scene.add.graphics();
-    g.fillStyle(UI.ink, UI.shadowAlpha).fillRoundedRect(-w / 2, -h / 2 + 5, w, h, 24);
-    g.fillStyle(fill, 0.95).fillRoundedRect(-w / 2, -h / 2, w, h, 24);
-    g.lineStyle(5, UI.ink, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 24);
+    drawPanel(g, -w / 2, -h / 2, w, h, 24, fill, { drop: 5 });
     return g;
   }
 
