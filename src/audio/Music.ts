@@ -1,14 +1,14 @@
 import type { GameMode } from '../config';
 import type { MusicSource } from './AudioEngine';
-import { GARDEN_CHASE, HOME_TOGETHER, MORNING_DEW, RACCOON_WALTZ, SHEETS_IN_THE_BREEZE, type Piece, type VoiceName } from './scores';
+import { LIGHT_RAIN, PICNIC_WALTZ, SLEIGH_RACE, SNOWSTORM, SUMMER_DAY, type Piece, type VoiceName } from './scores';
 
 /** The music of a part of the game: pieces played one after another, over and over. */
 export type MusicStyle = 'menu' | GameMode;
 
 const PLAYLISTS: Record<MusicStyle, Piece[]> = {
-  menu: [MORNING_DEW],
-  versus: [GARDEN_CHASE, RACCOON_WALTZ],
-  coop: [HOME_TOGETHER, SHEETS_IN_THE_BREEZE],
+  menu: [LIGHT_RAIN],
+  versus: [SNOWSTORM, SLEIGH_RACE],
+  coop: [SUMMER_DAY, PICNIC_WALTZ],
 };
 
 const LOOKAHEAD = 0.4; // s of notes scheduled ahead
@@ -27,10 +27,12 @@ interface Voice {
   volume: number;
   detune: number; // cents between the two players of the voice (0: one player)
   vibrato: number; // cents
+  ring?: number; // s a note rings and dies away, however long it is written (otherwise it is held for its length)
 }
-const VOICES: Record<VoiceName | 'pad' | 'flow', Voice> = {
+const VOICES: Record<VoiceName | 'cello' | 'pad' | 'flow', Voice> = {
   strings: { harmonics: [1, 0.42, 0.24, 0.12, 0.07, 0.04], attack: 0.11, release: 0.3, volume: 0.11, detune: 7, vibrato: 9 },
   flute: { harmonics: [1, 0.16, 0.07, 0.02], attack: 0.08, release: 0.25, volume: 0.15, detune: 0, vibrato: 8 },
+  drop: { harmonics: [1, 0.14, 0.04], attack: 0.04, release: 0, volume: 0.3, detune: 0, vibrato: 0, ring: 4 },
   cello: { harmonics: [1, 0.5, 0.22, 0.1], attack: 0.16, release: 0.45, volume: 0.15, detune: 5, vibrato: 0 },
   pad: { harmonics: [1, 0.3, 0.12, 0.04], attack: 0.5, release: 0.9, volume: 0.032, detune: 9, vibrato: 0 },
   flow: { harmonics: [1, 0.25, 0.06], attack: 0.09, release: 0.45, volume: 0.045, detune: 0, vibrato: 0 },
@@ -70,34 +72,46 @@ function chordNotes(name: string, low: number): number[] {
   return [0, name.endsWith('m') ? 3 : 4, 7].map((step) => low + ((((root + step - low) % 12) + 12) % 12)).sort((a, b) => a - b);
 }
 
+/** Loudness of a flowing note `beat` beats into the piece, in gusts `every` so many beats (0.4..1). */
+const gustAt = (beat: number, every: number) => 0.7 - 0.3 * Math.cos((beat / every) * Math.PI * 2);
+
 /** All notes of a piece in the order they sound, and its length in beats. */
-export function arrange(piece: Piece): { notes: Note[]; beats: number } {
+export function arrange({ sections, flow, bass }: Piece): { notes: Note[]; beats: number } {
   const notes: Note[] = [];
   let start = 0;
-  for (const { chords, voices, transpose = 0 } of piece.sections) {
+  for (const { chords, voices } of sections) {
+    let end = start;
     for (const { voice, notes: line, volume = 1 } of voices) {
       let at = start;
       for (const { name, beats } of parse(line)) {
-        if (name !== 'r') notes.push({ at, beats, midi: 12 * (Number(name.slice(-1)) + 1) + pitchClass(name) + transpose, voice, volume });
+        if (name !== 'r') notes.push({ at, beats, midi: 12 * (Number(name.slice(-1)) + 1) + pitchClass(name), voice, volume });
         at += beats;
       }
+      end = at;
     }
     // under the melody: a cello on the root and a soft chord, in some pieces also broken into flowing notes
-    for (const { name, beats } of parse(chords)) {
-      const triad = chordNotes(name, 55).map((n) => n + transpose);
-      notes.push({ at: start, beats, midi: 40 + ((pitchClass(name) - 4 + 12) % 12) + transpose, voice: 'cello', volume: 1 });
+    for (const { name, beats } of chords ? parse(chords) : []) {
+      const triad = chordNotes(name, 55);
+      const root = 40 + ((pitchClass(name) - 4 + 12) % 12);
+      const every = bass ?? beats;
+      for (let at = 0; at < beats; at += every) notes.push({ at: start + at, beats: every, midi: root, voice: 'cello', volume: 1 });
       for (const midi of triad) notes.push({ at: start, beats, midi, voice: 'pad', volume: 1 });
-      if (piece.flow) {
-        const steps = [triad[0], triad[2], triad[1], triad[2]];
-        for (let k = 0; k * piece.flow < beats; k++) notes.push({ at: start + k * piece.flow, beats: piece.flow, midi: steps[k % 4], voice: 'flow', volume: 1 });
+      if (flow) {
+        const { step, pattern, volume = 1, gust } = flow;
+        for (let k = 0; k * step < beats; k++) {
+          const n = pattern[k % pattern.length];
+          const at = start + k * step;
+          notes.push({ at, beats: step, midi: triad[n % 3] + 12 * Math.floor(n / 3), voice: 'flow', volume: volume * (gust ? gustAt(at, gust) : 1) });
+        }
       }
       start += beats;
     }
+    start = Math.max(start, end);
   }
   return { notes: notes.sort((a, b) => a.at - b.at), beats: start };
 }
 
-/** Plays the game's melodies in the background with soft strings and a flute in a hall; every part of the game has its own. */
+/** Plays the game's melodies in the background with soft strings, a flute and drops in a hall; every part of the game has its own. */
 export class Music implements MusicSource {
   private ctx: AudioContext | null = null;
   private master!: AudioNode;
@@ -229,19 +243,23 @@ export class Music implements MusicSource {
     return wave;
   }
 
-  /** One note: swells in, is held, and fades only when the next one has already begun. */
+  /** One note: swells in, is held, and fades only when the next one has already begun (or rings out, like a drop). */
   private play({ midi, voice, volume }: Note, t: number, length: number): void {
     const ctx = this.ctx!;
     const v = VOICES[voice];
     const attack = Math.min(v.attack, length * 0.45);
     const end = t + length;
-    const stop = end + Math.min(v.release, length * 0.7);
+    const stop = v.ring ? t + v.ring : end + Math.min(v.release, length * 0.7);
     const g = ctx.createGain();
     const level = v.volume * volume;
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(level, t + attack);
-    g.gain.linearRampToValueAtTime(level * 0.82, end);
-    g.gain.linearRampToValueAtTime(0, stop);
+    if (v.ring) {
+      g.gain.setTargetAtTime(0, t + attack, v.ring / 5);
+    } else {
+      g.gain.linearRampToValueAtTime(level * 0.82, end);
+      g.gain.linearRampToValueAtTime(0, stop);
+    }
     g.connect(this.out!);
     const players = v.detune ? [-v.detune / 2, v.detune / 2] : [0];
     const oscillators = players.map((detune) => {
