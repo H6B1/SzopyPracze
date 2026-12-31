@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { audio } from '../audio/AudioEngine';
 import { addIcon, ICON } from './icons';
+import { buttonBox } from './box';
 import { UI, UI_FONT } from './theme';
 
 export interface StepperOptions {
@@ -33,18 +34,14 @@ export function createStepper(scene: Phaser.Scene, o: StepperOptions): { objects
 
   const arrows = ([-1, 1] as const).map((dir) => {
     const x = o.x + dir * (o.width / 2 - ARROW_W / 2);
-    const g = scene.add.graphics();
+    const box = buttonBox(scene, x, o.y, ARROW_W, h, 18, 4);
+    const g = box.image;
     const icon = addIcon(scene, x, o.y, dir < 0 ? ICON.chevronLeft : ICON.chevronRight, 0.7);
     const zone = scene.add.zone(x, o.y, ARROW_W + 2 * HIT_PAD, h + 2 * HIT_PAD).setInteractive({ useHandCursor: true });
     const active = () => index + dir >= 0 && index + dir < o.labels.length;
     const draw = (pressed: boolean) => {
-      const top = o.y - h / 2;
-      const dy = pressed ? 4 : 0;
-      g.clear();
-      g.fillStyle(UI.ink, UI.shadowAlpha).fillRoundedRect(x - ARROW_W / 2, top + 5, ARROW_W, h, 18);
-      g.fillStyle(UI.button, 1).fillRoundedRect(x - ARROW_W / 2, top + dy, ARROW_W, h, 18);
-      g.lineStyle(4, UI.ink, 1).strokeRoundedRect(x - ARROW_W / 2, top + dy, ARROW_W, h, 18);
-      icon.setY(o.y + dy);
+      box.draw(UI.button, pressed);
+      icon.setY(o.y + (pressed ? 4 : 0));
       g.setAlpha(active() ? 1 : OFF_ALPHA);
       icon.setAlpha(active() ? 1 : OFF_ALPHA);
     };

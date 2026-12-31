@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { canvasTexture } from '../art/paint';
 import { SEASONS, type Season } from '../config';
 import { UI } from './theme';
 
@@ -17,16 +18,6 @@ const SLICES: Record<Season, { sky: [string, string]; hills: [string, string]; b
   summer: { sky: ['#ffe07a', '#fff0b8'], hills: ['#f7cf5e', '#eebb45'], bits: '#fff6cf' },
   autumn: { sky: ['#f8c78c', '#fbe0b8'], hills: ['#ec9f5a', '#dc8344'], bits: '#c9592c' },
   winter: { sky: ['#bcd9ee', '#e3f0f8'], hills: ['#f5fafd', '#dcebf5'], bits: '#ffffff' },
-};
-
-const canvasTexture = (scene: Phaser.Scene, key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): string => {
-  if (scene.textures.exists(key)) return key;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  draw(canvas.getContext('2d')!);
-  scene.textures.addCanvas(key, canvas);
-  return key;
 };
 
 /** Outline of a slice pointing up, `r` long. */
