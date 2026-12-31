@@ -15,7 +15,7 @@ import { DISPLAY_FONT } from '../ui/fonts';
 import { logoTexture } from '../ui/logo';
 import { addSettingsButton } from '../ui/settingsButton';
 import { addIcon, ICON } from '../ui/icons';
-import { centerDesign, COVER_ALL, designPoint, onViewChange, VIEW } from '../core/view';
+import { centerDesign, designPoint, onViewChange, VIEW } from '../core/view';
 import { applyModeTheme, UI, UI_FONT } from '../ui/theme';
 import { applySeasonLook } from '../scene/season';
 
@@ -25,8 +25,8 @@ const SLANT = 119; // the separator leans ~12 deg: x at the top = split + SLANT,
 const EXPANDED = 0.85; // share of the screen for the chosen side
 const MOVE_TIME = 380; // ms to slide the separator
 const ENTER_TIME = 520; // ms to slide it off the screen when entering a mode
-const GREY_MAX = 0.5; // a fully squeezed side is washed with grey this much
-const GREY = 0x8d8f8c;
+const FROZEN_TINT = 0xb4b4b4; // the side not chosen is black and white, and dimmed this much
+const FROZEN_TITLE = '#c4c4c0';
 const SEPARATOR_W = 14;
 const CARD_MID_Y = 560; // description cards are centered on this height and as tall as their text
 const CARD_PAD = 44;
@@ -51,11 +51,21 @@ const LOCKED_TEXT = '#6f706b';
 const CARD_COLORS: Record<GameMode, number> = { versus: 0xfbf3dc, coop: 0xeef6fc };
 
 interface Side {
-  panel: Phaser.GameObjects.Container;
+  root: Phaser.GameObjects.Container; // everything of this side
+  panel: Phaser.GameObjects.Container; // the picture, the raccoons and the card
   content: Phaser.GameObjects.Container; // the raccoons
   title: Phaser.GameObjects.Container;
-  grey: Phaser.GameObjects.Rectangle; // wash over a squeezed side
+  titleText: Phaser.GameObjects.Text;
+  titleFill: CanvasGradient;
   play: Phaser.GameObjects.Container; // the play pill on the description card
+  parallax: Parallax;
+  // what moves only while the side is chosen
+  effects: (Phaser.GameObjects.Image | Phaser.GameObjects.Graphics)[]; // light, dust and speed lines
+  tweens: Phaser.Tweens.Tween[];
+  timers: Phaser.Time.TimerEvent[];
+  passing: Set<Phaser.GameObjects.GameObject>; // drops, hearts and the like
+  // slow breathing: the only movement while neither side is chosen
+  breathing: Phaser.Tweens.Tween[];
 }
 
 /** Irregular zigzag of the separator: [y, x offset] corners around the slanted line. */
@@ -83,6 +93,8 @@ const slantX = (split: number, y: number) => split + SLANT * (1 - (2 * y) / H);
 /**
  * First screen: choose versus or co-op. Hover (or a first tap) widens a side to 80%, uncovering its description
  * from under the other side; a click (or a second tap) slides it over the whole screen and enters the mode.
+ * To spare weak devices, a side animates fully only while chosen: before the choice both just breathe,
+ * and the side not chosen is a still black and white snapshot.
  */
 export class ModeScene extends Phaser.Scene {
   private split = W / 2;
@@ -90,10 +102,12 @@ export class ModeScene extends Phaser.Scene {
   private entering = false;
   private sides!: Record<GameMode, Side>;
   private mask!: Phaser.GameObjects.Graphics;
+  private maskFilter?: Phaser.Filters.Mask;
+  private drawnSplit = NaN; // where the separator was last drawn
   private separator!: Phaser.GameObjects.Graphics;
   private tween?: Phaser.Tweens.Tween;
   private logo!: Phaser.GameObjects.Image;
-  private parallax!: Parallax;
+  private snapshot?: Phaser.GameObjects.RenderTexture; // stands in for the frozen side
 
   constructor() {
     super('Mode');
@@ -108,20 +122,24 @@ export class ModeScene extends Phaser.Scene {
     this.split = W / 2;
     this.focused = null;
     this.entering = false;
+    this.drawnSplit = NaN;
+    this.snapshot = undefined;
     createModeTextures(this);
-    this.parallax = new Parallax(this);
 
     this.sides = {
       versus: this.createSide('versus'),
       coop: this.createSide('coop'),
     };
-    this.drawVersus(this.sides.versus.content);
-    this.drawCoop(this.sides.coop.content);
+    this.drawVersus(this.sides.versus);
+    this.drawCoop(this.sides.coop);
+    this.setLively(this.sides.versus, false);
+    this.setLively(this.sides.coop, false);
 
     // the right side is cut along the slanted separator; the left one lies underneath
     this.mask = this.make.graphics({}, false);
-    this.sides.coop.panel.enableFilters();
-    this.sides.coop.panel.filters!.external.addMask(this.mask);
+    this.sides.coop.root.enableFilters();
+    this.maskFilter = this.sides.coop.root.filters?.external.addMask(this.mask);
+    if (this.maskFilter) this.maskFilter.autoUpdate = false; // painted again only when the separator moves
     this.separator = this.add.graphics().setDepth(10);
     addSettingsButton(this);
     this.logo = this.add.image(W / 2, 6, logoTexture(this)).setOrigin(0.5, 0).setScale(LOGO_SCALE).setDepth(20);
@@ -155,7 +173,7 @@ export class ModeScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number): void {
-    this.parallax.update(time, delta);
+    if (this.focused) this.sides[this.focused].parallax.update(time, delta);
     this.layout();
   }
 
@@ -172,8 +190,65 @@ export class ModeScene extends Phaser.Scene {
   private focus(mode: GameMode): void {
     if (this.entering || this.focused === mode) return;
     this.focused = mode;
+    this.thaw(this.sides[mode]);
+    this.freeze(this.sides[mode === 'versus' ? 'coop' : 'versus']);
     this.tweens.add({ targets: this.logo, alpha: 0, duration: MOVE_TIME });
     this.slideTo(mode === 'versus' ? W * EXPANDED : W * (1 - EXPANDED), MOVE_TIME);
+  }
+
+  /** Turns on or off everything that moves on a side, except the breathing. */
+  private setLively(side: Side, lively: boolean): void {
+    const tweens = [...side.tweens, ...side.effects.flatMap((effect) => this.tweens.getTweensOf(effect))];
+    for (const tween of tweens) {
+      if (lively) tween.resume();
+      else tween.pause();
+    }
+    for (const timer of side.timers) timer.paused = !lively;
+    for (const effect of side.effects) effect.setVisible(lively);
+    if (lively) return;
+    for (const o of side.passing) {
+      this.tweens.killTweensOf(o);
+      o.destroy();
+    }
+  }
+
+  /** Stops a side and covers it with a black and white picture of itself, which costs far less to draw. */
+  private freeze(side: Side): void {
+    this.setLively(side, false);
+    side.breathing.forEach((tween) => tween.pause());
+    side.titleText.setFill(FROZEN_TITLE);
+
+    const [w, h] = [Math.ceil(VIEW.right - VIEW.left), Math.ceil(VIEW.bottom - VIEW.top)];
+    const shot = (this.snapshot ??= this.add.renderTexture(VIEW.left, VIEW.top, w, h).setOrigin(0));
+    shot.camera.setScroll(VIEW.left, VIEW.top);
+    side.panel.setVisible(true).enableFilters();
+    const colors = side.panel.filters!.internal.addColorMatrix();
+    colors.colorMatrix.grayscale(1);
+    shot.clear().draw(side.panel).render();
+    side.panel.filters!.internal.remove(colors);
+
+    side.root.addAt(shot, 1); // above the picture, below the title
+    shot.setTint(FROZEN_TINT).setAlpha(0).setVisible(true);
+    this.tweens.add({ targets: shot, alpha: 1, duration: MOVE_TIME, onComplete: () => side.panel.setVisible(false) });
+  }
+
+  /** Brings the chosen side back to life. */
+  private thaw(side: Side): void {
+    if (this.snapshot) {
+      this.tweens.killTweensOf(this.snapshot);
+      this.snapshot.setVisible(false);
+    }
+    side.panel.setVisible(true);
+    side.titleText.setFill(side.titleFill);
+    side.breathing.forEach((tween) => tween.resume());
+    this.setLively(side, true);
+  }
+
+  /** Something short-lived on a side; it is removed at once when the side stops. */
+  private passing<T extends Phaser.GameObjects.GameObject>(side: Side, o: T): T {
+    side.passing.add(o);
+    o.once(Phaser.GameObjects.Events.DESTROY, () => side.passing.delete(o));
+    return o;
   }
 
   /** A locked mode can be looked at, but its locked play button just shakes. */
@@ -197,9 +272,12 @@ export class ModeScene extends Phaser.Scene {
     });
   }
 
-  /** Moves the separator; the squeezed side stays where it is, covered and washed with grey. */
+  /** Moves the separator; the squeezed side stays where it is, partly covered. */
   private layout(): void {
     const s = this.split;
+    if (s === this.drawnSplit) return;
+    this.drawnSplit = s;
+    if (this.maskFilter) this.maskFilter.needsUpdate = true;
     this.mask.clear().fillStyle(0xffffff, 1).fillPoints(
       [
         ...ZIGZAG.map(([y]) => new Phaser.Math.Vector2(sepX(s, y), y)),
@@ -214,11 +292,6 @@ export class ModeScene extends Phaser.Scene {
     this.separator.lineStyle(4, 0xffffff, 0.8).strokePoints(line, false, false);
 
     const squeezed = (amount: number) => Math.min(1, Math.max(0, amount) / (W * (EXPANDED - 0.5)));
-    const grey = (mode: GameMode, amount: number) =>
-      this.sides[mode].grey.setAlpha(GREY_MAX * squeezed(amount));
-    grey('versus', W / 2 - s);
-    grey('coop', s - W / 2);
-
     // the widened side's title moves to the middle of what is visible of it
     const edge = slantX(s, TITLE_Y);
     const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -244,7 +317,8 @@ export class ModeScene extends Phaser.Scene {
 
   private createSide(mode: GameMode): Side {
     const picture = this.backdrop(mode);
-    this.parallax.add(picture, 10);
+    const parallax = new Parallax(this);
+    parallax.add(picture, 10);
 
     // big white title with a grey border, over this side's half
     const titleX = mode === 'versus' ? TITLE_X.versus : TITLE_X.coop;
@@ -258,16 +332,22 @@ export class ModeScene extends Phaser.Scene {
     titleText.setFill(shine);
     const title = this.add.container(titleX, TITLE_Y, [titleText]);
     const content = this.add.container(0, 0);
-    this.parallax.add(content, 22);
+    parallax.add(content, 22);
     const warm = mode === 'versus' ? 0xfff0b8 : 0xffedc4;
     // the co-op side is masked, and Phaser loses what a masked container draws before a child that adds its light
     const dust = mode === 'versus' ? [...addSunbeams(this, warm, 0.42), ...addMotes(this, warm, 18)] : addMotes(this, 0xfffaea, 18, Phaser.BlendModes.NORMAL);
     const light = [...dust, addVignette(this, 0.2)];
-    const grey = this.add.rectangle(W / 2, H / 2, COVER_ALL, COVER_ALL, GREY, 1).setAlpha(0);
 
     const { card, play } = this.descriptionCard(mode);
-    const panel = this.add.container(0, 0, [picture, content, ...light, grey, title, card]).setDepth(mode === 'versus' ? 0 : 1);
-    return { panel, content, title, grey, play };
+    const panel = this.add.container(0, 0, [picture, content, ...light, card]);
+    const root = this.add.container(0, 0, [panel, title]).setDepth(mode === 'versus' ? 0 : 1);
+    const tweens: Phaser.Tweens.Tween[] = [];
+    if (!LOCKED_MODES.includes(mode)) {
+      const label = play.getAt(1);
+      tweens.push(this.tweens.add({ targets: label, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }));
+    }
+    // the vignette stays: it is a still picture
+    return { root, panel, content, title, titleText, titleFill: shine, play, parallax, effects: dust, tweens, timers: [], passing: new Set(), breathing: [] };
   }
 
   /**
@@ -334,7 +414,6 @@ export class ModeScene extends Phaser.Scene {
       .setOrigin(0.5);
     const play = this.add.container(axis(pillY), pillY, [pill, label]);
     if (locked) play.add(addIcon(this, -62, -4, ICON.lock, 0.8));
-    else this.tweens.add({ targets: label, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     return { card: this.add.container(0, 0, [paper, ...lines, play]), play };
   }
 
@@ -373,19 +452,20 @@ export class ModeScene extends Phaser.Scene {
   }
 
   /** What moves in the garden besides the raccoons: clouds, laundry on the line; and the laundry dropped on the way. */
-  private dressGarden(c: Phaser.GameObjects.Container): void {
+  private dressGarden(side: Side): void {
+    const c = side.content;
     const cloud = canvasTexture(this, 'puffy-cloud', CLOUD_BOX.w, CLOUD_BOX.h, (ctx) => paintCloud(ctx, 0xb9dbe6));
     for (const [x, y, scale, time] of [[150, 130, 0.75, 26000], [640, 215, 0.5, 34000], [1330, 120, 0.85, 30000], [1720, 230, 0.55, 38000]]) {
       const puff = this.add.image(x, y, cloud).setScale(scale).setAlpha(0.95);
       c.add(puff);
-      this.tweens.add({ targets: puff, x: x + 130, duration: time, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      side.tweens.push(this.tweens.add({ targets: puff, x: x + 130, duration: time, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }));
     }
     for (const [type, x] of [['socks', 215], ['shirt', 560], ['pants', 800], ['socks', 1010], ['shirt', 1230], ['pants', 1470], ['shirt', 1700]] as const) {
       const y = wireY(x);
       const hung = this.add.image(x, y - 6, this.bigClothes(type, 1.7, false)).setOrigin(0.5, 0.12).setAngle(-3);
       const peg = this.add.rectangle(x, y, 9, 24, PAL.mustard).setStrokeStyle(3, INK);
       c.add([hung, peg]);
-      this.tweens.add({ targets: hung, angle: 4, duration: 1500 + (x % 7) * 90, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      side.tweens.push(this.tweens.add({ targets: hung, angle: 4, duration: 1500 + (x % 7) * 90, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }));
     }
     for (const [type, x, y, scale, angle] of [
       ['socks', 1240, 720, 1.2, 50],
@@ -399,14 +479,15 @@ export class ModeScene extends Phaser.Scene {
   }
 
   /** Versus: raccoons running across the garden in a panic, holding dripping laundry, sweating. */
-  private drawVersus(c: Phaser.GameObjects.Container): void {
+  private drawVersus(side: Side): void {
+    const c = side.content;
     const runners: { player: number; x: number; feet: number; scale: number; poses: [PoseName, PoseName]; carry: ClothesType; hold: 'up' | 'armful' | 'flag' }[] = [
       { player: 3, x: W * 0.225, feet: 705, scale: 0.75, poses: ['runCarryA', 'runCarryB'], carry: 'shirt', hold: 'armful' },
       { player: 2, x: W * 0.45, feet: 705, scale: 0.8, poses: ['runFlagA', 'runFlagB'], carry: 'socks', hold: 'flag' },
       { player: 1, x: W * 0.115, feet: 960, scale: 1.3, poses: ['runCarryA', 'runCarryB'], carry: 'pants', hold: 'armful' },
       { player: 0, x: W * 0.32, feet: 1050, scale: 1.5, poses: ['runUpA', 'runUpB'], carry: 'shirt', hold: 'up' },
     ];
-    this.dressGarden(c);
+    this.dressGarden(side);
     const trails = this.add.container(0, 0); // speed lines stay behind every runner
     c.add(trails);
     runners.filter((r) => r.player < Math.max(2, session.playerCount)).forEach((r, i) => {
@@ -418,6 +499,7 @@ export class ModeScene extends Phaser.Scene {
       lines.fillStyle(0xffffff, 0.75);
       for (const [dy, len] of [[-330, 130], [-250, 190], [-150, 120]]) lines.fillTriangle((-115 - len) * s, dy * s, -115 * s, (dy - 5) * s, -115 * s, (dy + 5) * s);
       trails.add(lines);
+      side.effects.push(lines);
       runner.add(this.shadow(0, 6 * s, 250 * s, 46 * s));
       const body = this.add.image(0, 0, frames[0]).setOrigin(0.5, 1);
       runner.add(body);
@@ -434,38 +516,42 @@ export class ModeScene extends Phaser.Scene {
       c.add(runner);
 
       let frame = 0;
-      this.time.addEvent({ delay: STRIDE_MS, loop: true, callback: () => body.setTexture(frames[(frame = 1 - frame)]) });
+      side.timers.push(this.time.addEvent({ delay: STRIDE_MS, loop: true, callback: () => body.setTexture(frames[(frame = 1 - frame)]) }));
       const delay = i * 90;
-      this.tweens.add({ targets: runner, y: r.feet - 26 * s, duration: STRIDE_MS, yoyo: true, repeat: -1, delay, ease: 'Sine.easeOut' });
-      this.tweens.add({ targets: runner, rotation: 0.14, duration: STRIDE_MS * 2, yoyo: true, repeat: -1, delay, ease: 'Sine.easeInOut' });
-      this.tweens.add({ targets: clothes, angle: clothes.angle + (r.hold === 'flag' ? 16 : 7), duration: STRIDE_MS, yoyo: true, repeat: -1, delay });
+      side.breathing.push(this.tweens.add({ targets: body, scaleY: 1.025, duration: 900, yoyo: true, repeat: -1, delay: i * 300, ease: 'Sine.easeInOut' }));
+      side.tweens.push(
+        this.tweens.add({ targets: runner, y: r.feet - 26 * s, duration: STRIDE_MS, yoyo: true, repeat: -1, delay, ease: 'Sine.easeOut' }),
+        this.tweens.add({ targets: runner, rotation: 0.14, duration: STRIDE_MS * 2, yoyo: true, repeat: -1, delay, ease: 'Sine.easeInOut' }),
+        this.tweens.add({ targets: clothes, angle: clothes.angle + (r.hold === 'flag' ? 16 : 7), duration: STRIDE_MS, yoyo: true, repeat: -1, delay }),
+      );
       this.tweens.add({ targets: lines, alpha: { from: 1, to: 0.35 }, x: r.x - 40 * s, duration: STRIDE_MS * 2, yoyo: true, repeat: -1, delay });
 
       // comic sweat drops off the head, water dripping from the laundry, dust from the feet
       const headX = (130 - POSTER_W / 2) * s;
       const headY = -(POSTER_H - 100) * s;
-      this.time.addEvent({
+      side.timers.push(this.time.addEvent({
         delay: 300,
         startAt: delay * 2,
         loop: true,
         callback: () => {
           const dir = Math.random() < 0.6 ? -1 : 1;
-          const drop = this.add.image(headX + dir * 80 * s, headY, TEX_SWEAT).setScale(1.5 * s).setRotation(dir * 0.9);
+          const drop = this.passing(side, this.add.image(headX + dir * 80 * s, headY, TEX_SWEAT).setScale(1.5 * s).setRotation(dir * 0.9));
           runner.add(drop);
           this.tweens.add({ targets: drop, x: headX + dir * 190 * s, y: headY + 70 * s, alpha: 0, duration: 650, ease: 'Quad.easeIn', onComplete: () => drop.destroy() });
-          const drip = this.add.circle(clothes.x + Phaser.Math.Between(-60, 60) * s - (r.hold === 'flag' ? 120 * s : 0), clothes.y + 50 * s, 7 * s, 0x7ec3ef).setStrokeStyle(2, INK);
+          const drip = this.passing(side, this.add.circle(clothes.x + Phaser.Math.Between(-60, 60) * s - (r.hold === 'flag' ? 120 * s : 0), clothes.y + 50 * s, 7 * s, 0x7ec3ef).setStrokeStyle(2, INK));
           runner.addAt(drip, 1);
           this.tweens.add({ targets: drip, y: drip.y + 160 * s, alpha: 0, duration: 520, ease: 'Quad.easeIn', onComplete: () => drip.destroy() });
-          const dust = this.add.image(-60 * s, 0, glowTexture(this)).setTint(0xf6efd6).setScale(0.24 * s).setAlpha(0.85);
+          const dust = this.passing(side, this.add.image(-60 * s, 0, glowTexture(this)).setTint(0xf6efd6).setScale(0.24 * s).setAlpha(0.85));
           runner.addAt(dust, 1);
           this.tweens.add({ targets: dust, x: -220 * s, y: -34 * s, scale: 0.55 * s, alpha: 0, duration: 600, onComplete: () => dust.destroy() });
         },
-      });
+      }));
     });
   }
 
   /** Co-op: smiling raccoons at home, folding a big towel together, hearts floating up. */
-  private drawCoop(c: Phaser.GameObjects.Container): void {
+  private drawCoop(side: Side): void {
+    const c = side.content;
     const s = 1.35;
     const feet = 1035;
     const xs = [W * 0.592, W * 0.908];
@@ -513,7 +599,7 @@ export class ModeScene extends Phaser.Scene {
       ctx.stroke();
     });
     const towel = this.add.image(x0 - pad, handY - pad, texture).setOrigin(0);
-    this.tweens.add({ targets: towel, y: towel.y + 10, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    side.tweens.push(this.tweens.add({ targets: towel, y: towel.y + 10, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }));
 
     // a basket of clean laundry at their feet
     const basket = this.add.container((x0 + x1) / 2, feet + 6, [
@@ -527,30 +613,30 @@ export class ModeScene extends Phaser.Scene {
       const x = session.coopPlayerCount > 3 ? (i - 2.5) * 134 : 0;
       const kid = this.add.image(x, -40, this.poster(i, 'holdSheet', 0.68)).setOrigin(0.5, 1).setFlipX(i === 2 && x !== 0);
       basket.addAt(kid, 0);
-      this.tweens.add({ targets: kid, y: -60, duration: 700, delay: (i - 2) * 350, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      side.tweens.push(this.tweens.add({ targets: kid, y: -60, duration: 700, delay: (i - 2) * 350, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }));
     }
     xs.forEach((x, i) => {
       c.add(this.shadow(x, feet + 4, 270, 50));
       const friend = this.add.image(x, feet, this.poster(i, 'holdSheet', s)).setOrigin(0.5, 1).setFlipX(i === 1);
       c.add(friend);
-      this.tweens.add({ targets: friend, scaleY: 1.025, duration: 900, yoyo: true, repeat: -1, delay: i * 450, ease: 'Sine.easeInOut' });
+      side.breathing.push(this.tweens.add({ targets: friend, scaleY: 1.025, duration: 900, yoyo: true, repeat: -1, delay: i * 450, ease: 'Sine.easeInOut' }));
     });
     c.add(towel); // in front of the friends: they hold its top corners
     c.add(basket);
 
     // hearts float up between the friends
-    this.time.addEvent({
+    side.timers.push(this.time.addEvent({
       delay: 600,
       loop: true,
       callback: () => {
         const x = Phaser.Math.Between(x0 - 120, x1 + 120);
-        const heart = this.add.image(x, handY - 60, TEX_HEART).setScale(0.8).setAlpha(0);
+        const heart = this.passing(side, this.add.image(x, handY - 60, TEX_HEART).setScale(0.8).setAlpha(0));
         c.add(heart);
         this.tweens.add({ targets: heart, alpha: 1, scale: 1.4, duration: 300 });
         this.tweens.add({ targets: heart, y: handY - 380, x: x + Phaser.Math.Between(-60, 60), duration: 2000, ease: 'Sine.easeOut', onComplete: () => heart.destroy() });
         this.tweens.add({ targets: heart, alpha: 0, delay: 1500, duration: 500 });
       },
-    });
+    }));
   }
 }
 
