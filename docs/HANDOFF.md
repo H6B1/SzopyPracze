@@ -4,14 +4,14 @@ Ostatnia aktualizacja: 2026-12-19. Użytkownik rozmawia po polsku, kod/identyfik
 Zasady pracy: patrz `CLAUDE.md` (małe atomowe commity, wszystko do balansu w `src/config.ts`, teksty przez `src/i18n/`).
 
 ## Co to jest
-Webowa gra w stylu Overcooked o praniu. 1–3 graczy na jednym dużym ekranie dotykowym/klawiaturze.
+Webowa gra w stylu Overcooked o praniu. 1–4 graczy na jednym dużym ekranie dotykowym/klawiaturze.
 Szopy robią pranie: pomocnik pierze automatycznie, gracz wiesza mokre na drucie w ogródku, zbiera suche za punkty.
 Rywalizacja na punkty, mecze 2/3/5 min, tempo ×0.75/1/2.5/5 (dzieli czasy akcji). Szczegóły: `docs/GAME_DESIGN.md`.
 
 ## Stan prac (roadmapa w `docs/ROADMAP.md`)
 Zrobione: etap 1 (szkielet Vite+TS+Phaser 4, deploy workflow na GitHub Pages), 2 (config, i18n en/pl, seedowany RNG),
 3 (menu startowe), 4 (scena: domki, ogrody, płoty, ulica, chmury, wiatr; wiele poprawek wyglądu),
-9 (10 szopów z części `game/raccoons.ts`, imiona `raccoonName()` w i18n, szopy w menu/HUD/wynikach),
+9 (20 szopów z części `game/raccoons.ts`: 10 dziewczynek i 10 chłopców, przebrania w `game/costumes.ts`, imiona `raccoonName()` w i18n, szopy w menu/HUD/wynikach),
 8 (dźwięk: `audio/AudioEngine.ts` singleton `audio` z efektami i pętlami szumu, `audio/Music.ts` muzyka generatywna; kontekst startuje przy pierwszym dotyku/klawiszu; Phaser ma `audio.noAudio`),
 10 (szlify: symulacja balansu `tools/balance-sim.ts` uruchamiana `npm run sim` – zachłanny bot gra `YardModel` bez przeglądarki; zamiana mokrego prania z suchym/brudnym na drucie; pełny ekran w ustawieniach),
 7 (przeszkody: `game/ObstacleScheduler.ts` harmonogram z ziarna, reakcje w `YardModel`, efekty w `effects/ObstacleFx.ts`),
@@ -30,7 +30,7 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
 ## Architektura (src/)
 - `config.ts` – wszystkie zmienne: rozdzielczość 1920×1080, czasy, punkty, ubrania (skarpetki 5pkt/5s, koszulka 10/7, spodnie 15/10),
   `LINE_SLOTS=2`, `WASH_TIME`, przeszkody (`car|ball|bird|rain|wind`, odstęp 10–25 s, zwiastun), `SAME_OBSTACLES_FOR_ALL`, `SAME_CLOTHES_FOR_ALL`,
-  domyślne klawisze (`KEY_BINDINGS`, zmienione przez graczy w `session.keys`, logika w `core/keys.ts`: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H), siatka ogrodu `GARDEN_COLS=5`, `GARDEN_ROWS=4`, `WIRE_ROW=1`, `GATE_COL=1`,
+  domyślne klawisze (`KEY_BINDINGS`, zmienione przez graczy w `session.keys`, logika w `core/keys.ts`: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H, P4 numeryczna 8456+0), siatka ogrodu `GARDEN_COLS=5`, `GARDEN_ROWS=4`, `WIRE_ROW=1`, `GATE_COL=1`,
   wiatr (`WIND_*`), przeszkody (`OBSTACLE_*`, `CAR_SPLASH_CHANCE`, `RAIN_DURATION`, `FIRST_OBSTACLE_DELAY`), chmury (`CLOUD_*`), FPS (`FPS_OPTIONS=[30,60]`, domyślnie 30).
 - `core/rng.ts` (Rng mulberry32), `core/session.ts` (ustawienia + localStorage: liczba graczy, sterowanie, szop, długość, tempo, fps).
 - `i18n/` (`en.ts` domyślny, `pl.ts`, `index.ts` z `t()`).

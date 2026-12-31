@@ -2,7 +2,7 @@
 
 <img src="docs/screenshots/logo.png" alt="Raccoon Laundry" width="640">
 
-### A cozy laundry game for 1–3 raccoons on one big screen
+### A cozy laundry game for 1–4 raccoons on one big screen
 
 *(Polish title: **Szopy Pracze**)*
 
@@ -58,7 +58,7 @@ Every obstacle and help can be switched off in the menu.
 
 ### Co-op
 
-Two raccoons share one house and one garden, and one score. Very simple on purpose:
+Two to four raccoons share one house and one garden, and one score. Very simple on purpose:
 it is meant to be playable by someone who is using a computer for the first time.
 
 <div align="center">
@@ -82,6 +82,7 @@ Choose touch or keyboard for each player in the menu. These are the default keys
 | 1 | `W` `A` `S` `D` | `Space` |
 | 2 | Arrow keys | `Enter` |
 | 3 | `I` `J` `K` `L` | `H` |
+| 4 | Numpad `8` `4` `5` `6` | Numpad `0` |
 
 Works on phones too (held sideways). On a touch screen each player has a pad at the bottom: four directions and one big button.
 There is only **one action button**: it takes, hangs, loads and delivers, depending on where you stand.

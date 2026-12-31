@@ -1,6 +1,6 @@
 # Szopy Pracze
 
-Webowa gra w przeglądarce dla 1–3 graczy na jednym dużym ekranie dotykowym.
+Webowa gra w przeglądarce dla 1–4 graczy na jednym dużym ekranie dotykowym.
 Szczegóły rozgrywki: `docs/GAME_DESIGN.md`.
 
 ## Zasady pracy

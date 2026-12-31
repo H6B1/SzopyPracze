@@ -1,10 +1,10 @@
 # Szopy Pracze – dokument projektowy
 
-Webowa gra w przeglądarce w stylu **Overcooked, ale o praniu**. 1–3 graczy na jednym ekranie
+Webowa gra w przeglądarce w stylu **Overcooked, ale o praniu**. 1–4 graczy na jednym ekranie
 (jedno urządzenie, duży ekran dotykowy lub klawiatura). Bohaterowie: szopy pracze.
 Krótkie rozgrywki (2/3/5 min) w dwóch trybach wybieranych na pierwszym ekranie:
 - **Rywalizacja**: każdy szop zbiera punkty dla siebie, wygrywa najlepszy (kolory jak dotąd, muzyka jak do wyścigów).
-- **Kooperacja** (`docs/COOP_DESIGN.md`): dwoje graczy, wspólny dom i ogród, prosty cykl pralka → sznurek → kosz dla dzieci; punkty sumują się we wspólny wynik drużyny z 1–3 gwiazdkami; motyw bardziej niebieski.
+- **Kooperacja** (`docs/COOP_DESIGN.md`): 2–4 graczy, wspólny dom i ogród, prosty cykl pralka → sznurek → kosz dla dzieci; punkty sumują się we wspólny wynik drużyny z 1–3 gwiazdkami; motyw bardziej niebieski.
 
 Ekran wyboru trybu: dwie ilustracje rozdzielone ukośną linią, z dużymi rysunkowymi szopami (ok. 60% wysokości ekranu):
 rywalizacja – spanikowane, spocone szopy biegną przez ogród z mokrym praniem, ubrania porozrzucane na trawie;
@@ -83,7 +83,7 @@ Przed meczem pytanie „Pokaż, jak grać” / „Pomiń samouczek” (`src/ui/T
 - Stałe punkty za każdą interakcję (konfigurowalne, oprócz punktów za ubranie).
 - **Ruch po polach (siatka, jak w szachach)**, nie analogowo: jeden krok = jedno pole (góra/dół/lewo/prawo).
 - Każdy gracz ma własne sterowanie: klawiatura (własny zestaw klawiszy) lub własna strefa dotykowa z przyciskami kierunków i przyciskiem akcji.
-- Ekran startowy: wybór liczby graczy (1–3), sterowania per gracz (klawiatura / dotyk), szopa.
+- Ekran startowy: wybór liczby graczy (1–4, w kooperacji 2–4), sterowania per gracz (klawiatura / dotyk), szopa.
 
 ## Ubrania (wstępnie)
 | Ubranie   | Punkty | Czas schnięcia |
@@ -204,7 +204,7 @@ Dedykowany folder ze słownikami (`src/i18n/`): domyślnie angielski (`en`), tak
 Potwierdzone:
 - Ruch po polach siatki + jeden przycisk akcji.
 - Dotyk: każdy gracz ma strefę na ekranie z własnymi przyciskami (duże, multi-touch).
-- Klawiatura: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H (domyślnie). Każdy klawisz można zmienić (`MenuScene`, `KeysScene`): w menu klika się klawisz gracza i naciska nowy, a w trakcie meczu robi się to przez ustawienia; zajęty klawisz zamienia się miejscami ze starym. Zarezerwowane: Esc, Ctrl, Alt, Meta, F1–F12 (skróty przeglądarki).
+- Klawiatura: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H, P4 numeryczna 8456+0 (domyślnie). Każdy klawisz można zmienić (`MenuScene`, `KeysScene`): w menu klika się klawisz gracza i naciska nowy, a w trakcie meczu robi się to przez ustawienia; zajęty klawisz zamienia się miejscami ze starym. Zarezerwowane: Esc, Ctrl, Alt, Meta, F1–F12 (skróty przeglądarki).
 - Dotyk: jeden gracz ma krzyżak w lewym dolnym rogu, a akcję w prawym (pod kciukami); przy większej liczbie graczy każdy ma swoją część dolnej krawędzi. Krzyżak po lewej (strzałki góra/dół przechylone jak oś głębi ogrodu),
   duży przycisk akcji z klamerką po prawej, obwódka w kolorze szopa. Cały krzyżak to jedna strefa dotyku: liczy się najbliższa strzałka
   (z małą martwą strefą w środku), przycisk akcji ma dodatkowy margines dotyku (`TOUCH_ACTION_SLOP`). Przytrzymanie = kolejne kroki,
