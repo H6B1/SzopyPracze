@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GATE_COL, WIRE_ROW } from '../config';
 import { Rng } from '../core/rng';
+import { drawLitter } from './drawLitter';
 import { drawHouse, HOUSE_DEPTH_DX, HOUSE_DEPTH_DY, type HouseAnchors } from './drawHouse';
 import { drawBush, drawCrank, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawTree, drawWire } from './drawProps';
 import { gardenGrid, lineSlotCols, type GardenGrid } from './gardenGrid';
@@ -45,7 +46,7 @@ export const CRANK_Y = 62; // height of the crank on its pole
 
 /**
  * Separate static layers, so moving objects can be sorted between them by their ground y:
- * `ground` (lawn, house, side fences), `line` (drying line, at its ground y) and `front` (front fence and gates).
+ * `ground` (lawn, house, back of the side fences), `line` (drying line and the side fences in front of it, at its ground y) and `front` (front fence and gates).
  */
 export interface YardLayers {
   ground: G;
@@ -63,6 +64,7 @@ export const FRONT_LAYER_Y = GARDEN_FRONT_Y;
 
 const GATE_W = CELL_W - 26;
 const WIRE_SAG = 14;
+const SIDE_POST_SPACING = 76; // between the posts of the side fences
 const POLE_INSET = 0.3; // poles stand this many cells inside the garden's side edges
 const WIRE_HEIGHT = 124; // wire height above the ground
 
@@ -145,6 +147,7 @@ export function drawYards(layers: YardLayers, styles: YardStyle[]): YardAnchors[
 
   // 1) lawns
   grids.forEach((grid, i) => drawGround(g, grid, rngs[i]));
+  grids.forEach((grid, i) => drawLitter(g, grid, 0, grid.cols, new Rng(200 + i)));
 
   // 2a) trees stand behind the back fence, in the gaps between the houses (one per yard, at its right boundary)
   grids.forEach((grid, i) => {
@@ -177,10 +180,16 @@ export function drawYards(layers: YardLayers, styles: YardStyle[]): YardAnchors[
     drawFlowers(g, rightPatch.x - 8, rightPatch.y, style.flowerColors, 4, rng);
   });
 
-  // 4) side fences on the yard boundaries (one shared fence between neighbours), back to front
-  for (let j = 0; j <= n; j++) {
-    drawFenceRun(g, first.pointAt(j * first.cols, YARD_DEPTH), first.pointAt(j * first.cols, 0), 76);
-  }
+  // 4) side fences on the yard boundaries (one shared fence between neighbours), back to front. The part next to
+  // the drying line and in front of it is drawn after the poles (see 6), split at a post so the joint is hidden
+  const sideFences = Array.from({ length: n + 1 }, (_, j) => {
+    const back = first.pointAt(j * first.cols, YARD_DEPTH);
+    const front = first.pointAt(j * first.cols, 0);
+    const spans = Math.round(Math.hypot(front.x - back.x, front.y - back.y) / SIDE_POST_SPACING);
+    const split = Math.floor((spans * (lineGroundY(first) - back.y)) / (front.y - back.y)) / spans; // last post behind the poles
+    return { back, joint: { x: back.x + (front.x - back.x) * split, y: back.y + (front.y - back.y) * split }, front };
+  });
+  for (const f of sideFences) drawFenceRun(g, f.back, f.joint, SIDE_POST_SPACING);
 
   // 5) drying line with poles and pegs
   const lineG = layers.line;
@@ -220,7 +229,10 @@ export function drawYards(layers: YardLayers, styles: YardStyle[]): YardAnchors[
     return { grid, door: houses[i].door, window: houses[i].window, houseX: (houses[i].x0 + houses[i].x1) / 2, lineSlots, cover: { x0: poleXl, x1: poleXr, y: topY + 8 }, gate };
   });
 
-  // 6) front fences with a gate per yard (drawn last: closest to the viewer)
+  // 6) the front part of the side fences covers the poles standing right behind it
+  for (const f of sideFences) drawFenceRun(lineG, f.joint, f.front, SIDE_POST_SPACING);
+
+  // 7) front fences with a gate per yard (drawn last: closest to the viewer)
   const frontG = layers.front;
   grids.forEach((grid) => {
     const gateX = grid.corner(GATE_COL + 0.5, grid.rows).x;

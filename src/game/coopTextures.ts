@@ -77,7 +77,7 @@ function drawBreadTable(g: G): void {
 }
 
 /** Coat rack: a pole on a round foot with two arms; the jackets hang on it as images of their own. */
-export const RACK_SIZE = { w: 110, h: 140, foot: { x: 55, y: 130 }, hooks: [{ x: 24, y: 34 }, { x: 86, y: 34 }] };
+export const RACK_SIZE = { w: 110, h: 140, foot: { x: 55, y: 130 }, hooks: [{ x: 24, y: 34 }, { x: 86, y: 34 }, { x: 36, y: 66 }, { x: 74, y: 66 }] };
 
 function drawRack(g: G): void {
   const { foot, hooks } = RACK_SIZE;

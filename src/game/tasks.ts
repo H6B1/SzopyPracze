@@ -24,9 +24,6 @@ export type TaskKind =
   | 'deliver'
   | 'returnDirty';
 
-/** Why there is nothing to do right now. */
-export type WaitKind = 'waitWash' | 'waitDry' | 'waitDirty' | 'waitIced' | 'waitFrozen' | 'waitThaw';
-
 export interface Task extends CellPos {
   kind: TaskKind;
 }
@@ -36,7 +33,6 @@ export interface TaskSource {
   position(player: number): CellPos;
   /** Useful things to do, the ones the action prefers first. */
   tasks(player: number): Task[];
-  waiting(player: number): WaitKind;
   /** Whether a raccoon can step from a cell in a direction. */
   canStep(from: CellPos, dir: Dir): boolean;
   wallBetween(a: CellPos, b: CellPos): boolean;

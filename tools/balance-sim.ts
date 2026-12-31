@@ -107,7 +107,7 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace, useCover
   const slots = lineSlotCols().map((col) => ({ col, row: WIRE_ROW }));
   const m = new YardModel(new Rng(seed), new Rng(seed ^ 0x5bd1e995), tempo, slots);
   const obstacles = new ObstacleScheduler(new Rng((seed ^ 0x5bd1e995) + 1), tempo, ALL_ON);
-  const traffic = new Traffic(new Rng((seed ^ 0x5bd1e995) + 3), 1);
+  const traffic = new Traffic(new Rng((seed ^ 0x5bd1e995) + 3), { far: ['carTeal'], near: ['carTeal'] });
   let busy = 0;
   let kids = -1; // s since the kids with the ball were announced
   let delivered = 0;

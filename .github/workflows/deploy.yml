@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # push the version tag
   pages: write
   id-token: write
 concurrency:
@@ -13,16 +13,50 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.version.outputs.artifact }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # all tags, to pick the next version
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Pick the version
+        id: version
+        run: |
+          # A re-run of an already tagged commit keeps its tag.
+          current=$(git tag --points-at HEAD -l 'v[0-9]*' --sort=-v:refname | head -n 1)
+          if [ -n "$current" ]; then
+            version=${current#v}
+          else
+            # Next patch after the latest tag, unless package.json is already ahead (new minor/major).
+            latest=$(git tag -l 'v[0-9]*' --sort=-v:refname | head -n 1)
+            latest=${latest#v}
+            next=0.0.0
+            if [ -n "$latest" ]; then next=${latest%.*}.$((${latest##*.} + 1)); fi
+            base=$(node -p "require('./package.json').version")
+            version=$(printf '%s\n' "$next" "$base" | sort -V | tail -n 1)
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "artifact=szopy-pracze-v$version" >> "$GITHUB_OUTPUT"
       - run: npm run build
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+      - name: Tag the build
+        if: github.ref == 'refs/heads/main'
+        env:
+          TAG: v${{ steps.version.outputs.version }}
+        run: |
+          if [ -z "$(git tag -l "$TAG")" ]; then
+            git tag "$TAG"
+            git push origin "$TAG"
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: ${{ steps.version.outputs.artifact }}
           path: dist
   deploy:
     needs: build
@@ -33,3 +67,5 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}

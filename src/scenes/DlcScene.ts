@@ -5,7 +5,8 @@ import { centerDesign, COVER_ALL, onViewChange } from '../core/view';
 import { t } from '../i18n';
 import { createButton } from '../ui/Button';
 import { addIcon, ICON } from '../ui/icons';
-import { createStepSlider } from '../ui/StepSlider';
+import { drawPanel } from '../ui/box';
+import { createStepper } from '../ui/Stepper';
 import { UI, UI_FONT } from '../ui/theme';
 
 const PANEL_W = 1000;
@@ -15,6 +16,7 @@ const ROW_H = 126;
 const FOOT_H = 140;
 const PANEL_H = HEAD_H + DLC_IDS.length * ROW_H + FOOT_H;
 const TEXT_W = 480;
+const STEPPER_W = 260;
 
 const DLC_ICONS: Record<DlcId, string> = { disasters: ICON.disaster, cracow: ICON.smog, winter: ICON.snow, pigeons: ICON.pigeon, foam: ICON.foam };
 
@@ -41,8 +43,7 @@ export class DlcScene extends Phaser.Scene {
     // dim the menu and swallow clicks outside the panel
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, COVER_ALL, COVER_ALL, UI.dim, 0.5).setInteractive();
     const g = this.add.graphics();
-    g.fillStyle(UI.panel, 0.97).fillRoundedRect(cx - PANEL_W / 2, top, PANEL_W, PANEL_H, 30);
-    g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - PANEL_W / 2, top, PANEL_W, PANEL_H, 30);
+    drawPanel(g, cx - PANEL_W / 2, top, PANEL_W, PANEL_H, 30, UI.panel);
     this.add.text(cx, top + 66, t('dlc.title'), { fontFamily: UI_FONT, fontSize: '56px', color: UI.titleCss, fontStyle: 'bold' }).setOrigin(0.5);
 
     DLC_IDS.forEach((id, i) => {
@@ -52,14 +53,14 @@ export class DlcScene extends Phaser.Scene {
       const info = this.add.text(left + 92, 0, t(`dlcInfo.${id}`), { fontFamily: UI_FONT, fontSize: '26px', color: UI.inkCss, wordWrap: { width: TEXT_W } }).setAlpha(0.8);
       title.y = y - (title.height + info.height) / 2;
       info.y = title.y + title.height;
-      createStepSlider(this, {
-        x: cx + 190,
+      createStepper(this, {
+        x: cx + PANEL_W / 2 - PAD - STEPPER_W / 2,
         y,
-        width: 150,
+        width: STEPPER_W,
         labels: [t('settings.off'), t('settings.on')],
         index: session.dlc[id] ? 1 : 0,
         labelSize: 34,
-        onChange: (k) => {
+        onChange: (k: number) => {
           session.dlc[id] = k === 1;
           saveSession();
         },

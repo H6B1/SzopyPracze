@@ -1,15 +1,20 @@
 import Phaser from 'phaser';
 import { COVER_ALL, VIEW } from '../core/view';
-import { BALL_FLIGHT_TIME, BIRD_CROSS_TIME, TRAFFIC_CROSS_TIME } from '../config';
+import { BALL_FLIGHT_TIME, BIRD_CROSS_TIME, SLOW_VEHICLE, TRAFFIC_CROSS_TIME } from '../config';
 import { audio } from '../audio/AudioEngine';
 import type { Obstacle } from '../game/ObstacleScheduler';
 import type { TrafficCar } from '../game/Traffic';
-import { BUS_W, TEX } from '../game/textures';
+import { TEX } from '../game/textures';
+import { BUS_W, PLOUGH_BEACON, PLOUGH_BLADE_DX, vehicleOriginY, VEHICLES, vehicleTexture } from '../game/vehicles';
 import type { YardAnchors } from '../scene/drawYard';
 import { LANE_Y } from '../scene/drawStreet';
+import { LOOK } from '../scene/season';
+import { RoadSnow } from './RoadSnow';
+import { SNOW_TEX, WAVE_FRAMES } from './snowTextures';
 import { SchoolBus, type KidSpot } from './SchoolBus';
 import { FENCE_Y, YARD_SHEAR, YARD_WIDTH } from '../scene/layout';
 
+const OFFSCREEN = 170; // px past the edge of the screen where crossing things start and end (half of the longest vehicle)
 const CAR_DEPTH = 1300; // above the front fence, below the touch pads
 const SKY_DEPTH = 1000; // bird, ball, splashes: above the yards
 const RAIN_DEPTH = 1050;
@@ -17,6 +22,14 @@ const MUD = 0x7a5a3a;
 const BIRD_Y = 400;
 const DROPPING_FALL_TIME = 0.6; // s for a bird dropping to fall onto the line
 const RAIN_DARKNESS = 0.18;
+const SNOW_DARKNESS = 0.08;
+const DROPS = { rain: 70, snow: 120 }; // falling over each yard; the snowfall must stand out from the flakes of winter
+const SNOW = 0xffffff;
+const CLOD_EVERY = 0.07; // s between the clods of snow flying off the plough
+const CLOD_TIME = 0.55; // s a clod flies
+const CLODS_PER_SLOT = 3;
+const WAVE_FRAME_TIME = 0.09;
+const BEACON = 0xffb020;
 const KIDS = 3; // little raccoons getting off the school bus
 const BUS_PAD_CLEARANCE = 340; // distance of a bus stop beside the outer pads from their center
 const KID_SPREAD = 120; // px between a kicking kid and a kid just playing next to it
@@ -27,6 +40,8 @@ const PUDDLE_FADE = 0.6; // alpha per second while puddles form or dry up
 export interface ObstacleHits {
   hasPuddle(yard: number): boolean;
   carSplash(yard: number): number[];
+  /** The snow thrown by the plough comes down in the yard. */
+  ploughSnow(yard: number): void;
   birdAim(yard: number): number;
   /** Whether something hangs in the slot (the dropping stops on it instead of falling to the lawn). */
   slotTaken(yard: number, slot: number): boolean;
@@ -49,6 +64,7 @@ interface Crossing {
   reachX: (yard: number) => number; // x where a yard counts as reached
   onReach: (yard: number) => void;
   update?: (dt: number) => void;
+  onGone?: () => void;
 }
 
 interface RainDrop {
@@ -66,6 +82,7 @@ export class ObstacleFx {
   private readonly rainGfx: Phaser.GameObjects.Graphics;
   private rain: { drops: RainDrop[]; ranges: [number, number][] } | null = null;
   private bus: SchoolBus | null = null;
+  private readonly roadSnow: RoadSnow | null;
   private readonly droppings: { img: Phaser.GameObjects.Image; from: { x: number; y: number }; to: { x: number; y: number }; t: number; yard: number; slot: number }[] = [];
   /** The coming ball is kicked by the kids of the school bus (otherwise thrown directly, if a bus is still busy). */
   private ballByBus = false;
@@ -74,7 +91,10 @@ export class ObstacleFx {
     private readonly scene: Phaser.Scene,
     private readonly yards: YardAnchors[],
     private readonly hits: ObstacleHits,
+    /** Snow stays on the road until a plough comes (winter). */
+    ploughs: boolean,
   ) {
+    this.roadSnow = ploughs ? new RoadSnow(scene) : null;
     this.darkness = scene.add.rectangle(0, 0, COVER_ALL, COVER_ALL, 0x1d2a3a, 1).setAlpha(0).setDepth(RAIN_DEPTH - 1);
     this.rainGfx = scene.add.graphics().setDepth(RAIN_DEPTH);
     // puddles lie on the road right in front of the houses
@@ -104,7 +124,7 @@ export class ObstacleFx {
         this.bus = new SchoolBus(this.scene, spots, (yard) => this.kick(yard), this.busStopX(spots));
       }
     }
-    if (o.type === 'rain') this.scene.tweens.add({ targets: this.darkness, alpha: RAIN_DARKNESS, duration: 1500 });
+    if (o.type === 'rain') this.scene.tweens.add({ targets: this.darkness, alpha: LOOK.snow ? SNOW_DARKNESS : RAIN_DARKNESS, duration: 1500 });
   }
 
   start(o: Obstacle, targets: number[]): void {
@@ -116,6 +136,7 @@ export class ObstacleFx {
         this.ballByBus = false;
         return;
       case 'rain':
+        this.roadSnow?.pileUp();
         return this.startRain(targets);
       default:
         return; // wind is drawn by effects/Wind
@@ -139,11 +160,11 @@ export class ObstacleFx {
     onReach: (yard: number) => void,
     dir: 1 | -1 = 1,
   ): Crossing {
-    const img = this.scene.add.image(dir === 1 ? VIEW.left - 140 : VIEW.right + 140, y, texture).setDepth(depth);
+    const img = this.scene.add.image(dir === 1 ? VIEW.left - OFFSCREEN : VIEW.right + OFFSCREEN, y, texture).setDepth(depth);
     const c: Crossing = {
       img,
       dir,
-      speed: (VIEW.right - VIEW.left + 280) / time,
+      speed: (VIEW.right - VIEW.left + 2 * OFFSCREEN) / time,
       pending: [...targets].sort((a, b) => this.yardCenterX(a) - this.yardCenterX(b)),
       reachX: (yard) => this.yardCenterX(yard),
       onReach,
@@ -153,15 +174,18 @@ export class ObstacleFx {
   }
 
   /** A street car; in the lane next to the sidewalk it splashes every yard that has a rain puddle in front. */
-  addCar({ lane, variant }: TrafficCar): void {
+  addCar({ lane, vehicle }: TrafficCar): void {
+    const texture = vehicleTexture(vehicle);
+    const originY = vehicleOriginY(vehicle);
     const all = this.yards.map((_, i) => i);
     if (lane === 'near') {
       // driving left, closer to the viewer: never reaches the puddles
-      this.cross(TEX.car(variant), LANE_Y.near, CAR_DEPTH + 2, TRAFFIC_CROSS_TIME.near, [], () => {}, -1).img.setOrigin(0.5, 0.8).setFlipX(true);
+      this.cross(texture, LANE_Y.near, CAR_DEPTH + 2, TRAFFIC_CROSS_TIME.near, [], () => {}, -1).img.setOrigin(0.5, originY).setFlipX(true);
       return;
     }
     if (all.some((i) => this.hits.hasPuddle(i))) audio.play('carHorn');
-    const car = this.cross(TEX.car(variant), LANE_Y.far, CAR_DEPTH, TRAFFIC_CROSS_TIME.far, all, (yard) => {
+    const time = TRAFFIC_CROSS_TIME.far * (VEHICLES[vehicle].slow ? SLOW_VEHICLE : 1);
+    const car = this.cross(texture, LANE_Y.far, CAR_DEPTH, time, all, (yard) => {
       if (!this.hits.hasPuddle(yard)) return;
       const puddle = this.puddles[yard];
       audio.play('splash');
@@ -170,8 +194,76 @@ export class ObstacleFx {
       }
       for (const slot of this.hits.carSplash(yard)) this.splash(car.img.x, FENCE_Y, this.slotPoint(yard, slot), MUD, 14);
     });
-    car.img.setOrigin(0.5, 0.8);
+    car.img.setOrigin(0.5, originY);
     car.reachX = (yard) => this.puddles[yard].x; // splashes when it drives through the puddle
+  }
+
+  /** The snow plough clears the lane by the sidewalk and throws the snow over the fences, into every yard it passes. */
+  addPlough(): void {
+    audio.play('plough');
+    const all = this.yards.map((_, i) => i);
+    const plough = this.cross(vehicleTexture('snowPlough'), LANE_Y.far, CAR_DEPTH, TRAFFIC_CROSS_TIME.far * SLOW_VEHICLE, all, (yard) => {
+      audio.play('snowThrow');
+      const covered = this.hits.covered(yard);
+      this.yards[yard].lineSlots.forEach((s, slot) => {
+        const to = covered ? { x: s.pegX, y: s.pegY - 14 } : this.slotPoint(yard, slot);
+        for (let k = 0; k < CLODS_PER_SLOT; k++) {
+          this.throwClod(this.bladeTop(plough.img), { x: to.x + Phaser.Math.Between(-26, 26), y: to.y + Phaser.Math.Between(-16, 16) }, 130, 1.3);
+        }
+      });
+      this.scene.time.delayedCall(CLOD_TIME * 1000, () => this.hits.ploughSnow(yard)); // when the clods come down
+    });
+    plough.img.setOrigin(0.5, vehicleOriginY('snowPlough'));
+    plough.reachX = (yard) => this.slotPoint(yard, 1).x - PLOUGH_BLADE_DX;
+    const beacon = this.scene.add.image(0, 0, TEX.drop).setTint(BEACON).setScale(2.2).setDepth(CAR_DEPTH + 1);
+    const wave = this.scene.add.image(0, 0, SNOW_TEX.wave(0)).setOrigin(0.93, 0.97).setDepth(CAR_DEPTH - 0.5); // thrown to the far side: behind the plough
+    let time = 0;
+    let clods = 0;
+    plough.update = (dt) => {
+      const { x, y } = plough.img;
+      time += dt;
+      beacon.setPosition(x + PLOUGH_BEACON.x, y + PLOUGH_BEACON.y).setAlpha(time % 0.4 < 0.2 ? 0.9 : 0.15);
+      const blade = x + PLOUGH_BLADE_DX;
+      this.roadSnow?.wipe(blade);
+      wave
+        .setTexture(SNOW_TEX.wave(Math.floor(time / WAVE_FRAME_TIME) % WAVE_FRAMES))
+        .setPosition(blade + 14, y + 6)
+        .setScale(1, 1 + Math.sin(time * 14) * 0.05);
+      for (clods += dt; clods >= CLOD_EVERY; clods -= CLOD_EVERY) {
+        const from = this.bladeTop(plough.img);
+        this.throwClod(from, { x: from.x + Phaser.Math.Between(-150, 60), y: FENCE_Y + Phaser.Math.Between(-70, 20) }, Phaser.Math.Between(50, 120), Phaser.Math.FloatBetween(0.5, 1));
+      }
+    };
+    plough.onGone = () => {
+      beacon.destroy();
+      wave.destroy();
+      this.roadSnow?.melt();
+    };
+  }
+
+  /** The crest of the snow wave, where the clods come off. */
+  private bladeTop(plough: Phaser.GameObjects.Image): { x: number; y: number } {
+    return { x: plough.x + PLOUGH_BLADE_DX - 110, y: plough.y - 130 };
+  }
+
+  /** A clod of snow flying in an arc (`height` px over the straight line) and bursting where it lands. */
+  private throwClod(from: { x: number; y: number }, to: { x: number; y: number }, height: number, scale: number): void {
+    const img = this.scene.add.image(from.x, from.y, SNOW_TEX.clod).setDepth(SKY_DEPTH).setScale(scale);
+    const flight = { t: 0 };
+    this.scene.tweens.add({
+      targets: flight,
+      t: 1,
+      duration: CLOD_TIME * 1000 * Phaser.Math.FloatBetween(0.85, 1.1),
+      onUpdate: () => {
+        img.x = from.x + (to.x - from.x) * flight.t;
+        img.y = from.y + (to.y - from.y) * flight.t - Math.sin(Math.PI * flight.t) * height;
+        img.angle = flight.t * 200;
+      },
+      onComplete: () => {
+        this.scene.tweens.add({ targets: img, scaleX: scale * 1.7, scaleY: scale * 0.5, angle: 0, alpha: 0, duration: 450, onComplete: () => img.destroy() });
+        for (let k = 0; k < 3; k++) this.splash(to.x, to.y, { x: to.x + Phaser.Math.Between(-34, 34), y: to.y + Phaser.Math.Between(-30, 10) }, SNOW, 0, 'flake');
+      },
+    });
   }
 
   private startBird(targets: number[]): void {
@@ -268,7 +360,7 @@ export class ObstacleFx {
     const from = { x: this.kickX(yard), y: FENCE_Y + 20 };
     const s = this.yards[yard].lineSlots;
     const to = { x: (s[0].pegX + s[s.length - 1].pegX) / 2, y: s[0].pegY + 30 };
-    const ball = this.scene.add.image(from.x, from.y, TEX.ball).setDepth(SKY_DEPTH);
+    const ball = this.scene.add.image(from.x, from.y, LOOK.snow ? TEX.snowball : TEX.ball).setDepth(SKY_DEPTH);
     const flight = { t: 0 };
     this.scene.tweens.add({
       targets: flight,
@@ -289,12 +381,12 @@ export class ObstacleFx {
   }
 
   /** Drops flying from (x, y) to a target point; `count` 0 = a quick spray in place. */
-  private splash(x: number, y: number, to: { x: number; y: number }, color: number, count: number, spread = true): void {
+  private splash(x: number, y: number, to: { x: number; y: number }, color: number, count: number, texture: string = TEX.drop): void {
     const n = Math.max(1, count);
     for (let k = 0; k < n; k++) {
-      const d = this.scene.add.image(x, y, TEX.drop).setTint(color).setDepth(SKY_DEPTH).setScale(spread ? Phaser.Math.FloatBetween(0.6, 1.3) : 1.4);
-      const tx = to.x + (spread && count > 0 ? Phaser.Math.Between(-30, 30) : 0);
-      const ty = to.y + (spread && count > 0 ? Phaser.Math.Between(-25, 25) : 0);
+      const d = this.scene.add.image(x, y, texture).setTint(color).setDepth(SKY_DEPTH).setScale(Phaser.Math.FloatBetween(0.6, 1.3) * (texture === TEX.drop ? 1 : 1.5));
+      const tx = to.x + (count > 0 ? Phaser.Math.Between(-30, 30) : 0);
+      const ty = to.y + (count > 0 ? Phaser.Math.Between(-25, 25) : 0);
       this.scene.tweens.add({
         targets: d,
         x: tx,
@@ -313,7 +405,7 @@ export class ObstacleFx {
     });
     const drops: RainDrop[] = [];
     for (const [a, b] of ranges) {
-      for (let k = 0; k < 70; k++) drops.push({ x: Phaser.Math.Between(a, b), y: Phaser.Math.Between(100, FENCE_Y), speed: Phaser.Math.Between(700, 950) });
+      for (let k = 0; k < (LOOK.snow ? DROPS.snow : DROPS.rain); k++) drops.push({ x: Phaser.Math.Between(a, b), y: Phaser.Math.Between(100, FENCE_Y), speed: LOOK.snow ? Phaser.Math.Between(120, 220) : Phaser.Math.Between(700, 950) });
     }
     this.rain = { drops, ranges };
   }
@@ -324,13 +416,15 @@ export class ObstacleFx {
       c.img.x += c.speed * c.dir * dt;
       c.update?.(dt);
       while (c.pending.length && c.img.x >= c.reachX(c.pending[0])) c.onReach(c.pending.shift()!);
-      if (c.img.x > VIEW.right + 140 || c.img.x < VIEW.left - 140) {
+      if (c.img.x > VIEW.right + OFFSCREEN || c.img.x < VIEW.left - OFFSCREEN) {
+        c.onGone?.();
         c.img.destroy();
         this.crossings.splice(i, 1);
       }
     }
 
     this.updateDroppings(dt);
+    this.roadSnow?.update(dt);
     for (const yard of this.bus?.playing ?? []) {
       if (!this.hits.guarded(yard)) continue;
       this.bus!.scare(yard);
@@ -345,6 +439,7 @@ export class ObstacleFx {
     if (this.rain) {
       const g = this.rainGfx.clear();
       g.lineStyle(3, 0xd7ecf7, 0.75);
+      g.fillStyle(0xffffff, 0.95);
       for (const d of this.rain.drops) {
         d.y += d.speed * dt;
         d.x += d.speed * dt * 0.12;
@@ -353,7 +448,9 @@ export class ObstacleFx {
           d.x = Phaser.Math.Between(a, b);
           d.y = Phaser.Math.Between(80, 140);
         }
-        g.lineBetween(d.x, d.y, d.x + 3, d.y + 22);
+        // snowflakes sway as they fall (the speed tells them apart)
+        if (LOOK.snow) g.fillCircle(d.x + Math.sin(d.y / 40 + d.speed) * 14, d.y, 3 + (d.speed % 3));
+        else g.lineBetween(d.x, d.y, d.x + 3, d.y + 22);
       }
     }
   }

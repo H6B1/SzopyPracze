@@ -11,7 +11,10 @@ import { ResultsScene } from './scenes/ResultsScene';
 import { SettingsScene } from './scenes/SettingsScene';
 import { ObstaclesScene } from './scenes/ObstaclesScene';
 import { DlcScene } from './scenes/DlcScene';
+import { KeysScene } from './scenes/KeysScene';
+import { TutorialScene } from './scenes/TutorialScene';
 import { ModeScene } from './scenes/ModeScene';
+import { SeasonWheelScene } from './scenes/SeasonWheelScene';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -23,10 +26,10 @@ const game = new Phaser.Game({
     mode: Phaser.Scale.EXPAND, // fills the whole window, see core/view.ts
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  fps: { target: session.fps }, // 30 by default, changeable in the settings overlay
-  input: { activePointers: 6 }, // multi-touch for up to 3 players
+  fps: { target: session.fps }, // DEFAULT_FPS at first, changeable in the settings overlay
+  input: { activePointers: 8 }, // multi-touch for up to 4 players (two thumbs each)
   audio: { noAudio: true }, // all sound goes through our own Web Audio engine (src/audio)
-  scene: [BootScene, ModeScene, MenuScene, GameScene, ResultsScene, SettingsScene, ObstaclesScene, DlcScene],
+  scene: [BootScene, ModeScene, MenuScene, GameScene, ResultsScene, SeasonWheelScene, SettingsScene, KeysScene, ObstaclesScene, TutorialScene, DlcScene],
 });
 
 installRotateHint();

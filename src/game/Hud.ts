@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { audio } from '../audio/AudioEngine';
-import { COOP_STARS_PER_MIN, RACCOON_COLORS } from '../config';
-import { session } from '../core/session';
+import { coopStarsPerMin, RACCOON_COLORS } from '../config';
+import { activePlayerCount, session } from '../core/session';
 import { t } from '../i18n';
 import type { GameLayout } from '../scene/gameLayout';
 import { PAL } from '../scene/palette';
+import { drawPanel } from '../ui/box';
 import { UI, UI_FONT } from '../ui/theme';
 import { COOP_TEX, STAR_SIZE } from './coopTextures';
 import { TEX } from './textures';
@@ -34,6 +35,8 @@ export class Hud {
   /** Co-op only: the stars earned so far, lit one by one during the match. */
   private stars: Phaser.GameObjects.Image[] = [];
 
+  private readonly needs = coopStarsPerMin(activePlayerCount());
+
   /** `lit`: stars already shown as earned (when the HUD is rebuilt during a match). */
   constructor(private readonly scene: Phaser.Scene, players: HudPlayer[], layout: GameLayout, teamScore = false, public lit = 0) {
     const { w, hud, safe } = layout;
@@ -41,10 +44,17 @@ export class Hud {
     const clockX = w - safe.right - CLOCK_RIGHT * hud;
     this.shown = players.map(() => -1);
 
+    // each chip above its yard; when the last one would reach the clock, they are spread evenly instead
+    const n = players.length - 1;
+    const half = (CHIP_W / 2) * hud;
+    const fit = (i: number): number => {
+      const last = clockX - (CLOCK_W / 2 + GAP) * hud - half - (n - i) * (CHIP_W + GAP) * hud;
+      return Math.max(safe.left + GAP * hud + half + i * (CHIP_W + GAP) * hud, Math.min(players[i].x, last));
+    };
+    const spread = n > 0 && fit(n) < players[n].x;
+
     this.scores = players.map((p, i) => {
-      const half = (CHIP_W / 2) * hud;
-      const last = clockX - (CLOCK_W / 2 + GAP) * hud - half - (players.length - 1 - i) * (CHIP_W + GAP) * hud;
-      const x = Math.max(safe.left + GAP * hud + half + i * (CHIP_W + GAP) * hud, Math.min(p.x, last));
+      const x = spread ? fit(0) + ((fit(n) - fit(0)) * i) / n : fit(i);
       const score = this.text(22, 0, 40);
       // the player's raccoon peeking out of the chip, with the player number
       const g = this.panel(CHIP_W, 64, UI.panel);
@@ -59,7 +69,7 @@ export class Hud {
 
     if (teamScore) {
       this.team = this.text(0, 0, 34);
-      this.stars = COOP_STARS_PER_MIN.map((_, k) => scene.add.image((k - 1) * (STAR_PX + 4), 60, COOP_TEX.star(k < lit)).setScale(STAR_PX / STAR_SIZE));
+      this.stars = this.needs.map((_, k) => scene.add.image((k - 1) * (STAR_PX + 4), 60, COOP_TEX.star(k < lit)).setScale(STAR_PX / STAR_SIZE));
       this.part(clockX, y + 75 * hud, hud, [this.panel(220, 60, UI.accent), this.team, ...this.stars]);
     }
   }
@@ -70,9 +80,7 @@ export class Hud {
 
   private panel(w: number, h: number, fill: number): Phaser.GameObjects.Graphics {
     const g = this.scene.add.graphics();
-    g.fillStyle(UI.ink, UI.shadowAlpha).fillRoundedRect(-w / 2, -h / 2 + 5, w, h, 24);
-    g.fillStyle(fill, 0.95).fillRoundedRect(-w / 2, -h / 2, w, h, 24);
-    g.lineStyle(5, UI.ink, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 24);
+    drawPanel(g, -w / 2, -h / 2, w, h, 24, fill, { drop: 5 });
     return g;
   }
 
@@ -88,7 +96,7 @@ export class Hud {
     });
     const total = scores.reduce((a, b) => a + b, 0);
     this.team?.setText(`${t('hud.team')}: ${total}`);
-    const earned = COOP_STARS_PER_MIN.filter((need) => total >= need * session.durationMin).length;
+    const earned = this.needs.filter((need) => total >= need * session.durationMin).length;
     while (this.lit < Math.min(earned, this.stars.length)) {
       const star = this.stars[this.lit++].setTexture(COOP_TEX.star(true));
       audio.play('deliver');

@@ -14,12 +14,16 @@ export type Sfx =
   | 'busHorn'
   | 'kids'
   | 'splash'
+  | 'plough'
+  | 'snowThrow'
   | 'bird'
   | 'splat'
   | 'ball'
   | 'thunder'
   | 'sun'
+  | 'rainbow'
   | 'tick'
+  | 'wheelTick'
   | 'timeUp'
   | 'load'
   | 'washDone'
@@ -198,6 +202,12 @@ class AudioEngine {
         this.tone(196, 0.5, 'sawtooth', 0.1, 0.45);
         this.tone(247, 0.5, 'sawtooth', 0.08, 0.45);
         return;
+      case 'plough':
+        // a growling engine and the beeps of the beacon
+        this.tone(70, 1.4, 'sawtooth', 0.14, 0, 90);
+        return [0, 0.4, 0.8].forEach((at) => this.tone(880, 0.18, 'square', 0.05, at));
+      case 'snowThrow':
+        return this.burst(0.7, 'bandpass', 1400, 0.45, 0, 400);
       case 'kids':
         // happy squeaks of the little raccoons
         [1320, 1560, 1180, 1760].forEach((f, i) => this.tone(f, 0.09, 'triangle', 0.18, i * 0.12, f * 1.25));
@@ -218,10 +228,15 @@ class AudioEngine {
         // warm, bright rising chord: the sun comes out
         [392, 523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.6 - i * 0.06, 'sine', 0.22, i * 0.09));
         return this.tone(1568, 0.5, 'triangle', 0.08, 0.45, 2093);
+      case 'rainbow':
+        // a glittering scale up and down, one note per color and back
+        return [523, 587, 659, 784, 880, 1047, 880, 1047, 1319].forEach((f, i) => this.tone(f, 0.45, 'triangle', 0.16, i * 0.08));
       case 'thunder':
         return this.burst(1.8, 'lowpass', 400, 0.7, 0, 60);
       case 'tick':
         return this.tone(1200, 0.04, 'square', 0.08);
+      case 'wheelTick':
+        return this.tone(420, 0.07, 'sine', 0.14, 0, 340); // a soft tap of the pointer on a peg
       case 'load':
         // the washer door: a thump and a click
         this.tone(160, 0.14, 'sine', 0.4, 0, 110);

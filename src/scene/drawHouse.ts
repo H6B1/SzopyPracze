@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { DEPTH_DX_PER_DY } from './layout';
 import { PAL, shade } from './palette';
+import { snowCap } from './drawProps';
+import { LOOK } from './season';
 import { box, line, poly, type Pt } from './shapes';
 import type { YardStyle } from './yardStyle';
 
@@ -63,6 +65,15 @@ function drawSlope(g: G, eaveFront: Pt, ridgeFront: Pt, color: number): void {
   const ra = p(1, 0);
   const rb = p(1, 1);
   line(g, ra[0], ra[1] + 5, rb[0], rb[1] + 5, 6, shade(color, 1.28), 0.9); // lit ridge cap
+  if (LOOK.snow) {
+    // snow lies on the upper part of the slope, with a ragged lower edge
+    const edge = [1, 0.8, 0.66, 0.4, 0.2, 0].map((u, k) => p(k % 2 ? 0.42 : 0.6, u));
+    poly(g, [p(1, 0), p(1, 1), ...edge], 0xffffff, null, 0, 0.95);
+    for (let u = 0.1; u < 1; u += 0.2) {
+      const [ex, ey] = p(0, u);
+      snowCap(g, ex, ey - 2, 26);
+    }
+  }
 }
 
 /**
@@ -169,6 +180,7 @@ export function drawHouse(g: G, doorCenterX: number, baseY: number, style: YardS
     // top face with the flue opening
     poly(g, [[pl[0] - 3, topY], [pr[0] + 3, topY], [pr[0] + ox + 3, topY - oy], [pl[0] + ox - 3, topY - oy]], shade(PAL.wood, 1.25));
     poly(g, [[pl[0] + 6, topY - 1], [pr[0] - 4, topY - 1], [pr[0] - 4 + ox * 0.8, topY - oy * 0.8], [pl[0] + 6 + ox * 0.8, topY - oy * 0.8]], PAL.outline, null, 0, 0.85);
+    if (LOOK.snow) snowCap(g, (pl[0] + pr[0]) / 2 + ox / 2, topY - oy / 2 - 3, pr[0] - pl[0] + 6);
   }
 
   // --- stoop and door (the helper walks out of it) ---
@@ -204,7 +216,8 @@ export function drawHouse(g: G, doorCenterX: number, baseY: number, style: YardS
   poly(g, [[win.x + 8, win.y + win.h - 5], [win.x + 20, win.y + 12], [win.x + 28, win.y + 12], [win.x + 16, win.y + win.h - 5]], 0xffffff, null, 0, 0.3);
   // flower box under the window
   box(g, win.x - 10, win.y + win.h + 6, win.w + 20, 12, style.accentColor);
-  for (let i = 0; i < 5; i++) {
+  if (LOOK.snow) snowCap(g, win.x + win.w / 2, win.y + win.h + 5, win.w + 18);
+  for (let i = 0; LOOK.flowers && i < 5; i++) {
     const fx = win.x - 4 + i * ((win.w + 8) / 4);
     g.fillStyle(PAL.hillNearLine, 1).fillCircle(fx, win.y + win.h + 5, 5);
     g.fillStyle(style.flowerColors[i % style.flowerColors.length], 1).fillCircle(fx, win.y + win.h, 4);

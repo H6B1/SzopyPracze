@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import { AVAILABLE_LANGUAGES, FPS_OPTIONS, GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { saveSession, session } from '../core/session';
+import { saveSession, session, touchOnly } from '../core/session';
 import { getLanguage, setLanguage, t } from '../i18n';
 import type { TranslationKey } from '../i18n/en';
 import { audio } from '../audio/AudioEngine';
 import { createButton } from '../ui/Button';
-import { createStepSlider } from '../ui/StepSlider';
+import { createStepper } from '../ui/Stepper';
 import { centerDesign, COVER_ALL, onViewChange } from '../core/view';
+import { drawPanel } from '../ui/box';
 import { UI, UI_FONT } from '../ui/theme';
 
 interface SettingsData {
@@ -15,10 +16,13 @@ interface SettingsData {
 
 const FONT = UI_FONT;
 const DARK = UI.inkCss;
-const PANEL_W = 1000;
-const PAD = 70; // inner horizontal padding of the panel
-const SLIDER_X = GAME_WIDTH / 2 - 10; // sliders start right of the labels
-const SLIDER_W = 180;
+const PANEL_W = 900;
+const PAD = 60; // inner horizontal padding of the panel
+const ROW_H = 80;
+const FIRST_ROW = 160; // relative to the panel top
+const LABEL_FONT = 34;
+const CONTROL_W = 380;
+const CONTROL_X = GAME_WIDTH / 2 + PANEL_W / 2 - PAD - CONTROL_W / 2; // the controls end at the right padding
 
 /** Settings overlay launched over any scene (which stays paused underneath). */
 export class SettingsScene extends Phaser.Scene {
@@ -33,14 +37,18 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   create(): void {
-    centerDesign(this, { w: PANEL_W + 40, h: 860 });
-    onViewChange(this, () => centerDesign(this, { w: PANEL_W + 40, h: 860 }));
     const inGame = this.from === 'Game';
     const cx = GAME_WIDTH / 2;
     const canFullscreen = this.sys.game.device.fullscreen.available;
-    const panelH = canFullscreen ? 830 : 730;
+    const withKeys = !touchOnly || session.players.some((p) => p.controls === 'keyboard');
+    const rows = 5 + (canFullscreen ? 1 : 0) + (withKeys ? 1 : 0);
+    const buttonsAt = FIRST_ROW + (rows - 1) * ROW_H + 120;
+    const panelH = buttonsAt + 85;
+    const fit = () => centerDesign(this, { w: PANEL_W + 40, h: panelH + 30 });
+    fit();
+    onViewChange(this, fit);
     const top = (GAME_HEIGHT - panelH) / 2;
-    const buttonsY = top + panelH - 85;
+    const buttonsY = top + buttonsAt;
     // in game the two bottom buttons sit side by side, otherwise Close is centered
     const closeX = inGame ? cx + 200 : cx;
 
@@ -48,29 +56,27 @@ export class SettingsScene extends Phaser.Scene {
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, COVER_ALL, COVER_ALL, UI.dim, 0.5).setInteractive();
 
     const g = this.add.graphics();
-    g.fillStyle(UI.panel, 0.97).fillRoundedRect(cx - PANEL_W / 2, top, PANEL_W, panelH, 30);
-    g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - PANEL_W / 2, top, PANEL_W, panelH, 30);
+    drawPanel(g, cx - PANEL_W / 2, top, PANEL_W, panelH, 30, UI.panel);
 
     this.add
-      .text(cx, top + 70, t('settings.title'), { fontFamily: FONT, fontSize: '60px', color: UI.titleCss, fontStyle: 'bold' })
+      .text(cx, top + 68, t('settings.title'), { fontFamily: FONT, fontSize: '50px', color: UI.titleCss, fontStyle: 'bold' })
       .setOrigin(0.5);
 
     const left = cx - PANEL_W / 2 + PAD;
-    const row = (
-      y: number,
-      label: string,
-      options: { label: string; selected: boolean; apply: () => void }[],
-      commitOnRelease = false,
-    ) => {
-      this.add.text(left, y, label, { fontFamily: FONT, fontSize: '44px', color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
-      createStepSlider(this, {
-        x: SLIDER_X,
-        y,
-        width: SLIDER_W,
+    let nextY = top + FIRST_ROW;
+    const rowLabel = (label: string): number => {
+      const y = nextY;
+      nextY += ROW_H;
+      this.add.text(left, y, label, { fontFamily: FONT, fontSize: `${LABEL_FONT}px`, color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
+      return y;
+    };
+    const row = (label: string, options: { label: string; selected: boolean; apply: () => void }[]) => {
+      createStepper(this, {
+        x: CONTROL_X,
+        y: rowLabel(label),
+        width: CONTROL_W,
         labels: options.map((o) => o.label),
         index: Math.max(0, options.findIndex((o) => o.selected)),
-        labelSize: 36,
-        commitOnRelease,
         onChange: (i) => {
           options[i].apply();
           saveSession();
@@ -82,7 +88,6 @@ export class SettingsScene extends Phaser.Scene {
 
     // language: the scene underneath is rebuilt in the new language (except a running game)
     row(
-      top + 190,
       t('menu.language'),
       AVAILABLE_LANGUAGES.map((lang) => ({
         label: t(`lang.${lang}` as TranslationKey),
@@ -94,10 +99,8 @@ export class SettingsScene extends Phaser.Scene {
           this.scene.restart({ from: this.from });
         },
       })),
-      true,
     );
     row(
-      top + 290,
       t('menu.fps'),
       FPS_OPTIONS.map((n) => ({
         label: `${n} FPS`,
@@ -108,20 +111,40 @@ export class SettingsScene extends Phaser.Scene {
         },
       })),
     );
-    row(top + 390, t('settings.music'), onOff(session.musicOn, (on) => {
+    row(t('settings.music'), onOff(session.musicOn, (on) => {
       session.musicOn = on;
       audio.setMusic(on);
     }));
-    row(top + 490, t('settings.sounds'), onOff(session.soundsOn, (on) => {
+    row(t('settings.sounds'), onOff(session.soundsOn, (on) => {
       session.soundsOn = on;
       audio.setSounds(on);
     }));
+    createButton(this, {
+      x: CONTROL_X,
+      y: rowLabel(t('settings.tutorial')),
+      width: CONTROL_W,
+      height: 60,
+      label: t('settings.tutorialShow'),
+      fontSize: 30,
+      onClick: () => this.scene.start('Tutorial', { from: this.from }),
+    });
     if (canFullscreen) {
-      // applied on release: browsers only allow fullscreen from a direct user gesture
-      row(top + 590, t('settings.fullscreen'), onOff(this.scale.isFullscreen, (on) => {
+      row(t('settings.fullscreen'), onOff(this.scale.isFullscreen, (on) => {
         if (on) this.scale.startFullscreen();
         else this.scale.stopFullscreen();
-      }), true);
+      }));
+    }
+
+    if (withKeys) {
+      createButton(this, {
+        x: CONTROL_X,
+        y: rowLabel(t('settings.keys')),
+        width: CONTROL_W,
+        height: 60,
+        label: t('settings.keysChange'),
+        fontSize: 30,
+        onClick: () => this.scene.start('Keys', { from: this.from }),
+      });
     }
 
     if (inGame) {
@@ -129,9 +152,9 @@ export class SettingsScene extends Phaser.Scene {
         x: cx - 200,
         y: buttonsY,
         width: 360,
-        height: 90,
+        height: 80,
         label: t('settings.toMenu'),
-        fontSize: 40,
+        fontSize: 34,
         onClick: () => {
           this.scene.stop(this.from);
           this.scene.start('Menu');
@@ -143,9 +166,9 @@ export class SettingsScene extends Phaser.Scene {
       x: closeX,
       y: buttonsY,
       width: 360,
-      height: 90,
+      height: 80,
       label: t('settings.close'),
-      fontSize: 40,
+      fontSize: 34,
       fill: UI.accent,
       onClick: () => this.close(),
     });

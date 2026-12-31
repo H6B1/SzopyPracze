@@ -1,12 +1,13 @@
 /**
- * Co-op balance simulation: two greedy bots (one prefers the house, one the garden) play CoopModel headless.
- * Run: npm run sim:coop  (prints the average team score per difficulty level)
+ * Co-op balance simulation: 2 to 4 greedy bots (every other one prefers the garden, the rest the house) play CoopModel headless.
+ * Run: npm run sim:coop [-- players]  (prints the average team score per difficulty level)
  */
 import {
   BUS_ARRIVE_TIME,
   COOP_COLS,
   COOP_GARDEN_COL,
   COOP_LAUNDRY_COL,
+  COOP_PLAYER_OPTIONS,
   COOP_ROOM_DOOR_ROW,
   COOP_ROWS,
   HELP_OPTIONS,
@@ -66,9 +67,9 @@ function standNext([col, row]: readonly [number, number]): CellPos[] {
   );
 }
 
-/** Where a bot wants to stand next: the model's targets (next to them for stations); the two split house and garden. */
+/** Where a bot wants to stand next: the model's targets (next to them for stations); they split house and garden. */
 function goals(m: CoopModel, i: number): CellPos[] | null {
-  const garden = i === 1;
+  const garden = i % 2 === 1;
   const all = m.tasks(i);
   const urgent = all.find((c) => isUrgent(c) || c.kind === 'uncover');
   if (urgent) return [urgent];
@@ -80,10 +81,10 @@ function goals(m: CoopModel, i: number): CellPos[] | null {
   return m.players[i].carrying[0]?.state === 'dirty' ? [{ col: COOP_LAUNDRY_COL - 1, row: COOP_ROOM_DOOR_ROW }] : null;
 }
 
-function play(tempo: number, minutes: number, seed: number, pace: Pace, hazards: Record<ObstacleOption, boolean>): number {
-  const m = new CoopModel(new Rng(seed), new Rng(seed ^ 0x5bd1e995), tempo);
+function play(tempo: number, minutes: number, seed: number, pace: Pace, hazards: Record<ObstacleOption, boolean>, players: number): number {
+  const m = new CoopModel(new Rng(seed), new Rng(seed ^ 0x5bd1e995), tempo, true, 1, players);
   const obstacles = new ObstacleScheduler(new Rng((seed ^ 0x5bd1e995) + 1), tempo, hazards);
-  const busy = [0, 0];
+  const busy = Array.from({ length: players }, () => 0);
   let kids = -1; // s since the kids with the ball were announced
   for (let time = 0; time < minutes * 60; time += DT) {
     for (const { phase, obstacle } of obstacles.update(DT)) {
@@ -117,7 +118,7 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace, hazards:
     }
     m.update(DT);
     m.takeEvents();
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < players; i++) {
       busy[i] -= DT;
       if (busy[i] > 0) continue;
       const g = goals(m, i);
@@ -141,12 +142,13 @@ function play(tempo: number, minutes: number, seed: number, pace: Pace, hazards:
 
 // the game's default (hazards off) and everything switched on
 const HELPS_ONLY = Object.fromEntries(Object.keys(ALL_ON).map((o) => [o, (HELP_OPTIONS as readonly string[]).includes(o) && o !== 'friend'])) as Record<ObstacleOption, boolean>;
-for (const [label, hazards] of [['default', HELPS_ONLY], ['all hazards', { ...ALL_ON, friend: false }]] as const) {
+const only = Number(process.argv[2]); // npm run sim:coop -- 4: that team size alone (much faster)
+for (const players of COOP_PLAYER_OPTIONS.filter((n) => !only || n === only)) for (const [label, hazards] of [['default', HELPS_ONLY], ['all hazards', { ...ALL_ON, friend: false }]] as const) {
   for (const minutes of [MATCH_DURATIONS_MIN[0], MATCH_DURATIONS_MIN[2]]) {
-    console.log(`Co-op match ${minutes} min, ${label}, ${RUNS} seeds`);
+    console.log(`Co-op ${players} players, match ${minutes} min, ${label}, ${RUNS} seeds`);
     for (const pace of PACES) {
       for (const tempo of TEMPO_OPTIONS) {
-        const scores = Array.from({ length: RUNS }, (_, k) => play(tempo, minutes, 1000 + k * 77, pace, hazards));
+        const scores = Array.from({ length: RUNS }, (_, k) => play(tempo, minutes, 1000 + k * 77, pace, hazards, players));
         const avg = scores.reduce((a, b) => a + b, 0) / RUNS;
         console.log(`${pace.name.padEnd(8)} tempo ${String(tempo).padEnd(4)} team score avg ${avg.toFixed(1).padStart(6)}  min ${Math.min(...scores)}  max ${Math.max(...scores)}`);
       }

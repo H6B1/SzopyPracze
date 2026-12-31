@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { VIEW } from '../core/view';
 import { CLOUD_COUNT, CLOUD_DRIFT_SPEED, CLOUD_SHAPE_COUNT } from '../config';
 import { Rng } from '../core/rng';
+import { paintLater } from '../art/lazy';
 
 interface Blob {
   cx: number;
@@ -18,6 +19,7 @@ export function skyY(y: number): number {
   return VIEW.top <= 0 ? y : VIEW.top + y * SKY_SQUEEZE;
 }
 const SKY_SQUEEZE = 0.6;
+const FADE_TIME = 1.5; // s for the clouds to melt away
 const PAD = 24;
 
 /** Random cloud outline: a handful of overlapping ellipses, sometimes with a flat bottom. */
@@ -107,7 +109,7 @@ function drawCloudCanvas(rng: Rng): HTMLCanvasElement {
 export function createCloudTextures(scene: Phaser.Scene): void {
   for (let i = 0; i < CLOUD_SHAPE_COUNT; i++) {
     const key = `cloud${i}`;
-    if (!scene.textures.exists(key)) scene.textures.addCanvas(key, drawCloudCanvas(new Rng(9100 + i * 31)));
+    paintLater(scene.textures, key, () => scene.textures.addCanvas(key, drawCloudCanvas(new Rng(9100 + i * 31))));
   }
 }
 
@@ -115,6 +117,7 @@ interface CloudSprite {
   img: Phaser.GameObjects.Image;
   lane: number; // index into LANES, keeps clouds from piling up
   depthFactor: number; // bigger/closer clouds move faster
+  alpha: number; // when the clouds are not hidden
 }
 
 /** Saved cloud layout, so a restarted scene (e.g. the menu) keeps its sky. */
@@ -128,16 +131,20 @@ export interface CloudState {
 
 /** Sky clouds: drift very slowly; wind pushes them (light: slowly, strong: fast). */
 export class Clouds {
+  /** The clouds melt away (for the rainbow) and come back when it's off again. */
+  hidden = false;
+  private visibility = 1;
   private readonly sprites: CloudSprite[] = [];
 
   constructor(scene: Phaser.Scene, depth: number, restore?: CloudState[]) {
     for (let i = 0; i < CLOUD_COUNT; i++) {
       const img = scene.add.image(0, 0, 'cloud0').setDepth(depth);
-      this.sprites.push({ img, lane: i % LANES.length, depthFactor: 1 });
+      this.sprites.push({ img, lane: i % LANES.length, depthFactor: 1, alpha: 1 });
       const saved = restore?.[i];
       if (saved) {
         img.setTexture(saved.texture).setPosition(saved.x, saved.y).setScale(saved.scale).setAlpha(saved.alpha);
         this.sprites[i].depthFactor = saved.scale;
+        this.sprites[i].alpha = saved.alpha;
       } else {
         this.respawn(this.sprites[i], VIEW.left + (i / CLOUD_COUNT) * (VIEW.right - VIEW.left) + Phaser.Math.FloatBetween(-80, 80));
       }
@@ -152,13 +159,16 @@ export class Clouds {
     const scale = Phaser.Math.FloatBetween(0.85, 1.15);
     s.depthFactor = scale;
     s.img.setTexture(`cloud${Phaser.Math.Between(0, CLOUD_SHAPE_COUNT - 1)}`);
-    s.img.setScale(scale).setAlpha(Phaser.Math.FloatBetween(0.85, 1));
+    s.alpha = Phaser.Math.FloatBetween(0.85, 1);
+    s.img.setScale(scale).setAlpha(s.alpha * this.visibility);
     s.img.setPosition(x, skyY(LANES[s.lane]) + Phaser.Math.FloatBetween(-15, 15));
   }
 
   update(deltaMs: number, windPush: number): void {
     const dt = Math.min(deltaMs, 100) / 1000;
+    this.visibility = Phaser.Math.Clamp(this.visibility + (this.hidden ? -dt : dt) / FADE_TIME, 0, 1);
     for (const s of this.sprites) {
+      s.img.setAlpha(s.alpha * this.visibility);
       s.img.x += (CLOUD_DRIFT_SPEED + windPush) * s.depthFactor * dt;
       if (s.img.x - s.img.displayWidth / 2 > VIEW.right + 40) {
         this.respawn(s, VIEW.left - s.img.displayWidth / 2 - 20);

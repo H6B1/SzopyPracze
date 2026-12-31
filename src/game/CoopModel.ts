@@ -1,7 +1,6 @@
 import {
   CLOTHES,
   COOP_ALL_FROZEN_TIME,
-  COOP_BASKET_CAPACITY,
   COOP_BREAD_CELL,
   COOP_CHUTE_CELL,
   COOP_COLS,
@@ -27,14 +26,15 @@ import {
   COOP_STAIRS_COL,
   COOP_START,
   COOP_START_PILES,
+  COOP_TEAMS,
   COOP_THAW_TIME,
   COOP_WASH_TIME,
-  COOP_WASHER_CAPACITY,
   COOP_WASHER_CELL,
   COOP_WASHER_START_DELAY,
   COOP_WINTER_START,
-  COOP_WIRE_ROW,
+  COOP_WIRE_ROWS,
   type ClothesType,
+  type CoopTeam,
 } from '../config';
 import { Rng } from '../core/rng';
 import { exposeToClimate, MILD, type Climate } from './climate';
@@ -44,7 +44,7 @@ import { PigeonGang } from './pigeons';
 import { ClothesLine, dropAll, type ClothesItem, type PlacedLaundry } from './ClothesLine';
 import type { DisasterTarget } from './disasters';
 import { Gate } from './Gate';
-import { STEPS, type Task, type TaskSource, type WaitKind } from './tasks';
+import { STEPS, type Task, type TaskSource } from './tasks';
 import type { CellPos, Dir } from './YardModel';
 
 type Cell = readonly [number, number];
@@ -110,7 +110,7 @@ export function coopWallBetween(a: CellPos, b: CellPos): boolean {
 }
 
 /**
- * Game state of the co-op mode, made to be as simple as possible: two raccoons, one laundry, four steps.
+ * Game state of the co-op mode, made to be as simple as possible: two to four raccoons, one laundry, four steps.
  * Dirty clothes (piles in the room) go into the washer, which starts by itself when full. One press takes the whole
  * wash out in a basket, the basket goes to the line, and the dry things go from the line into the ready basket.
  * The clean basket takes wet and dry clothes together, so there is always something to do and nothing can go wrong.
@@ -119,7 +119,7 @@ export function coopWallBetween(a: CellPos, b: CellPos): boolean {
 export class CoopModel implements TaskSource, DisasterTarget {
   readonly players: CoopPlayer[];
   readonly piles: Pile[] = [];
-  /** The drying line in the garden, with the weather (same as in versus). */
+  /** The drying line in the garden (a bigger team has two, under one cover), with the weather (same as in versus). */
   readonly line: ClothesLine;
   readonly gate = new Gate({ col: COOP_GATE_COL, row: COOP_ROWS - 1 });
   score = 0;
@@ -129,6 +129,8 @@ export class CoopModel implements TaskSource, DisasterTarget {
   readonly foam: Foam | null;
   /** Locusts are about: the raccoons in the garden should run into the house. */
   private locusts = false;
+  /** Points for handing clothes in are multiplied by this (more under a rainbow). */
+  deliverMultiplier = 1;
 
   // washer
   readonly washer: ClothesItem[] = [];
@@ -149,6 +151,8 @@ export class CoopModel implements TaskSource, DisasterTarget {
   /** Counts the arrivals (each one is a new bus for the view). */
   arrivals = 0;
   private kidsLeft: number;
+  /** What the house is like for this many players. */
+  readonly team: CoopTeam;
   private nextId = 1;
   private events: CoopEvent[] = [];
 
@@ -158,11 +162,15 @@ export class CoopModel implements TaskSource, DisasterTarget {
     obstacleRng: Rng,
     private readonly tempo: number,
     puddles = true,
+    /** Drying speed of the season. */
+    dryRate = 1,
+    players = 2,
     private readonly climate: Climate = MILD,
     extras: Extras = NO_EXTRAS,
   ) {
+    this.team = COOP_TEAMS[players];
     this.stations = [...STATIONS, ...(climate.winter ? [COOP_RACK_CELL] : []), ...(extras.pigeons ? [COOP_BREAD_CELL] : [])];
-    this.players = (climate.winter ? COOP_WINTER_START : COOP_START).map(([col, row]) => ({
+    this.players = (climate.winter ? COOP_WINTER_START : COOP_START).slice(0, players).map(([col, row]) => ({
       pos: { col, row },
       carrying: [],
       jacket: false,
@@ -175,15 +183,16 @@ export class CoopModel implements TaskSource, DisasterTarget {
     this.line = new ClothesLine(
       obstacleRng,
       tempo,
-      COOP_LINE_COLS.map((col) => ({ col, row: COOP_WIRE_ROW })),
-      { row: COOP_WIRE_ROW + 1, minCol: COOP_GARDEN_COL, maxCol: COOP_COLS - 1 },
+      COOP_WIRE_ROWS.slice(0, this.team.lines).flatMap((row) => COOP_LINE_COLS.map((col) => ({ col, row }))),
+      { row: COOP_WIRE_ROWS[0] + 1, minCol: COOP_GARDEN_COL, maxCol: COOP_COLS - 1 },
       puddles,
+      dryRate * this.team.speed,
     );
     for (const [col, row, count] of COOP_START_PILES) {
       for (let i = 0; i < count; i++) this.addDirty(col, row);
     }
-    this.washTotal = COOP_WASH_TIME / tempo;
-    this.kidsLeft = COOP_KIDS_INTERVAL / tempo;
+    this.washTotal = COOP_WASH_TIME / tempo / this.team.speed;
+    this.kidsLeft = COOP_KIDS_INTERVAL / tempo / this.team.laundry;
     this.pigeons = extras.pigeons ? new PigeonGang(new Rng(extras.seed), () => this.pigeonPrey(), COOP_PIGEON_CELLS) : null;
     const washerFront = { col: COOP_WASHER_CELL[0], row: COOP_WASHER_CELL[1] + 1 };
     this.foam = extras.foam ? new Foam(new Rng(extras.seed + 1), washerFront, (from, dir) => this.canStep(from, dir)) : null;
@@ -357,7 +366,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
   /** Dirty things that still fit into the washer, counting the ones already on the way in somebody's paws. */
   private washerRoom(): number {
     if (this.washerState !== 'open') return 0;
-    return COOP_WASHER_CAPACITY - this.washer.length - this.players.reduce((n, p) => n + (p.carrying[0]?.state === 'dirty' ? p.carrying.length : 0), 0);
+    return this.team.washer - this.washer.length - this.players.reduce((n, p) => n + (p.carrying[0]?.state === 'dirty' ? p.carrying.length : 0), 0);
   }
 
   /** Things can be laid down anywhere but under the line, at the crank, at the gate and next to a station. */
@@ -410,7 +419,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
     }
 
     if (held[0]?.state === 'dirty') {
-      if (this.isNext(player, COOP_WASHER_CELL) && this.washerState === 'open' && this.washer.length < COOP_WASHER_CAPACITY) {
+      if (this.isNext(player, COOP_WASHER_CELL) && this.washerState === 'open' && this.washer.length < this.team.washer) {
         const item = held.pop()!;
         this.washer.push(item);
         this.startLeft = COOP_WASHER_START_DELAY;
@@ -422,12 +431,12 @@ export class CoopModel implements TaskSource, DisasterTarget {
       return event('putDown', item);
     }
 
-    const room = held.length < COOP_BASKET_CAPACITY;
+    const room = held.length < this.team.basket;
     const g = this.line.groundAt(col, row);
     if (g >= 0 && room && (held.length === 0 || this.line.ground[g].item.state !== 'dirty')) {
       const e = take(this.line.ground.splice(g, 1)[0].item, 'pickUp');
       // a whole basket laid down is picked up again at once
-      while (e.item!.state !== 'dirty' && held.length < COOP_BASKET_CAPACITY) {
+      while (e.item!.state !== 'dirty' && held.length < this.team.basket) {
         const i = this.line.groundAt(col, row);
         if (i < 0 || this.line.ground[i].item.state === 'dirty') break;
         held.push(this.line.ground.splice(i, 1)[0].item);
@@ -476,11 +485,11 @@ export class CoopModel implements TaskSource, DisasterTarget {
       const dry = held.filter((i) => i.state === 'dry');
       if (dry.length === 0) return null;
       held.splice(0, held.length, ...held.filter((i) => i.state !== 'dry'));
-      const points = dry.reduce((sum, i) => sum + CLOTHES[i.type].points, 0) * COOP_POINTS_MULTIPLIER;
+      const points = dry.reduce((sum, i) => sum + CLOTHES[i.type].points, 0) * COOP_POINTS_MULTIPLIER * this.deliverMultiplier;
       return event('deliver', dry[0], points);
     }
     if (this.isNext(player, COOP_WASHER_CELL) && this.washerState === 'open' && this.washer.length === 0) {
-      if (held.length > COOP_WASHER_CAPACITY || held.some((i) => i.state !== 'wet')) return null;
+      if (held.length > this.team.washer || held.some((i) => i.state !== 'wet')) return null;
       this.washer.push(...held.splice(0));
       this.washerState = 'done';
       return event('putBack', this.washer[0]);
@@ -520,7 +529,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
     const at = (kind: Task['kind'], { col, row }: CellPos): Task => ({ kind, col, row });
     const station = (kind: Task['kind'], [col, row]: Cell): Task => ({ kind, col, row });
     if (held[0]?.state === 'dirty') return this.washerState === 'open' ? [station('load', COOP_WASHER_CELL)] : [];
-    const room = held.length < COOP_BASKET_CAPACITY;
+    const room = held.length < this.team.basket;
     const slots = this.line.slots;
     if (held.some((i) => i.state === 'wet')) {
       const free = slots.filter((s) => !s.item);
@@ -537,17 +546,6 @@ export class CoopModel implements TaskSource, DisasterTarget {
     if (this.washerState === 'done') collect.push(station('takeWash', COOP_WASHER_CELL));
     if (this.washerRoom() > 0) collect.push(...this.piles.map((p) => at('takeDirty', p)));
     return collect;
-  }
-
-  waiting(player: number): WaitKind {
-    const { carrying: held, frozen, pos } = this.players[player];
-    if (frozen) return this.outdoors().includes(pos) ? 'waitFrozen' : 'waitThaw';
-    if (held[0]?.iced && held[0].state === 'wet') return 'waitIced';
-    if (held[0]?.state === 'dirty') return 'waitWash';
-    if (held.length > 0) return 'waitDry';
-    if (this.washerState === 'washing' || this.washer.length > 0) return 'waitWash';
-    if (this.line.slots.some((s) => s.item?.iced)) return 'waitIced';
-    return this.line.slots.some((s) => s.item) ? 'waitDry' : 'waitDirty';
   }
 
   private addDirty(col: number, row: number): void {
@@ -585,7 +583,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
     for (let k = 0; k < kids; k++) items += between(COOP_KIDS_ITEMS);
     this.arrival = { kids, items, left: COOP_KIDS_TIME, total: COOP_KIDS_TIME };
     this.arrivals++;
-    this.kidsLeft += COOP_KIDS_INTERVAL / this.tempo;
+    this.kidsLeft += COOP_KIDS_INTERVAL / this.tempo / this.team.laundry;
   }
 
   /** Whether any dirty thing is still around that could join the wash. */
@@ -597,7 +595,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
   private updateWasher(dt: number): void {
     if (this.washerState === 'open') {
       // starts when full, or with less when there is nothing more to wash
-      if (this.washer.length === 0 || (this.washer.length < COOP_WASHER_CAPACITY && this.moreDirty())) return;
+      if (this.washer.length === 0 || (this.washer.length < this.team.washer && this.moreDirty())) return;
       this.startLeft -= dt;
       if (this.startLeft > 0) return;
       this.washerState = 'washing';

@@ -14,12 +14,13 @@ import {
   COOP_STAIRS_COL,
   COOP_STAIRS_TOP_ROW,
   COOP_WASHER_CELL,
-  COOP_WIRE_ROW,
+  COOP_WIRE_ROWS,
   GAME_WIDTH,
 } from '../config';
 import { Rng } from '../core/rng';
+import { drawLitter } from './drawLitter';
 import { drawBush, drawCrank, drawFenceRun, drawFlowers, drawGate, drawPeg, drawPole, drawTree, drawWire } from './drawProps';
-import { CRANK_Y, gateLeaf, type YardAnchors } from './drawYard';
+import { CRANK_Y, gateLeaf, type LineCoverAnchor, type YardAnchors } from './drawYard';
 import { gardenGrid, type GardenGrid, type Point } from './gardenGrid';
 import { CELL_H, CELL_W, DEPTH_DX_PER_DY, GARDEN_FRONT_Y, YARD_DEPTH } from './layout';
 import type { Piece } from './pieces';
@@ -34,7 +35,9 @@ export interface CoopAnchors {
   grid: GardenGrid;
   /** The garden part alone (for the obstacles, which only happen outside). */
   gardenGrid: GardenGrid;
-  /** Hanging spots on the line (absolute grid columns). */
+  /** The awning over each drying line; the crank at the first one works them all. */
+  covers: LineCoverAnchor[];
+  /** Hanging spots on the lines, in the order of the model's slots (absolute grid columns). */
   lineSlots: { col: number; row: number; pegX: number; pegY: number }[];
   /** Mouth of the laundry chute on the back wall of the room (clothes fall out of it). */
   chute: Point;
@@ -73,9 +76,9 @@ export function coopLeft(): number {
   return (GAME_WIDTH - (COOP_COLS * CELL_W + COOP_ROWS * CELL_H * 0.75)) / 2;
 }
 
-/** Ground y of the drying line poles: depth of the `line` layer. */
-export function coopLineGroundY(grid: GardenGrid): number {
-  return grid.cellCenter(0, COOP_WIRE_ROW).y + 14;
+/** Ground y of the poles of drying line `k` (see COOP_WIRE_ROWS): depth of its layer. */
+export function coopLineGroundY(grid: GardenGrid, k = 0): number {
+  return grid.cellCenter(0, COOP_WIRE_ROWS[k]).y + 14;
 }
 
 const toPts = (pts: Point[]): Pt[] => pts.map((p): Pt => [p.x, p.y]);
@@ -477,8 +480,36 @@ function backWall(g: G, grid: GardenGrid): Point {
   return mouth;
 }
 
-/** Draws the static co-op scene into the layers and returns where things are. */
-export function drawCoopScene(layers: { ground: G; line: G; front: G }): CoopAnchors {
+/** One drying line with its pegs, drawn into its own layer (the shadow onto the ground); `crank`: on its right pole. */
+function dryingLine(g: G, lineG: G, grid: GardenGrid, k: number, crank: boolean): { cover: LineCoverAnchor; slots: CoopAnchors['lineSlots'] } {
+  const row = COOP_WIRE_ROWS[k];
+  const x0 = grid.corner(COOP_GARDEN_COL + 1, row + 0.5).x;
+  const x1 = grid.corner(COOP_LINE_COLS[COOP_LINE_COLS.length - 1] + 1.5 - POLE_INSET, row + 0.5).x;
+  const groundY = coopLineGroundY(grid, k);
+  const topY = groundY - WIRE_HEIGHT;
+  drawPole(lineG, x0, topY, groundY);
+  drawPole(lineG, x1, topY, groundY);
+  if (crank) drawCrank(lineG, x1, groundY - CRANK_Y);
+  const wireY = (x: number) => topY + 8 + WIRE_SAG * Math.sin((Math.PI * (x - x0)) / (x1 - x0));
+  const steps = 28;
+  const pts = Array.from({ length: steps + 1 }, (_, i) => {
+    const x = x0 + ((x1 - x0) * i) / steps;
+    return { x, y: wireY(x) };
+  });
+  g.lineStyle(3, PAL.outline, 0.2).beginPath();
+  pts.forEach((p, i) => (i ? g.lineTo(p.x + 12, groundY + 4) : g.moveTo(p.x + 12, groundY + 4)));
+  g.strokePath();
+  drawWire(lineG, pts);
+  const slots = COOP_LINE_COLS.map((col) => {
+    const { x } = grid.cellCenter(col, row);
+    drawPeg(lineG, x, wireY(x));
+    return { col, row, pegX: x, pegY: wireY(x) };
+  });
+  return { cover: { x0, x1, y: topY + 8 }, slots };
+}
+
+/** Draws the static co-op scene into the layers (`lineLayers`: one per drying line) and returns where things are. */
+export function drawCoopScene(layers: { ground: G; front: G }, lineLayers: G[]): CoopAnchors {
   const g = layers.ground;
   const left = coopLeft();
   const grid = gardenGrid(left, COOP_COLS, COOP_ROWS);
@@ -493,6 +524,7 @@ export function drawCoopScene(layers: { ground: G; line: G; front: G }): CoopAnc
   drawFenceRun(g, strip(0, YARD_DEPTH), strip(COOP_GARDEN_COL, YARD_DEPTH));
   drawFenceRun(g, strip(0, YARD_DEPTH), strip(0, COOP_ROWS * CELL_H), 76);
   lawn(g, grid, COOP_GARDEN_COL, COOP_COLS, rng);
+  drawLitter(g, grid, COOP_GARDEN_COL, COOP_COLS, new Rng(200));
   drawTree(g, grid.pointAt(COOP_COLS - 0.6, YARD_DEPTH + 10).x, grid.pointAt(COOP_COLS - 0.6, YARD_DEPTH + 10).y, 'apple', 1.05);
   drawTree(g, grid.pointAt(COOP_GARDEN_COL + 1.6, YARD_DEPTH + 10).x, grid.pointAt(COOP_GARDEN_COL + 1.6, YARD_DEPTH + 10).y, 'oak', 0.95);
   drawFenceRun(g, grid.pointAt(COOP_GARDEN_COL, YARD_DEPTH), grid.pointAt(COOP_COLS, YARD_DEPTH));
@@ -515,30 +547,9 @@ export function drawCoopScene(layers: { ground: G; line: G; front: G }): CoopAnc
   frontEdge(g, grid);
   const gardenDoor = grid.corner(COOP_GARDEN_COL, COOP_GARDEN_DOOR_ROW + 0.5);
 
-  // drying line in the garden
-  const lineG = layers.line;
-  const poleXl = grid.corner(COOP_GARDEN_COL + 1, COOP_WIRE_ROW + 0.5).x;
-  const poleXr = grid.corner(COOP_LINE_COLS[COOP_LINE_COLS.length - 1] + 1.5 - POLE_INSET, COOP_WIRE_ROW + 0.5).x;
-  const groundY = coopLineGroundY(grid);
-  const topY = groundY - WIRE_HEIGHT;
-  drawPole(lineG, poleXl, topY, groundY);
-  drawPole(lineG, poleXr, topY, groundY);
-  drawCrank(lineG, poleXr, groundY - CRANK_Y);
-  const wireY = (x: number) => topY + 8 + WIRE_SAG * Math.sin((Math.PI * (x - poleXl)) / (poleXr - poleXl));
-  const steps = 28;
-  const pts = Array.from({ length: steps + 1 }, (_, k) => {
-    const x = poleXl + ((poleXr - poleXl) * k) / steps;
-    return { x, y: wireY(x) };
-  });
-  g.lineStyle(3, PAL.outline, 0.2).beginPath();
-  pts.forEach((p, k) => (k ? g.lineTo(p.x + 12, groundY + 4) : g.moveTo(p.x + 12, groundY + 4)));
-  g.strokePath();
-  drawWire(lineG, pts);
-  const lineSlots = COOP_LINE_COLS.map((col) => {
-    const cell = grid.cellCenter(col, COOP_WIRE_ROW);
-    drawPeg(lineG, cell.x, wireY(cell.x));
-    return { col, row: COOP_WIRE_ROW, pegX: cell.x, pegY: wireY(cell.x) };
-  });
+  // drying lines in the garden, one behind the other
+  const lines = lineLayers.map((lineG, k) => dryingLine(g, lineG, grid, k, k === 0));
+  const lineSlots = lines.flatMap((l) => l.slots);
 
   // front: the garden fence with a gate (the house is open to the front, like a doll's house)
   const front = layers.front;
@@ -573,8 +584,8 @@ export function drawCoopScene(layers: { ground: G; line: G; front: G }): CoopAnc
     window: { x: gardenDoor.x, y: gardenDoor.y - 60 },
     houseX: garden.corner(garden.cols / 2, COOP_ROWS).x,
     lineSlots: lineSlots.map((s) => ({ ...s, col: s.col - COOP_GARDEN_COL })),
-    cover: { x0: poleXl, x1: poleXr, y: topY + 8 },
+    cover: lines[0].cover,
     gate,
   };
-  return { grid, gardenGrid: garden, lineSlots, chute, fx, kidsRoute, stairs: (u) => stairsAt(grid, u), walls: wallPieces(grid), house: houseOutline(grid) };
+  return { grid, gardenGrid: garden, covers: lines.map((l) => l.cover), lineSlots, chute, fx, kidsRoute, stairs: (u) => stairsAt(grid, u), walls: wallPieces(grid), house: houseOutline(grid) };
 }

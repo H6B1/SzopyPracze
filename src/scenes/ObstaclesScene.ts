@@ -5,15 +5,16 @@ import { t } from '../i18n';
 import type { TranslationKey } from '../i18n/en';
 import { createButton } from '../ui/Button';
 import { addIcon, ICON } from '../ui/icons';
-import { createStepSlider } from '../ui/StepSlider';
+import { createStepper } from '../ui/Stepper';
 import { centerDesign, COVER_ALL, designPoint, onViewChange } from '../core/view';
+import { drawPanel } from '../ui/box';
 import { UI, UI_FONT } from '../ui/theme';
 
 const PANEL_W = 1000;
 const PANEL_H = 840;
 const PAD = 60; // inner horizontal padding of the panel
-const ROW_H = 78;
-const SLIDER_W = 150;
+const ROW_H = 74;
+const STEPPER_W = 310;
 const LIST_TOP = 110; // the scrolling list, relative to the panel top
 const LIST_BOTTOM = 150; // room for the close button under the list
 const SCROLL_SLOP = 10; // px a finger moves before it scrolls the list
@@ -41,35 +42,34 @@ export class ObstaclesScene extends Phaser.Scene {
     // dim the menu and swallow clicks outside the panel
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, COVER_ALL, COVER_ALL, UI.dim, 0.5).setInteractive();
     const g = this.add.graphics();
-    g.fillStyle(UI.panel, 0.97).fillRoundedRect(cx - PANEL_W / 2, top, PANEL_W, PANEL_H, 30);
-    g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - PANEL_W / 2, top, PANEL_W, PANEL_H, 30);
-    this.add.text(cx, top + 62, t('obstacles.title'), { fontFamily: UI_FONT, fontSize: '56px', color: UI.titleCss, fontStyle: 'bold' }).setOrigin(0.5);
+    drawPanel(g, cx - PANEL_W / 2, top, PANEL_W, PANEL_H, 30, UI.panel);
+    this.add.text(cx, top + 62, t('obstacles.title'), { fontFamily: UI_FONT, fontSize: '48px', color: UI.titleCss, fontStyle: 'bold' }).setOrigin(0.5);
 
     // the list: rows in a container, masked to the view and moved up and down
     const list = this.add.container(0, 0);
     const zones: Phaser.GameObjects.Zone[] = [];
     let y = viewTop + 30;
     const header = (key: TranslationKey) => {
-      list.add(this.add.text(left, y, t(key), { fontFamily: UI_FONT, fontSize: '30px', color: UI.inkCss, fontStyle: 'bold' }).setOrigin(0, 0.5).setAlpha(0.6));
+      list.add(this.add.text(left, y, t(key), { fontFamily: UI_FONT, fontSize: '26px', color: UI.inkCss, fontStyle: 'bold' }).setOrigin(0, 0.5).setAlpha(0.6));
       y += 55;
     };
     const row = (option: ObstacleOption) => {
-      list.add(addIcon(this, left + 30, y, ICON[option], 0.95));
-      list.add(this.add.text(left + 80, y, t(`option.${option}` as TranslationKey), { fontFamily: UI_FONT, fontSize: '38px', color: UI.inkCss, fontStyle: 'bold' }).setOrigin(0, 0.5));
-      const slider = createStepSlider(this, {
-        x: cx + 150,
+      list.add(addIcon(this, left + 30, y, option === 'rain' ? ICON.rainOrSnow : ICON[option], 0.95));
+      list.add(this.add.text(left + 80, y, t(`option.${option}`), { fontFamily: UI_FONT, fontSize: '32px', color: UI.inkCss, fontStyle: 'bold' }).setOrigin(0, 0.5));
+      const stepper = createStepper(this, {
+        x: cx + PANEL_W / 2 - PAD - STEPPER_W / 2,
         y,
-        width: SLIDER_W,
+        width: STEPPER_W,
+        height: 56,
         labels: [t('settings.off'), t('settings.on')],
         index: activeObstacles()[option] ? 1 : 0,
-        labelSize: 34,
         onChange: (i) => {
           activeObstacles()[option] = i === 1;
           saveSession();
         },
       });
-      list.add(slider.objects);
-      zones.push(slider.zone);
+      list.add(stepper.objects);
+      zones.push(...stepper.zones);
       y += ROW_H;
     };
 
@@ -106,7 +106,7 @@ export class ObstaclesScene extends Phaser.Scene {
     };
     scrollTo(0);
 
-    // drag anywhere in the list (also starting on a switch: it lets go when the finger moves up or down)
+    // drag anywhere in the list (also starting on a switch: an arrow ignores a press that moves)
     let drag: { id: number; startY: number; startScroll: number; active: boolean } | null = null;
     const inView = (p: Phaser.Math.Vector2) => p.y > viewTop && p.y < viewTop + viewH && Math.abs(p.x - cx) < PANEL_W / 2;
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
@@ -131,9 +131,9 @@ export class ObstaclesScene extends Phaser.Scene {
       x: cx,
       y: top + PANEL_H - 75,
       width: 360,
-      height: 90,
+      height: 80,
       label: t('settings.close'),
-      fontSize: 40,
+      fontSize: 34,
       fill: UI.accent,
       onClick: () => this.close(),
     });

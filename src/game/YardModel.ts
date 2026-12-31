@@ -31,7 +31,7 @@ import { PigeonGang } from './pigeons';
 import { ClothesLine, dropAll, type PlacedLaundry, type ClothesItem, type GroundItem, type LineSlot, type WindState } from './ClothesLine';
 import { Friend } from './Friend';
 import { Gate } from './Gate';
-import { STEPS, type Task, type TaskSource, type WaitKind } from './tasks';
+import { STEPS, type Task, type TaskSource } from './tasks';
 
 export type { ClothesItem, ClothesState, GroundItem, LineSlot, WindState } from './ClothesLine';
 
@@ -94,6 +94,8 @@ export class YardModel implements TaskSource, DisasterTarget {
   /** s until the player comes out of the house with bread for the pigeons (0: not looking for it). */
   private breadLeft = 0;
   score = 0;
+  /** Points for handing clothes in are multiplied by this (more under a rainbow). */
+  deliverMultiplier = 1;
   /** A friend visiting and helping (null when nobody is there). */
   friend: Friend | null = null;
   /** Things that happened without the player's action (the friend's work, scared kids) since the last `takeEvents()` (for popups and sounds). */
@@ -121,10 +123,12 @@ export class YardModel implements TaskSource, DisasterTarget {
     slotCells: { col: number; row: number }[],
     /** Whether rain leaves puddles that passing cars splash through. */
     puddles = true,
+    /** Drying speed of the season. */
+    dryRate = 1,
     private readonly climate: Climate = MILD,
     extras: Extras = NO_EXTRAS,
   ) {
-    this.line = new ClothesLine(obstacleRng, tempo, slotCells, { row: Math.min(GARDEN_ROWS - 1, WIRE_ROW + 1), minCol: 0, maxCol: GARDEN_COLS - 1 }, puddles);
+    this.line = new ClothesLine(obstacleRng, tempo, slotCells, { row: Math.min(GARDEN_ROWS - 1, WIRE_ROW + 1), minCol: 0, maxCol: GARDEN_COLS - 1 }, puddles, dryRate);
     this.player = { col: PLAYER_START_CELL[0], row: PLAYER_START_CELL[1] };
     for (let i = 0; i < START_WET_ITEMS; i++) this.cleanBasket.push(this.newItem('wet'));
     this.spawnLeft = FIRST_SPAWN_DELAY / tempo;
@@ -298,11 +302,6 @@ export class YardModel implements TaskSource, DisasterTarget {
     return out;
   }
 
-  waiting(): WaitKind {
-    if (this.slots.some((s) => s.item?.iced)) return 'waitIced';
-    return this.slots.some((s) => s.item) ? 'waitDry' : 'waitWash';
-  }
-
   /** Clothes can be laid down on any free lawn: not under the line, at the crank, at the gate or next to a station, where the action means something else. */
   private canLayDown(col: number, row: number): boolean {
     const byStation = STATION_CELLS.some(([c, r]) => Math.abs(c - col) + Math.abs(r - row) === 1);
@@ -398,7 +397,7 @@ export class YardModel implements TaskSource, DisasterTarget {
     if (this.carrying?.state === 'dry' && at(DRY_CRATE_CELL)) {
       const item = this.carrying;
       this.carrying = null;
-      return event('deliver', item, CLOTHES[item.type].points);
+      return event('deliver', item, CLOTHES[item.type].points * this.deliverMultiplier);
     }
 
     if (this.carrying && this.canLayDown(col, row)) {

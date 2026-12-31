@@ -3,7 +3,8 @@ import { audio, type Loop } from '../audio/AudioEngine';
 import { DISASTER_DURATION, DISASTER_STRIKE, DISASTER_WARNING_TIME, GARDEN_ROWS, LOCUST_BITE_POINTS, type DisasterType } from '../config';
 import { COVER_ALL, VIEW } from '../core/view';
 import { tornadoArrival, type Mishap } from '../game/disasters';
-import { CAR_PAINTS, TEX } from '../game/textures';
+import { TEX } from '../game/textures';
+import { vehicleOriginY, vehicleTexture, type Vehicle } from '../game/vehicles';
 import type { CellPos } from '../game/YardModel';
 import { t } from '../i18n';
 import { LANE_Y } from '../scene/drawStreet';
@@ -36,6 +37,7 @@ const HIC_EVERY = 1.7; // s
 const LOOP_OF: Partial<Record<DisasterType, Loop>> = { tornado: 'tornado', diesel: 'engines', locusts: 'swarm', sandstorm: 'wind', flood: 'flood' };
 
 const { FloatBetween, Clamp, Linear } = Phaser.Math;
+const DIESEL_CARS: Vehicle[] = ['carMustard', 'carTeal', 'carCoral', 'carViolet', 'carWhite'];
 
 /** Everything seen and heard of the natural disasters (what they do is up to game/disasters.ts). */
 export class DisasterFx {
@@ -187,8 +189,8 @@ export class DisasterFx {
     const smog = this.haze(0x15130f);
     const cars = Array.from({ length: DIESELS }, (_, i) => {
       const dir = i % 2 ? -1 : 1; // far lane to the right, near lane to the left
-      const img = this.scene.add.image(-9999, dir > 0 ? LANE_Y.far : LANE_Y.near, TEX.car(i % CAR_PAINTS.length));
-      img.setOrigin(0.5, 0.8).setFlipX(dir < 0).setTint(0xb0a080).setDepth(CAR_DEPTH + (dir > 0 ? 0 : 2));
+      const img = this.scene.add.image(-9999, dir > 0 ? LANE_Y.far : LANE_Y.near, vehicleTexture(DIESEL_CARS[i % DIESEL_CARS.length]));
+      img.setOrigin(0.5, vehicleOriginY(DIESEL_CARS[i % DIESEL_CARS.length])).setFlipX(dir < 0).setTint(0xb0a080).setDepth(CAR_DEPTH + (dir > 0 ? 0 : 2));
       return { img: this.keep(img), dir, start: i * DIESEL_GAP, puff: 0 };
     });
     return (dt) => {

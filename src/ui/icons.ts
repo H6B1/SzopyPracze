@@ -29,6 +29,7 @@ export const ICON = {
   arrowBack: 'icon-arrow-back',
   lock: 'icon-lock',
   keycap: 'icon-keycap',
+  keycapMid: 'icon-keycap-mid',
   keycapWide: 'icon-keycap-wide',
   rain: 'icon-rain',
   puddles: 'icon-puddles',
@@ -40,20 +41,39 @@ export const ICON = {
   friend: 'icon-friend',
   disaster: 'icon-disaster',
   smog: 'icon-smog',
-  snow: 'icon-snow',
   pigeon: 'icon-pigeon',
   foam: 'icon-foam',
+  rainbow: 'icon-rainbow',
+  snow: 'icon-snow',
+  plough: 'icon-plough',
+  rainOrSnow: 'icon-rain-or-snow',
+  spring: 'icon-spring',
+  summer: 'icon-summer',
+  autumn: 'icon-autumn',
+  winter: 'icon-winter',
+  random: 'icon-random',
 } as const;
 
 const CORAL = '#e2674a';
-const TEAL = '#4f9a8f';
 const WATER = '#4f9ad0';
 const stroke = `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
 const drop = (x: number, y: number) => `<path d="M${x} ${y - 9} Q${x + 7} ${y} ${x} ${y + 5} Q${x - 7} ${y} ${x} ${y - 9} Z" fill="${WATER}" ${stroke}/>`;
 const swoosh = (y: number, len: number, width: number) =>
   `<path d="M6 ${y} H${6 + len} Q${14 + len} ${y} ${14 + len} ${y - 7} Q${14 + len} ${y - 13} ${8 + len} ${y - 12}" fill="none" stroke="${INK}" stroke-width="${width}" stroke-linecap="round"/>`;
 
+const flake = (cx: number, cy: number, r: number, width: number) =>
+  [0, 60, 120]
+    .map((a) => {
+      const arm = `M${cx} ${cy - r} V${cy + r} M${cx - r * 0.35} ${cy - r * 0.85} L${cx} ${cy - r * 0.55} L${cx + r * 0.35} ${cy - r * 0.85} M${cx - r * 0.35} ${cy + r * 0.85} L${cx} ${cy + r * 0.55} L${cx + r * 0.35} ${cy + r * 0.85}`;
+      return `<path d="${arm}" transform="rotate(${a} ${cx} ${cy})" fill="none" stroke="${INK}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    })
+    .join('');
+const petals = [0, 72, 144, 216, 288]
+  .map((a) => `<ellipse cx="32" cy="17" rx="11" ry="14" transform="rotate(${a} 32 32)" fill="#f7b9cc" ${stroke}/>`)
+  .join('');
+
 export const KEYCAP_W = 44;
+export const KEYCAP_MID_W = 72;
 export const KEYCAP_WIDE_W = 104;
 export const KEYCAP_H = 44;
 
@@ -80,6 +100,7 @@ const ICONS: Record<string, IconDef> = {
       `<circle cx="32" cy="46" r="5" fill="${INK}"/><rect x="29.5" y="48" width="5" height="11" rx="2" fill="${INK}"/>`,
   },
   [ICON.keycap]: { w: KEYCAP_W, h: KEYCAP_H, body: keycap(KEYCAP_W) },
+  [ICON.keycapMid]: { w: KEYCAP_MID_W, h: KEYCAP_H, body: keycap(KEYCAP_MID_W) },
   [ICON.keycapWide]: { w: KEYCAP_WIDE_W, h: KEYCAP_H, body: keycap(KEYCAP_WIDE_W) },
   // obstacles and helps (obstacle selector)
   [ICON.rain]: {
@@ -88,6 +109,13 @@ const ICONS: Record<string, IconDef> = {
     body:
       `<path d="M14 36 Q4 36 6 27 Q8 19 17 21 Q19 10 31 10 Q43 10 45 21 Q57 19 58 29 Q58 36 50 36 Z" fill="#ffffff" ${stroke}/>` +
       drop(18, 48) + drop(32, 54) + drop(46, 48),
+  },
+  [ICON.rainOrSnow]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M14 36 Q4 36 6 27 Q8 19 17 21 Q19 10 31 10 Q43 10 45 21 Q57 19 58 29 Q58 36 50 36 Z" fill="#ffffff" ${stroke}/>` +
+      drop(18, 49) + flake(42, 50, 10, 2.8),
   },
   [ICON.puddles]: {
     w: 64,
@@ -106,15 +134,6 @@ const ICONS: Record<string, IconDef> = {
       `<path d="M55 30 L62 33 L55 35 Z" fill="#e0b04a" stroke="${INK}" stroke-width="2"/>` +
       `<circle cx="48" cy="31" r="2.5" fill="#ffffff"/>` +
       `<path d="M30 44 Q35 46 34 52 Q33 58 29 54 Q26 50 30 44 Z" fill="#ffffff" stroke="#9a9a92" stroke-width="2"/>`,
-  },
-  [ICON.ball]: {
-    w: 64,
-    h: 64,
-    body:
-      `<circle cx="32" cy="32" r="24" fill="#ffffff"/>` +
-      `<path d="M32 32 L52 18 A24 24 0 0 1 54 42 Z" fill="${CORAL}"/>` +
-      `<path d="M32 32 L12 46 A24 24 0 0 1 10 22 Z" fill="${TEAL}"/>` +
-      `<circle cx="32" cy="32" r="24" fill="none" stroke="${INK}" stroke-width="3.5"/>`,
   },
   [ICON.windStrong]: { w: 64, h: 64, body: swoosh(22, 34, 6) + swoosh(36, 42, 6) + swoosh(50, 28, 6) },
   [ICON.windLight]: {
@@ -145,13 +164,6 @@ const ICONS: Record<string, IconDef> = {
       `<path d="M10 58 V40 H26 V58 Z M34 58 V34 H52 V58 Z" fill="#b5524a" ${stroke}/>` +
       `<path d="M8 28 Q2 28 4 21 Q6 15 13 17 Q15 6 27 7 Q37 7 39 14 Q50 9 56 16 Q63 24 54 29 Q46 33 38 29 Q28 35 20 30 Q13 33 8 28 Z" fill="#5a5a55" ${stroke}/>`,
   },
-  [ICON.snow]: {
-    w: 64,
-    h: 64,
-    body: [0, 60, 120]
-      .map((a) => `<g transform="rotate(${a} 32 32)">` + [[INK, 8], ['#9fd4f0', 4]].map(([c, w]) => `<path d="M32 5 V59 M23 11 L32 19 L41 11 M23 53 L32 45 L41 53" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`).join('') + '</g>')
-      .join(''),
-  },
   [ICON.pigeon]: {
     w: 64,
     h: 64,
@@ -168,6 +180,56 @@ const ICONS: Record<string, IconDef> = {
       .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#eaf7ff" ${stroke}/><circle cx="${x - r * 0.35}" cy="${y - r * 0.35}" r="${r * 0.25}" fill="#8fc9ee"/>`)
       .join(''),
   },
+  [ICON.snow]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M14 36 Q4 36 6 27 Q8 19 17 21 Q19 10 31 10 Q43 10 45 21 Q57 19 58 29 Q58 36 50 36 Z" fill="#ffffff" ${stroke}/>` +
+      flake(18, 49, 8, 2.5) + flake(33, 54, 8, 2.5) + flake(48, 49, 8, 2.5),
+  },
+  [ICON.spring]: { w: 64, h: 64, body: petals + `<circle cx="32" cy="32" r="9" fill="#f6d55c" ${stroke}/>` },
+  [ICON.autumn]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M32 4 L39 17 L50 12 L47 26 L60 29 L49 39 L53 48 L37 46 L32 52 L27 46 L11 48 L15 39 L4 29 L17 26 L14 12 L25 17 Z" fill="#d96a2b" ${stroke}/>` +
+      `<path d="M32 22 V60" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`,
+  },
+  [ICON.winter]: { w: 64, h: 64, body: flake(32, 32, 27, 5) },
+  [ICON.random]: {
+    w: 64,
+    h: 64,
+    body:
+      `<rect x="8" y="8" width="48" height="48" rx="11" fill="#ffffff" ${stroke}/>` +
+      [[21, 21], [43, 21], [32, 32], [21, 43], [43, 43]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="${INK}"/>`).join(''),
+  },
+  [ICON.ball]: {
+    // a cheeky raccoon kid with its tongue out
+    w: 64,
+    h: 64,
+    body:
+      `<circle cx="14" cy="15" r="9" fill="#a3a0a8" ${stroke}/><circle cx="50" cy="15" r="9" fill="#a3a0a8" ${stroke}/>` +
+      `<circle cx="32" cy="34" r="25" fill="#a3a0a8" ${stroke}/><ellipse cx="32" cy="29" rx="22" ry="8.5" fill="${INK}"/>` +
+      `<circle cx="22" cy="29" r="5.5" fill="#ffffff"/><circle cx="24" cy="29" r="2.8" fill="${INK}"/>` +
+      `<path d="M37 30 Q42 25 47 30" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>` +
+      `<path d="M31 46 V52 Q36 59 41 52 V44 Z" fill="${CORAL}" stroke="${INK}" stroke-width="2.5"/>` +
+      `<path d="M20 43 Q32 51 44 42" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="39" r="3.5" fill="${INK}"/>`,
+  },
+  [ICON.plough]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M4 48 V28 H24 V14 H38 L45 29 H50 V48 Z" fill="#f08a2c" ${stroke}/><path d="M29 19 H36 L40 29 H29 Z" fill="#cfe9ee" stroke="${INK}" stroke-width="2"/>` +
+      `<rect x="28" y="7" width="7" height="7" fill="#e0b04a" stroke="${INK}" stroke-width="2.5"/><path d="M52 28 L57 28 L55 42 L61 55 L54 55 L50 44 Z" fill="#b4bec6" ${stroke}/>` +
+      `<circle cx="14" cy="49" r="7" fill="${INK}"/><circle cx="38" cy="49" r="7" fill="${INK}"/><circle cx="14" cy="49" r="2.5" fill="#d9d9d9"/><circle cx="38" cy="49" r="2.5" fill="#d9d9d9"/>`,
+  },
+  [ICON.rainbow]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M4 50 A28 28 0 0 1 60 50 H44 A12 12 0 0 0 20 50 Z" fill="#ffffff" ${stroke}/>` +
+      [[25.5, CORAL], [20.5, '#f0c850'], [15.5, WATER]].map(([r, color]) => `<path d="M${32 - +r} 50 A${r} ${r} 0 0 1 ${32 + +r} 50" fill="none" stroke="${color}" stroke-width="5"/>`).join(''),
+  },
   [ICON.friend]: {
     w: 64,
     h: 64,
@@ -176,6 +238,8 @@ const ICONS: Record<string, IconDef> = {
       `<circle cx="20" cy="28" r="4" fill="${INK}"/><circle cx="32" cy="28" r="4" fill="${INK}"/><circle cx="44" cy="28" r="4" fill="${INK}"/>`,
   },
 };
+
+ICONS[ICON.summer] = ICONS[ICON.sun];
 
 function svgUrl({ w, h, body }: IconDef): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * SUPERSAMPLE}" height="${h * SUPERSAMPLE}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
