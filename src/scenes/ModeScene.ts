@@ -90,6 +90,8 @@ export class ModeScene extends Phaser.Scene {
   private entering = false;
   private sides!: Record<GameMode, Side>;
   private mask!: Phaser.GameObjects.Graphics;
+  private maskFilter?: Phaser.Filters.Mask;
+  private drawnSplit = NaN; // where the separator was last drawn
   private separator!: Phaser.GameObjects.Graphics;
   private tween?: Phaser.Tweens.Tween;
   private logo!: Phaser.GameObjects.Image;
@@ -108,6 +110,7 @@ export class ModeScene extends Phaser.Scene {
     this.split = W / 2;
     this.focused = null;
     this.entering = false;
+    this.drawnSplit = NaN;
     createModeTextures(this);
     this.parallax = new Parallax(this);
 
@@ -121,7 +124,8 @@ export class ModeScene extends Phaser.Scene {
     // the right side is cut along the slanted separator; the left one lies underneath
     this.mask = this.make.graphics({}, false);
     this.sides.coop.panel.enableFilters();
-    this.sides.coop.panel.filters!.external.addMask(this.mask);
+    this.maskFilter = this.sides.coop.panel.filters?.external.addMask(this.mask);
+    if (this.maskFilter) this.maskFilter.autoUpdate = false; // painted again only when the separator moves
     this.separator = this.add.graphics().setDepth(10);
     addSettingsButton(this);
     this.logo = this.add.image(W / 2, 6, logoTexture(this)).setOrigin(0.5, 0).setScale(LOGO_SCALE).setDepth(20);
@@ -200,6 +204,9 @@ export class ModeScene extends Phaser.Scene {
   /** Moves the separator; the squeezed side stays where it is, covered and washed with grey. */
   private layout(): void {
     const s = this.split;
+    if (s === this.drawnSplit) return;
+    this.drawnSplit = s;
+    if (this.maskFilter) this.maskFilter.needsUpdate = true;
     this.mask.clear().fillStyle(0xffffff, 1).fillPoints(
       [
         ...ZIGZAG.map(([y]) => new Phaser.Math.Vector2(sepX(s, y), y)),
