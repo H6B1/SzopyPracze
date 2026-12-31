@@ -10,6 +10,7 @@ export const en = {
   'players.1': '1 player',
   'players.2': '2 players',
   'players.3': '3 players',
+  'players.4': '4 players',
   'menu.difficulty': 'Difficulty',
   'difficulty.0': 'Easy',
   'difficulty.1': 'Normal',

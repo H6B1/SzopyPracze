@@ -151,7 +151,7 @@ export class CoopView {
     this.bus = scene.add.image(0, LANE_Y.near, TEX.bus(LOOK.bus)).setOrigin(0.5, 0.81).setDepth(BUS_DEPTH).setVisible(false);
     this.kids = Array.from({ length: COOP_KIDS_COUNT[1] }, (_, i) => scene.add.image(0, 0, TEX.kid(i % KID_SPECS.length)).setOrigin(0.5, 1).setVisible(false));
 
-    // the two raccoons
+    // the raccoons
     this.players = model.players.map((p, i) => {
       const dirty = scene.add.image(0, CARRY_OFFSET_Y, TEX.clothes('shirt')).setOrigin(0.5, 1).setVisible(false);
       const clothes = BASKET_SPOTS.map(([dx, dy, angle]) => scene.add.image(dx, dy, TEX.clothes('shirt')).setScale(0.62).setAngle(angle).setVisible(false));

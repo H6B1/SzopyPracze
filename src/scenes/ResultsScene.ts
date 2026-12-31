@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { COOP_PLAYERS, COOP_STARS_PER_MIN, GAME_HEIGHT, GAME_WIDTH, RACCOON_COLORS } from '../config';
+import { coopStarsPerMin, GAME_HEIGHT, GAME_WIDTH, RACCOON_COLORS } from '../config';
 import { COOP_TEX } from '../game/coopTextures';
-import { session } from '../core/session';
+import { activePlayerCount, session } from '../core/session';
 import { TEX } from '../game/textures';
 import { raccoonName, t } from '../i18n';
 import { createButton } from '../ui/Button';
@@ -28,8 +28,8 @@ export class ResultsScene extends Phaser.Scene {
   }
 
   create(): void {
-    centerDesign(this, { w: PANEL_W + 40, h: 660 });
-    onViewChange(this, () => centerDesign(this, { w: PANEL_W + 40, h: 660 }));
+    centerDesign(this, { w: PANEL_W + 40, h: 720 });
+    onViewChange(this, () => centerDesign(this, { w: PANEL_W + 40, h: 720 }));
     if (session.mode === 'coop') {
       this.createCoop(this.scores[0] ?? 0);
       return;
@@ -70,9 +70,9 @@ export class ResultsScene extends Phaser.Scene {
     this.addButtons(top + panelH - 90);
   }
 
-  /** Co-op: the team's points, 1-3 stars for them, and both raccoons hopping. */
+  /** Co-op: the team's points, 1-3 stars for them, and the raccoons hopping. */
   private createCoop(points: number): void {
-    const panelH = 620;
+    const panelH = 650;
     const top = (GAME_HEIGHT - panelH) / 2;
     const cx = GAME_WIDTH / 2;
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, COVER_ALL, COVER_ALL, UI.dim, 0.5).setInteractive();
@@ -85,8 +85,10 @@ export class ResultsScene extends Phaser.Scene {
 
     // stars: earned ones pop in one after another
     const perMin = points / session.durationMin;
-    const earned = COOP_STARS_PER_MIN.filter((need) => perMin >= need).length;
-    COOP_STARS_PER_MIN.forEach((_, k) => {
+    const count = activePlayerCount();
+    const needs = coopStarsPerMin(count);
+    const earned = needs.filter((need) => perMin >= need).length;
+    needs.forEach((_, k) => {
       const on = k < earned;
       const star = this.add.image(cx + (k - 1) * 150, top + 270 - (k === 1 ? 16 : 0), COOP_TEX.star(on));
       if (!on) return;
@@ -95,11 +97,11 @@ export class ResultsScene extends Phaser.Scene {
     });
 
     // the team
-    for (let i = 0; i < COOP_PLAYERS; i++) {
-      const x = cx + (i - 0.5) * 170;
+    for (let i = 0; i < count; i++) {
+      const x = cx + (i - (count - 1) / 2) * 170;
       const raccoon = session.players[i].raccoon;
-      g.fillStyle(RACCOON_COLORS[raccoon], 0.5).fillEllipse(x, top + 432, 90, 18);
-      const img = this.add.image(x, top + 436, TEX.raccoon(raccoon)).setOrigin(0.5, 1).setScale(0.95);
+      g.fillStyle(RACCOON_COLORS[raccoon], 0.5).fillEllipse(x, top + 460, 90, 18);
+      const img = this.add.image(x, top + 464, TEX.raccoon(raccoon)).setOrigin(0.5, 1).setScale(0.9);
       this.tweens.add({ targets: img, y: img.y - 14, duration: 280, delay: i * 140, yoyo: true, repeat: -1, ease: 'Sine.easeOut' });
     }
     this.addButtons(top + panelH - 90);

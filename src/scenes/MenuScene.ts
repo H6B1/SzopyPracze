@@ -3,7 +3,9 @@ import { audio } from '../audio/AudioEngine';
 import { setMenuMusic } from '../audio/Music';
 import {
   GAME_WIDTH,
+  COOP_PLAYER_OPTIONS,
   MATCH_DURATIONS_MIN,
+  PLAYER_OPTIONS,
   RACCOON_COUNT,
   RACCOON_COLORS,
   SEASON_CHOICES,
@@ -40,7 +42,7 @@ const ROW_Y = [254, 328, 402];
 const CONTROL_H = 60;
 const LEFT = { label: 250, control: 710, w: 400 }; // left edge of the labels, center and width of the controls
 const RIGHT = { label: 1010, right: 1670 };
-const PANEL = { w: 540, gap: 40, y: CARD.y + CARD.h + GAP, h: 472 };
+const PANEL = { w: 540, gap: 40, narrow: { w: 440, gap: 28 }, y: CARD.y + CARD.h + GAP, h: 472 };
 const START_H = 84;
 
 /** Changing a key in a player's panel: which one waits for its replacement, and what to tell that player. */
@@ -75,17 +77,13 @@ export class MenuScene extends Phaser.Scene {
     // the mode on a tape stuck to the start of the logo, clear of the tail at its end
     const tape = createTape(this, 0, 0, t(`mode.${session.mode}`), 36, -15).setDepth(6);
     tape.setPosition(logo.x - logo.displayWidth / 2 - tape.getBounds().width / 2 + 40, 134);
-    if (session.mode === 'coop') {
-      // co-op is always for two: the row just says so
-      this.optionLabel(t('menu.players'), ROW_Y[0]);
-      this.add.text(LEFT.control, ROW_Y[0], t('players.2'), { fontFamily: FONT, fontSize: `${VALUE_FONT}px`, color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
-    } else {
-      this.stepperRow(t('menu.players'), ROW_Y[0], [1, 2, 3], (n) => t(`players.${n}` as TranslationKey), session.playerCount, (n) => {
-        this.change(() => {
-          session.playerCount = n;
-        });
+    const coop = session.mode === 'coop';
+    this.stepperRow(t('menu.players'), ROW_Y[0], coop ? COOP_PLAYER_OPTIONS : PLAYER_OPTIONS, (n) => t(`players.${n}` as TranslationKey), activePlayerCount(), (n) => {
+      this.change(() => {
+        if (coop) session.coopPlayerCount = n;
+        else session.playerCount = n;
       });
-    }
+    });
     this.stepperRow(t('menu.duration'), ROW_Y[1], [...MATCH_DURATIONS_MIN], (n) => t('menu.minutes', { n }), session.durationMin, (n) => {
       session.durationMin = n;
       saveSession();
@@ -227,8 +225,11 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private drawPlayerPanels({ picked, message, player }: KeyPick): void {
-    const { w: panelW, gap, y: top, h: panelH } = PANEL;
+    const { y: top, h: panelH } = PANEL;
     const count = activePlayerCount();
+    const { w: panelW, gap } = count > 3 ? PANEL.narrow : PANEL;
+    const arrowX = panelW / 2 - 80;
+    const toggleW = (panelW - 100) / 2;
     const total = count * panelW + (count - 1) * gap;
     const startX = (GAME_WIDTH - total) / 2 + panelW / 2;
 
@@ -240,11 +241,11 @@ export class MenuScene extends Phaser.Scene {
       g.fillStyle(UI.panel, 0.92).fillRoundedRect(cx - panelW / 2, top, panelW, panelH, 30);
       g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - panelW / 2, top, panelW, panelH, 30);
 
-      this.add.text(cx, top + 48, t('menu.player', { n: i + 1 }), { fontFamily: FONT, fontSize: '38px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
+      this.add.text(cx, top + 36, t('menu.player', { n: i + 1 }), { fontFamily: FONT, fontSize: '38px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
 
       // raccoon chooser: the raccoon on a soft spot in its color, with its name
-      g.fillStyle(RACCOON_COLORS[p.raccoon], 0.45).fillEllipse(cx, top + 222, 170, 30);
-      this.add.image(cx, top + 230, TEX.raccoonBig(p.raccoon)).setOrigin(0.5, 1);
+      g.fillStyle(RACCOON_COLORS[p.raccoon], 0.45).fillEllipse(cx, top + 226, 170, 30);
+      this.add.image(cx, top + 234, TEX.raccoonBig(p.raccoon)).setOrigin(0.5, 1);
       const name = this.add.text(cx, top + 262, raccoonName(p.raccoon), { fontFamily: FONT, fontSize: '30px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
       // while a key is being changed, the instruction stands in place of the name
       const says = message && player === i ? message : picked?.player === i ? 'keys.press' : null;
@@ -256,15 +257,15 @@ export class MenuScene extends Phaser.Scene {
       const step = (d: number) => this.change(() => {
         p.raccoon = (p.raccoon + d + RACCOON_COUNT) % RACCOON_COUNT;
       });
-      createButton(this, { x: cx - 190, y: top + 155, width: 90, height: 90, label: '', icon: ICON.chevronLeft, onClick: () => step(-1) });
-      createButton(this, { x: cx + 190, y: top + 155, width: 90, height: 90, label: '', icon: ICON.chevronRight, onClick: () => step(1) });
+      createButton(this, { x: cx - arrowX, y: top + 155, width: 90, height: 90, label: '', icon: ICON.chevronLeft, onClick: () => step(-1) });
+      createButton(this, { x: cx + arrowX, y: top + 155, width: 90, height: 90, label: '', icon: ICON.chevronRight, onClick: () => step(1) });
 
       // Controls toggle
       (['keyboard', 'touch'] as const).forEach((scheme, k) => {
         createButton(this, {
-          x: cx - 120 + k * 240,
+          x: cx + (k - 0.5) * (toggleW + 20),
           y: top + 332,
-          width: 220,
+          width: toggleW,
           height: 64,
           label: t(scheme === 'keyboard' ? 'menu.keyboard' : 'menu.touch'),
           fontSize: 28,
@@ -277,7 +278,7 @@ export class MenuScene extends Phaser.Scene {
       // click a key, then press its replacement
       if (p.controls === 'keyboard') {
         const waiting = picked?.player === i ? picked.action : undefined;
-        createKeyHint(this, cx, top + 417, i, 1.1, 480, {
+        createKeyHint(this, cx, top + 417, i, 1.1, panelW - 60, {
           waiting,
           onPick: (action) => {
             audio.play('click');

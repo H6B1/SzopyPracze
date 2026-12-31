@@ -11,7 +11,8 @@ export const MATCH_DURATIONS_MIN = [2, 3, 5] as const;
 export const TEMPO_OPTIONS = [0.75, 1, 2.5, 5] as const;
 export const DEFAULT_MATCH_DURATION_MIN = 2;
 export const DEFAULT_TEMPO = 1;
-export const MAX_PLAYERS = 3;
+export const MAX_PLAYERS = 4;
+export const PLAYER_OPTIONS = [1, 2, 3, 4] as const; // versus
 /** Game modes chosen on the first screen: everyone for themselves, or one shared team score. */
 export const GAME_MODES = ['versus', 'coop'] as const;
 export type GameMode = (typeof GAME_MODES)[number];
@@ -39,13 +40,17 @@ export const PLAYER_START_CELL = [2, 2] as const; // in the open (the gate would
 // ---- Helper (washes automatically) ----
 export const HELPER_SPEED = 2.5; // cells per second (multiplied by tempo)
 
-// ---- Co-op: 2 players share one house (cut away, seen from above) and its garden; no helper ----
+// ---- Co-op: 2 to 4 players share one house (cut away, seen from above) and its garden; no helper ----
 // One grid of COOP_COLS x COOP_ROWS cells: the room, the laundry room, then the garden (row 0 at the back).
-export const COOP_PLAYERS = 2;
-/** Options that don't exist in co-op (the friend: the two raccoons have each other). */
+export const COOP_PLAYER_OPTIONS = [2, 3, 4] as const;
+/** Options that don't exist in co-op (the friend: the raccoons have each other). */
 export const COOP_OPTIONS_OFF: readonly ObstacleOption[] = ['friend'];
-/** Team points per minute of the match for 1, 2 and 3 stars at the end. */
+/** Team points per minute of the match for 1, 2 and 3 stars at the end, for two players. */
 export const COOP_STARS_PER_MIN = [8, 20, 35] as const; // easy on purpose: the players may be using a computer for the first time
+/** What a bigger team has more of (index: players): stars need this many times the points, and the house works this much faster. */
+export const COOP_TEAM_STARS = [1, 1, 1, 1.4, 1.75] as const;
+export const COOP_TEAM_PACE = [1, 1, 1, 1.45, 1.9] as const; // kids, washer and drying
+export const coopStarsPerMin = (players: number): number[] => COOP_STARS_PER_MIN.map((need) => Math.round(need * COOP_TEAM_STARS[players]));
 export const COOP_COLS = 12; // room 3, laundry room 3, garden 6 (the line keeps clear of the side fence)
 export const COOP_ROWS = 4;
 export const COOP_LAUNDRY_COL = 3; // first column of the laundry room (room: columns before it)
@@ -56,7 +61,7 @@ export const COOP_GATE_COL = 8; // column of the garden gate
 export const COOP_WIRE_ROW = 1;
 export const COOP_LINE_COLS = [7, 8, 9]; // clothespin places on the line (3: one washer load fills it)
 export const COOP_COVER_CELL = [10, 1] as const; // by the right pole of the line, where the crank is
-export const COOP_START = [[4, 2], [7, 3]] as const; // where the two raccoons start
+export const COOP_START = [[4, 2], [7, 3], [2, 2], [9, 3]] as const; // where the raccoons start
 // Stations: [col, row]. Players can't step on them, they use them from a cell next to them.
 export const COOP_READY_BASKET_CELL = [1, 3] as const; // dry clothes go in here for points
 export const COOP_WASHER_CELL = [4, 0] as const;
@@ -192,6 +197,7 @@ export const KEY_BINDINGS = [
   { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', action: 'Space' },
   { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', action: 'Enter' },
   { up: 'KeyI', down: 'KeyK', left: 'KeyJ', right: 'KeyL', action: 'KeyH' },
+  { up: 'Numpad8', down: 'Numpad5', left: 'Numpad4', right: 'Numpad6', action: 'Numpad0' },
 ] as const;
 
 // ---- Touch controls (one pad per touch player along the bottom of the screen) ----

@@ -351,7 +351,7 @@ export class GameScene extends Phaser.Scene {
     const anchors = this.setStatics(coopLineGroundY(gardenGrid(coopLeft(), COOP_COLS, COOP_ROWS)), drawCoopScene);
     anchors.walls.forEach((wall) => addPiece(this, wall));
     this.yards = [anchors.fx];
-    const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, this.options.puddles && !this.ploughs, SEASON_RULES[this.season].dryRate);
+    const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, this.options.puddles && !this.ploughs, SEASON_RULES[this.season].dryRate, activePlayerCount());
     const raccoons = model.players.map((_, i) => session.players[i].raccoon);
     this.coop = { model, view: new CoopView(this, model, anchors, raccoons) };
   }

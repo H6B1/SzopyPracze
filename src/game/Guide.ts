@@ -50,7 +50,7 @@ export class Guide {
       if (!task) return;
       const here = this.next?.ready && task.col === this.next.task.col && task.row === this.next.task.row;
       const at = this.above(task);
-      const side = this.player === 0 ? -8 : 8; // two players' arrows over the same thing stay visible
+      const side = [-8, 8, -24, 24][this.player]; // the players' arrows over the same thing stay visible
       // over the thing in reach the arrow hops faster: now press the button
       const hop = Math.abs(Math.sin(this.time * (here ? 9 : 5) + this.player)) * ARROW_HOP;
       arrow.setTint(isUrgent(task) ? PAL.coral : this.color).setPosition(at.x + side, at.y - hop); // a warning looks different

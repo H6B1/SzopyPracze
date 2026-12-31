@@ -22,6 +22,7 @@ import {
   COOP_STAIRS_COL,
   COOP_START,
   COOP_START_PILES,
+  COOP_TEAM_PACE,
   COOP_WASH_TIME,
   COOP_WASHER_CAPACITY,
   COOP_WASHER_CELL,
@@ -84,7 +85,7 @@ export function coopWallBetween(a: CellPos, b: CellPos): boolean {
 }
 
 /**
- * Game state of the co-op mode, made to be as simple as possible: two raccoons, one laundry, four steps.
+ * Game state of the co-op mode, made to be as simple as possible: two to four raccoons, one laundry, four steps.
  * Dirty clothes (piles in the room) go into the washer, which starts by itself when full. One press takes the whole
  * wash out in a basket, the basket goes to the line, and the dry things go from the line into the ready basket.
  * The clean basket takes wet and dry clothes together, so there is always something to do and nothing can go wrong.
@@ -115,6 +116,8 @@ export class CoopModel implements TaskSource {
   /** Counts the arrivals (each one is a new bus for the view). */
   arrivals = 0;
   private kidsLeft: number;
+  /** How much faster the house works for a bigger team. */
+  private readonly pace: number;
   private nextId = 1;
   private events: CoopEvent[] = [];
 
@@ -126,21 +129,23 @@ export class CoopModel implements TaskSource {
     puddles = true,
     /** Drying speed of the season. */
     dryRate = 1,
+    players = 2,
   ) {
-    this.players = COOP_START.map(([col, row]) => ({ pos: { col, row }, carrying: [] }));
+    this.pace = COOP_TEAM_PACE[players];
+    this.players = COOP_START.slice(0, players).map(([col, row]) => ({ pos: { col, row }, carrying: [] }));
     this.line = new ClothesLine(
       obstacleRng,
       tempo,
       COOP_LINE_COLS.map((col) => ({ col, row: COOP_WIRE_ROW })),
       { row: COOP_WIRE_ROW + 1, minCol: COOP_GARDEN_COL, maxCol: COOP_COLS - 1 },
       puddles,
-      dryRate,
+      dryRate * this.pace,
     );
     for (const [col, row, count] of COOP_START_PILES) {
       for (let i = 0; i < count; i++) this.addDirty(col, row);
     }
-    this.washTotal = COOP_WASH_TIME / tempo;
-    this.kidsLeft = COOP_KIDS_INTERVAL / tempo;
+    this.washTotal = COOP_WASH_TIME / tempo / this.pace;
+    this.kidsLeft = COOP_KIDS_INTERVAL / tempo / this.pace;
   }
 
   /** Dirty clothes lying on the floor. */
@@ -408,7 +413,7 @@ export class CoopModel implements TaskSource {
     for (let k = 0; k < kids; k++) items += between(COOP_KIDS_ITEMS);
     this.arrival = { kids, items, left: COOP_KIDS_TIME, total: COOP_KIDS_TIME };
     this.arrivals++;
-    this.kidsLeft += COOP_KIDS_INTERVAL / this.tempo;
+    this.kidsLeft += COOP_KIDS_INTERVAL / this.tempo / this.pace;
   }
 
   /** Whether any dirty thing is still around that could join the wash. */

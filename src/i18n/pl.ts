@@ -12,6 +12,7 @@ export const pl: Record<TranslationKey, string> = {
   'players.1': '1 gracz',
   'players.2': '2 graczy',
   'players.3': '3 graczy',
+  'players.4': '4 graczy',
   'menu.difficulty': 'Trudność',
   'difficulty.0': 'Łatwy',
   'difficulty.1': 'Normalny',
