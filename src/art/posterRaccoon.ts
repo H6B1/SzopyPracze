@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { drawCostumeBack, drawCostumeBody, drawHeadBack, drawHeadFront, hidesEars, maskColor, Pen, sleeveColor } from '../game/costumes';
 import type { RaccoonSpec } from '../game/raccoons';
 import { PAL, shade } from '../scene/palette';
 
@@ -17,7 +18,7 @@ export interface PosterPose {
 /** Base drawing box; the texture is (POSTER_W x POSTER_H) * scale, feet at the bottom center. */
 export const POSTER_W = 280;
 export const POSTER_H = 370;
-const OY = 26; // room above the ears for hats and raised hands
+const OY = 100; // room above the ears for hats and raised hands
 const INK = PAL.outline;
 const TONGUE = 0xf08a9c;
 
@@ -78,6 +79,11 @@ export function drawPosterRaccoon(g: G, spec: RaccoonSpec, pose: PosterPose, sca
   const fur = spec.fur;
   const dark = shade(fur, 0.55);
   const oc = spec.outfitColor;
+  // the costumes are drawn in the small raccoon's units, over this body and this head
+  const onBody = new Pen(g, X(130 - 40 * 3), Y(248 - 78 * 3.4), R(3), R(3.4), lw);
+  const onHead = new Pen(g, X(130 - 40 * 3.33), Y(112 - 40 * 3.33), R(3.33), R(3.33), lw);
+
+  drawCostumeBack(onBody, spec);
 
   // striped bushy tail behind everything, sweeping out to the right
   const tail: P[] = [];
@@ -110,6 +116,7 @@ export function drawPosterRaccoon(g: G, spec: RaccoonSpec, pose: PosterPose, sca
   for (let y = 188; y <= 262; y += 6) band.push([130 + half(y), y]);
   for (let y = 262; y >= 188; y -= 6) band.push([130 - half(y), y]);
   poly(band, oc);
+  drawCostumeBody(onBody, spec);
   if (spec.outfit === 'striped') {
     g.fillStyle(0xffffff, 0.8);
     for (const y of [206, 226, 246]) g.fillRect(X(130 - half(y) + 6), Y(y), R(half(y) * 2 - 12), R(7));
@@ -122,18 +129,19 @@ export function drawPosterRaccoon(g: G, spec: RaccoonSpec, pose: PosterPose, sca
   ] as [P, P][]) {
     const elbow: P = [shoulder[0] + (hand[0] - shoulder[0]) * 0.35, shoulder[1] + (hand[1] - shoulder[1]) * 0.35];
     limb(shoulder, hand, 26, fur);
-    limb(shoulder, elbow, 34, oc);
+    limb(shoulder, elbow, 34, sleeveColor(spec) ?? fur);
     circle(hand[0], hand[1], 15, shade(fur, 0.45));
   }
 
   // head: ears, face, the mask
-  for (const ex of [72, 188]) {
+  drawHeadBack(onHead, spec);
+  for (const ex of hidesEars(spec) ? [] : [72, 188]) {
     circle(ex, 52, 28, fur);
     g.fillStyle(INK, 1).fillCircle(X(ex), Y(52), R(13));
   }
   circle(130, 112, 80, fur);
   ellipse(130, 146, 96, 62, shade(fur, 1.3), false); // muzzle
-  g.fillStyle(INK, 1).fillEllipse(X(130), Y(106), R(176), R(54)); // the mask
+  g.fillStyle(maskColor(spec), 1).fillEllipse(X(130), Y(106), R(176), R(54)); // the mask
   g.fillStyle(0xf2a6b8, 0.6).fillCircle(X(80), Y(146), R(13)).fillCircle(X(180), Y(146), R(13)); // cheeks
 
   if (pose.face === 'panic') {
@@ -196,6 +204,7 @@ export function drawPosterRaccoon(g: G, spec: RaccoonSpec, pose: PosterPose, sca
   if (spec.accessory === 'glasses') {
     g.lineStyle(R(6), 0xffffff, 1).strokeCircle(X(100), Y(104), R(22)).strokeCircle(X(160), Y(104), R(22)).lineBetween(X(122), Y(104), X(138), Y(104));
   }
+  drawHeadFront(onHead, spec);
 }
 
 /** Texture size for a poster raccoon at the given scale. */

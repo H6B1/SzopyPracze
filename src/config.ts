@@ -207,11 +207,13 @@ export const TOUCH_PAD_ALPHA = 0.8;
 export const WAIT_HINT_TIME = 5; // s each "wait a moment" is shown, all in all
 
 // ---- Raccoons ----
-export const RACCOON_COUNT = 10;
+export const RACCOON_COUNT = 20;
 // Signature color of each raccoon: outfit, highlights, touch pad ring, HUD.
 export const RACCOON_COLORS = [
   0xb8a9c9, 0xf4a6a6, 0xa6d8f4, 0xf4d9a6, 0xa6f4c3,
   0xf4a6e1, 0xd0f4a6, 0xf4c1a6, 0xa6b5f4, 0xe6e6a6,
+  0xe58080, 0x8fd3e8, 0xb98ae0, 0xffb7d5, 0x7fa8f0,
+  0xffd75e, 0xa9b7c4, 0xff9f80, 0xcf9f6a, 0x84cf7a,
 ] as const;
 
 // ---- Garden grid (players move cell by cell, like chess) ----
