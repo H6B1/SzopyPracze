@@ -15,7 +15,7 @@ import type { TranslationKey } from '../i18n/en';
 import { TEX } from '../game/textures';
 import { activeObstacles, activePlayerCount, optionAvailable, saveSession, session } from '../core/session';
 import { createButton } from '../ui/Button';
-import { ICON } from '../ui/icons';
+import { addIcon, ICON } from '../ui/icons';
 import { createKeyHint } from '../ui/keyHint';
 import { createStepSlider } from '../ui/StepSlider';
 import { centerDesign, onViewChange, VIEW } from '../core/view';
@@ -227,9 +227,9 @@ export class MenuScene extends Phaser.Scene {
       (['keyboard', 'touch'] as const).forEach((scheme, k) => {
         createButton(this, {
           x: cx - 120 + k * 240,
-          y: top + 305,
+          y: top + 292,
           width: 220,
-          height: 76,
+          height: 66,
           label: t(scheme === 'keyboard' ? 'menu.keyboard' : 'menu.touch'),
           fontSize: 32,
           selected: p.controls === scheme,
@@ -238,7 +238,22 @@ export class MenuScene extends Phaser.Scene {
           }),
         });
       });
-      if (p.controls === 'keyboard') createKeyHint(this, cx, top + 370, i, 0.75);
+      // the player's keys are a button that opens the key selector
+      if (p.controls === 'keyboard') {
+        createButton(this, {
+          x: cx,
+          y: top + 364,
+          width: 460,
+          height: 54,
+          label: '',
+          onClick: () => {
+            this.scene.pause();
+            this.scene.launch('Keys', { from: 'Menu', direct: true });
+          },
+        });
+        createKeyHint(this, cx - 22, top + 365, i, 0.8, 380);
+        addIcon(this, cx + 200, top + 364, ICON.pencil);
+      }
     }
   }
 }

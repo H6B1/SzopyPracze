@@ -11,7 +11,8 @@ import { createKeycap } from '../ui/keyHint';
 import { UI, UI_FONT } from '../ui/theme';
 
 interface KeysData {
-  from: string; // key of the paused scene under the settings
+  from: string; // key of the paused scene underneath
+  direct?: boolean; // opened right from that scene, not from the settings
   picked?: { player: number; action: KeyAction }; // waiting for its new key
   message?: TranslationKey;
   changed?: boolean;
@@ -23,9 +24,10 @@ const COLUMN_W = 490;
 const ROW_H = 92;
 const CAP_SCALE = 1.35;
 
-/** Key selector, opened from the settings: press a key on the screen, then its replacement on the keyboard. */
+/** Key selector, opened from the menu or the settings: press a key on the screen, then its replacement on the keyboard. */
 export class KeysScene extends Phaser.Scene {
   private from = 'Menu';
+  private direct = false;
   private picked?: KeysData['picked'];
   private message?: TranslationKey;
   private changed = false;
@@ -36,6 +38,7 @@ export class KeysScene extends Phaser.Scene {
 
   init(data: KeysData): void {
     this.from = data.from;
+    this.direct = data.direct ?? false;
     this.picked = data.picked;
     this.message = data.message;
     this.changed = data.changed ?? false;
@@ -115,13 +118,19 @@ export class KeysScene extends Phaser.Scene {
   };
 
   /** Draws the screen again in a new state. */
-  private show(state: Omit<KeysData, 'from'>): void {
-    this.scene.restart({ from: this.from, picked: state.picked, message: state.message, changed: this.changed || state.changed });
+  private show(state: Omit<KeysData, 'from' | 'direct'>): void {
+    this.scene.restart({ from: this.from, direct: this.direct, picked: state.picked, message: state.message, changed: this.changed || state.changed });
   }
 
-  /** Back to the settings; the menu underneath is redrawn with the new keys (a running game does it on its own). */
+  /** Back to where it was opened from; the menu underneath is redrawn with the new keys (a running game does it on its own). */
   private close(): void {
-    if (this.changed && this.from !== 'Game') this.scene.get(this.from).scene.restart();
-    this.scene.start('Settings', { from: this.from });
+    const redraw = this.changed && this.from !== 'Game';
+    if (redraw) this.scene.get(this.from).scene.restart();
+    if (!this.direct) {
+      this.scene.start('Settings', { from: this.from });
+      return;
+    }
+    if (!redraw) this.scene.resume(this.from);
+    this.scene.stop();
   }
 }
