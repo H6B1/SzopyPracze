@@ -10,6 +10,7 @@ import type { YardAnchors } from '../scene/drawYard';
 import { LANE_Y } from '../scene/drawStreet';
 import { LOOK } from '../scene/season';
 import { RoadSnow } from './RoadSnow';
+import { SNOW_TEX, WAVE_FRAMES } from './snowTextures';
 import { SchoolBus, type KidSpot } from './SchoolBus';
 import { FENCE_Y, YARD_SHEAR, YARD_WIDTH } from '../scene/layout';
 
@@ -24,7 +25,10 @@ const RAIN_DARKNESS = 0.18;
 const SNOW_DARKNESS = 0.08;
 const DROPS = { rain: 70, snow: 120 }; // falling over each yard; the snowfall must stand out from the flakes of winter
 const SNOW = 0xffffff;
-const SPRAY_EVERY = 0.012; // s between the lumps of snow flying off the plough
+const CLOD_EVERY = 0.07; // s between the clods of snow flying off the plough
+const CLOD_TIME = 0.55; // s a clod flies
+const CLODS_PER_SLOT = 3;
+const WAVE_FRAME_TIME = 0.09;
 const BEACON = 0xffb020;
 const KIDS = 3; // little raccoons getting off the school bus
 const BUS_PAD_CLEARANCE = 340; // distance of a bus stop beside the outer pads from their center
@@ -36,8 +40,8 @@ const PUDDLE_FADE = 0.6; // alpha per second while puddles form or dry up
 export interface ObstacleHits {
   hasPuddle(yard: number): boolean;
   carSplash(yard: number): number[];
-  /** The plough throws its snow into the yard; false if the cover keeps it off the laundry. */
-  ploughSnow(yard: number): boolean;
+  /** The snow thrown by the plough comes down in the yard. */
+  ploughSnow(yard: number): void;
   birdAim(yard: number): number;
   /** Whether something hangs in the slot (the dropping stops on it instead of falling to the lawn). */
   slotTaken(yard: number, slot: number): boolean;
@@ -199,32 +203,67 @@ export class ObstacleFx {
     audio.play('plough');
     const all = this.yards.map((_, i) => i);
     const plough = this.cross(vehicleTexture('snowPlough'), LANE_Y.far, CAR_DEPTH, TRAFFIC_CROSS_TIME.far * SLOW_VEHICLE, all, (yard) => {
-      const through = this.hits.ploughSnow(yard);
       audio.play('snowThrow');
+      const covered = this.hits.covered(yard);
       this.yards[yard].lineSlots.forEach((s, slot) => {
-        const to = through ? this.slotPoint(yard, slot) : { x: s.pegX, y: s.pegY - 14 }; // onto the cover
-        this.splash(plough.img.x + PLOUGH_BLADE_DX, LANE_Y.far - 20, to, SNOW, 14, 'flake');
+        const to = covered ? { x: s.pegX, y: s.pegY - 14 } : this.slotPoint(yard, slot);
+        for (let k = 0; k < CLODS_PER_SLOT; k++) {
+          this.throwClod(this.bladeTop(plough.img), { x: to.x + Phaser.Math.Between(-26, 26), y: to.y + Phaser.Math.Between(-16, 16) }, 130, 1.3);
+        }
       });
+      this.scene.time.delayedCall(CLOD_TIME * 1000, () => this.hits.ploughSnow(yard)); // when the clods come down
     });
     plough.img.setOrigin(0.5, vehicleOriginY('snowPlough'));
     plough.reachX = (yard) => this.slotPoint(yard, 1).x - PLOUGH_BLADE_DX;
     const beacon = this.scene.add.image(0, 0, TEX.drop).setTint(BEACON).setScale(2.2).setDepth(CAR_DEPTH + 1);
+    const wave = this.scene.add.image(0, 0, SNOW_TEX.wave(0)).setOrigin(0.93, 0.97).setDepth(CAR_DEPTH - 0.5); // thrown to the far side: behind the plough
     let time = 0;
-    let spray = 0;
+    let clods = 0;
     plough.update = (dt) => {
       const { x, y } = plough.img;
       time += dt;
       beacon.setPosition(x + PLOUGH_BEACON.x, y + PLOUGH_BEACON.y).setAlpha(time % 0.4 < 0.2 ? 0.9 : 0.15);
       const blade = x + PLOUGH_BLADE_DX;
       this.roadSnow?.wipe(blade);
-      for (spray += dt; spray >= SPRAY_EVERY; spray -= SPRAY_EVERY) {
-        this.splash(blade, LANE_Y.far - 6, { x: blade + Phaser.Math.Between(-90, 90), y: LANE_Y.far - Phaser.Math.Between(50, 190) }, SNOW, 0, 'flake');
+      wave
+        .setTexture(SNOW_TEX.wave(Math.floor(time / WAVE_FRAME_TIME) % WAVE_FRAMES))
+        .setPosition(blade + 14, y + 6)
+        .setScale(1, 1 + Math.sin(time * 14) * 0.05);
+      for (clods += dt; clods >= CLOD_EVERY; clods -= CLOD_EVERY) {
+        const from = this.bladeTop(plough.img);
+        this.throwClod(from, { x: from.x + Phaser.Math.Between(-150, 60), y: FENCE_Y + Phaser.Math.Between(-70, 20) }, Phaser.Math.Between(50, 120), Phaser.Math.FloatBetween(0.5, 1));
       }
     };
     plough.onGone = () => {
       beacon.destroy();
+      wave.destroy();
       this.roadSnow?.melt();
     };
+  }
+
+  /** The crest of the snow wave, where the clods come off. */
+  private bladeTop(plough: Phaser.GameObjects.Image): { x: number; y: number } {
+    return { x: plough.x + PLOUGH_BLADE_DX - 110, y: plough.y - 130 };
+  }
+
+  /** A clod of snow flying in an arc (`height` px over the straight line) and bursting where it lands. */
+  private throwClod(from: { x: number; y: number }, to: { x: number; y: number }, height: number, scale: number): void {
+    const img = this.scene.add.image(from.x, from.y, SNOW_TEX.clod).setDepth(SKY_DEPTH).setScale(scale);
+    const flight = { t: 0 };
+    this.scene.tweens.add({
+      targets: flight,
+      t: 1,
+      duration: CLOD_TIME * 1000 * Phaser.Math.FloatBetween(0.85, 1.1),
+      onUpdate: () => {
+        img.x = from.x + (to.x - from.x) * flight.t;
+        img.y = from.y + (to.y - from.y) * flight.t - Math.sin(Math.PI * flight.t) * height;
+        img.angle = flight.t * 200;
+      },
+      onComplete: () => {
+        this.scene.tweens.add({ targets: img, scaleX: scale * 1.7, scaleY: scale * 0.5, angle: 0, alpha: 0, duration: 450, onComplete: () => img.destroy() });
+        for (let k = 0; k < 3; k++) this.splash(to.x, to.y, { x: to.x + Phaser.Math.Between(-34, 34), y: to.y + Phaser.Math.Between(-30, 10) }, SNOW, 0, 'flake');
+      },
+    });
   }
 
   private startBird(targets: number[]): void {

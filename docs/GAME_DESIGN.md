@@ -118,7 +118,7 @@ Działa też z praniem w łapach. Gdy coś wisi i nadchodzi zagrożenie, zostaje
 1. **Kałuże po deszczu** – po ulicy cały czas jeżdżą auta (w obu pasach) i zwykle nic nie robią. Po deszczu przez chwilę leżą kałuże;
    auto jadące pasem przy chodniku ochlapuje wtedy pranie → brudne, trzeba prać od nowa. Zapowiedź: widoczne kałuże, klakson.
    **Zimą zamiast kałuż jest pług:** śnieżyca zasypuje jezdnię, a zwykłe auta jadą po śniegu bez szkody. `PLOUGH_DELAY` s po śnieżycy zawsze
-   przyjeżdża pług z migającym kogutem (gdy stoi autobus, czeka, aż odjedzie), odśnieża pas przy chodniku i sypie śniegiem za płoty: pranie bez daszka jest znów mokre
+   przyjeżdża pług z migającym kogutem (gdy stoi autobus, czeka, aż odjedzie), odgarnia śnieg z pasa przy chodniku wielką falą na bok (`src/effects/snowTextures.ts`): wzdłuż chodnika zostaje zaspa, a bryły lecą za płoty; pranie bez daszka jest znów mokre
    (nie brudne). Zapowiedź: komunikat i strzałka do korby. Włącza się go razem z kałużami („Auta chlapią”).
 2. **Dzieci z piłką** – podjeżdża szkolny autobus, wyskakują z niego małe szopy, bawią się na chodniku i kopią piłkę przez płot;
    **Obrona:** akcja przy furtce ją otwiera (zamknięta nie przepuszcza), a szop stojący na chodniku przed furtką przegania dzieci, zanim kopną (`src/game/Gate.ts`).

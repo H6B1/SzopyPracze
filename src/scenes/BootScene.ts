@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { createCloudTextures } from '../effects/Clouds';
 import { createFlakeTexture } from '../effects/SeasonDrift';
+import { createSnowTextures } from '../effects/snowTextures';
 import { createLeafTexture } from '../effects/Wind';
 import { createCoopTextures } from '../game/coopTextures';
 import { createGameTextures } from '../game/textures';
@@ -27,6 +28,7 @@ export class BootScene extends Phaser.Scene {
     createGameTextures(this);
     createCoopTextures(this);
     createVehicleTextures(this);
+    createSnowTextures(this);
     // SVG icons and the display font load asynchronously; the logo is drawn with that font
     const logo = loadFonts().then(() => logoTexture(this));
     void Promise.all([loadIcons(this), logo]).then(() => this.scene.start('Mode'));
