@@ -12,7 +12,6 @@ const INK = PAL.outline;
 const HUB = 0xd9d9d9;
 const LAMP = 0xfff3b0;
 const FUR = 0xa3a0a8;
-const LEAVES = [0xe0a02f, 0xd96a2b, 0xb4432a];
 const PUMPKIN = 0xe8842a;
 const PINE = 0x3f7a4a;
 
@@ -134,12 +133,6 @@ function pumpkin(g: G, x: number, y: number, r: number): void {
   g.lineStyle(4, 0x5f7a35, 1).lineBetween(x, y - r * 0.7, x + 3, y - r * 1.15);
   oval(g, x, y, r * 2.2, r * 1.7, PUMPKIN);
   g.lineStyle(1.5, shade(PUMPKIN, 0.65), 1).strokeEllipse(x, y, r * 1.1, r * 1.6).lineBetween(x, y - r * 0.8, x, y + r * 0.8);
-}
-
-function leaf(g: G, x: number, y: number, k: number): void {
-  const color = LEAVES[k % LEAVES.length];
-  const d = k % 2 ? 9 : -9;
-  fillOutlined(g, [[x - d, y + 3], [x, y - 5], [x + d, y - 2], [x, y + 5]], color, 1.5);
 }
 
 // ---- spring ----
@@ -275,12 +268,6 @@ function applePickup(g: G): void {
   });
 }
 
-function leafyCar(g: G): void {
-  below(g, 14, () => car(g, 0x7d8f6a));
-  for (let i = 0; i < 11; i++) leaf(g, 66 + i * 7.4, 25 - (i % 3) * 6, i);
-  for (const [i, [x, y]] of [[20, 57], [34, 52], [184, 55], [198, 58], [44, 46], [6, 38], [16, 22], [34, 12]].entries()) leaf(g, x, y, i);
-}
-
 // ---- winter ----
 
 function snowyCar(paint: number): (g: G) => void {
@@ -405,7 +392,7 @@ type Paint = keyof typeof PAINTS;
 type SpecialVehicle =
   | 'cyclist' | 'bikesCar' | 'flowerPickup'
   | 'surfCar' | 'iceCreamVan' | 'beachCar'
-  | 'pumpkinTractor' | 'applePickup' | 'leafyCar'
+  | 'pumpkinTractor' | 'applePickup'
   | 'treeCar' | 'skiCar' | 'snowPlough';
 export type Vehicle = `car${Paint}` | `snowyCar${Paint}` | SpecialVehicle;
 
@@ -418,7 +405,6 @@ const SPECIAL: Record<SpecialVehicle, VehicleSpec> = {
   beachCar: { w: 222, h: CAR_H + 16, draw: beachCar },
   pumpkinTractor: { w: 308, h: 118, slow: true, draw: pumpkinTractor },
   applePickup: { w: 222, h: CAR_H + 22, draw: applePickup },
-  leafyCar: { w: 222, h: CAR_H + 14, draw: leafyCar },
   treeCar: { w: 222, h: CAR_H + 34, draw: treeCar },
   skiCar: { w: 222, h: CAR_H + 24, draw: skiCar },
   snowPlough: { w: 292, h: 120, slow: true, draw: snowPlough },
@@ -438,7 +424,7 @@ export const VEHICLES = {
 const SEASON_VEHICLES: Record<Season, Vehicle[]> = {
   spring: [...PLAIN_CARS, 'cyclist', 'cyclist', 'bikesCar', 'bikesCar', 'flowerPickup', 'flowerPickup'],
   summer: [...PLAIN_CARS, 'surfCar', 'surfCar', 'iceCreamVan', 'iceCreamVan', 'beachCar', 'beachCar'],
-  autumn: [...PLAIN_CARS, 'pumpkinTractor', 'pumpkinTractor', 'applePickup', 'applePickup', 'leafyCar', 'leafyCar'],
+  autumn: [...PLAIN_CARS, 'pumpkinTractor', 'pumpkinTractor', 'pumpkinTractor', 'applePickup', 'applePickup', 'applePickup'],
   winter: [...SNOWY_CARS, 'treeCar', 'treeCar', 'skiCar', 'skiCar', 'snowPlough', 'snowPlough'],
 };
 

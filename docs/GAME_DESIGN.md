@@ -33,7 +33,7 @@ Ulica też pokazuje porę roku (`src/game/vehicles.ts`); mniej więcej co drugi 
 |---|---|---|
 | Wiosna | szop na rowerze, auto z rowerem na dachu, pickup z kwiatami | szkolny |
 | Lato | auto z deską surfingową, lodziarnia, kabriolet z kołem do pływania | miejski (nie ma szkoły) |
-| Jesień | traktor z dyniami, pickup z jabłkami, auto całe w liściach | szkolny |
+| Jesień | traktor z dyniami, pickup z jabłkami | szkolny |
 | Zima | auta ze śniegiem na dachu, z choinką, z nartami, pług śnieżny | szkolny w śniegu i lampkach |
 
 Pojazdy sezonowe nie zmieniają zasad. Rower, traktor, lodziarnia i pług jadą wolniej, tylko pasem przy chodniku.
