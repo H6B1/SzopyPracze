@@ -13,6 +13,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.version.outputs.artifact }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,6 +41,7 @@ jobs:
             version=$(printf '%s\n' "$next" "$base" | sort -V | tail -n 1)
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "artifact=szopy-pracze-v$version" >> "$GITHUB_OUTPUT"
       - run: npm run build
         env:
           APP_VERSION: ${{ steps.version.outputs.version }}
@@ -53,6 +56,7 @@ jobs:
           fi
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: ${{ steps.version.outputs.artifact }}
           path: dist
   deploy:
     needs: build
@@ -63,3 +67,5 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}
