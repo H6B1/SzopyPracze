@@ -90,7 +90,6 @@ const FIELD_BELOW_FENCE = 45;
 const FIELD_MARGIN = 26; // beside the yards
 const GOAL_TIME = 6; // s the goal of the game is shown at the start
 const EVENT_INFO_TIME = 5; // s an event's explanation stays
-const SUN_AT = { x: 118, y: 108, scale: 1.25 }; // screen px from the top left corner
 
 /** The co-op match: one shared house and garden, two raccoons. */
 interface CoopMatch {
@@ -190,7 +189,7 @@ export class GameScene extends Phaser.Scene {
     this.options = Object.fromEntries(Object.entries(activeObstacles()).map(([o, on]) => [o, on && optionAvailable(o as ObstacleOption)])) as ReturnType<typeof activeObstacles>;
     this.clouds = new Clouds(this, -2);
     this.sun = new Sun(this);
-    this.placeSun();
+    this.sun.place(1 / this.layout.zoom); // the same size on every screen
     this.drift = new SeasonDrift(this);
     this.rainbow = new Rainbow(this);
     this.rainbowLeft = 0;
@@ -240,7 +239,7 @@ export class GameScene extends Phaser.Scene {
     if (this.spinning) this.scene.launch('SeasonWheel', { season: this.season, done: () => (this.spinning = false) });
     onViewChange(this, () => {
       this.fitScreen();
-      this.placeSun();
+      this.sun.place(1 / this.layout.zoom); // the same size on every screen
       this.rainbow.place();
       this.statics.forEach((rt) => rt.destroy());
       this.statics = this.drawStatics();
@@ -282,12 +281,6 @@ export class GameScene extends Phaser.Scene {
       bottom: FENCE_Y + FIELD_BELOW_FENCE,
     };
     this.layout = layoutGame(this, field, session.players.slice(0, count).map((p) => p.controls), coop);
-  }
-
-  /** The sun comes out in the corner; one player's score stands there, so it shines below it. */
-  private placeSun(): void {
-    const { hud, zoom } = this.layout;
-    this.sun.place(SUN_AT.x / zoom, (activePlayerCount() === 1 && session.mode === 'versus' ? SUN_AT.y + 68 * hud : SUN_AT.y) / zoom, SUN_AT.scale / zoom);
   }
 
   /** The HUD and the controls, placed for the current screen. */

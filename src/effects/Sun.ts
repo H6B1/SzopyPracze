@@ -3,20 +3,22 @@ import { COVER_ALL, VIEW } from '../core/view';
 import { Rng } from '../core/rng';
 import { glowTexture } from '../art/paint';
 
-const SUN_R = 56;
-const RAY_COUNT = 16;
-const RAY_LEN = 56; // long rays; the short ones are RAY_SHORT of it
+const SUN_R = 200;
+const RAY_COUNT = 28;
+const RAY_LEN = 120; // long rays; the short ones are RAY_SHORT of it
 const RAY_SHORT = 0.6;
-const RAY_WAVE_AMP = 5; // px the rays wave sideways
+const RAY_WAVE_AMP = 8; // px the rays wave sideways
 const RAY_WAVES = 1.5; // half-waves along a long ray
-const HIDDEN_AT = { x: -230, y: -230 }; // from the top left corner: the whole sun with its halo is off the screen
+// the middle of the sun, right and down from the top left corner of the screen
+const HIDDEN_AT = -300; // the whole sun with its halo is off the screen
+const SHINING_AT = -50; // only a piece of it, less than a quarter, looks out of the corner
 const GLOW = 0xffe08a; // warm light over the whole scene while the sun shines
 const GLOW_ALPHA = 0.16;
 const GLOW_DEPTH = 1040; // above the yards, below the rain
 const SLIDE_MS = 1000;
 const RAY_FRAMES = 12; // baked frames of the rays' wave, played in a loop
 const RAY_WAVE_TIME = 1.6; // s for the wave to run once along the rays
-const ROW_SPACING = 7; // same engraving stripes as the clouds
+const ROW_SPACING = 10; // engraving stripes like the clouds'
 
 const TEX_DISC = 'sun-disc';
 const TEX_RAYS = (frame: number) => `sun-rays-${frame}`;
@@ -36,11 +38,11 @@ function createSunTextures(scene: Phaser.Scene): void {
   const dashes = Array.from({ length: RAY_COUNT }, (_, i) => {
     const len = i % 2 === 0 ? RAY_LEN : RAY_LEN * RAY_SHORT;
     const out: [number, number][] = [];
-    let d = SUN_R + 10;
+    let d = SUN_R + 16;
     while (d < SUN_R + len) {
-      const end = Math.min(SUN_R + len, d + 9 + rng.next() * 6);
+      const end = Math.min(SUN_R + len, d + 20 + rng.next() * 12);
       out.push([d, end]);
-      d = end + 4;
+      d = end + 8;
     }
     return { len, out };
   });
@@ -52,7 +54,7 @@ function createSunTextures(scene: Phaser.Scene): void {
     r.lineCap = 'round';
     /** Point at distance `d` from the center along ray angle `a`, pushed sideways by the wave. */
     const along = (a: number, d: number): [number, number] => {
-      const side = Math.sin(((d - SUN_R) / 46) * Math.PI * RAY_WAVES - phase) * RAY_WAVE_AMP;
+      const side = Math.sin(((d - SUN_R) / 100) * Math.PI * RAY_WAVES - phase) * RAY_WAVE_AMP;
       return [c + Math.cos(a) * d - Math.sin(a) * side, c + Math.sin(a) * d + Math.cos(a) * side];
     };
     dashes.forEach(({ len, out }, i) => {
@@ -60,9 +62,9 @@ function createSunTextures(scene: Phaser.Scene): void {
       const long = i % 2 === 0;
       r.strokeStyle = long ? '#f2b84b' : '#f7d27e';
       for (const [from, to] of out) {
-        r.lineWidth = (long ? 5.5 : 4) * (1 - ((from - SUN_R) / len) * 0.5);
+        r.lineWidth = (long ? 9 : 7) * (1 - ((from - SUN_R) / len) * 0.5);
         r.beginPath();
-        for (let x = from; x <= to; x += 1.5) {
+        for (let x = from; x <= to; x += 2) {
           const [px, py] = along(a, x);
           if (x === from) r.moveTo(px, py);
           else r.lineTo(px, py);
@@ -84,7 +86,7 @@ function createSunTextures(scene: Phaser.Scene): void {
   for (let y = -SUN_R; y <= SUN_R; y += ROW_SPACING) {
     const half = Math.sqrt(Math.max(0, SUN_R * SUN_R - y * y));
     k.strokeStyle = 'rgba(214,150,60,0.25)';
-    k.lineWidth = 5;
+    k.lineWidth = 7;
     k.beginPath();
     k.moveTo(d - half + 7, d + y + 8);
     k.lineTo(d + half + 7, d + y + 8);
@@ -95,7 +97,7 @@ function createSunTextures(scene: Phaser.Scene): void {
     if (half < 3) continue;
     const t = (y + SUN_R) / (2 * SUN_R); // 0 at the top
     k.strokeStyle = t < 0.4 ? '#fff1b8' : t < 0.72 ? '#ffd96b' : '#f4b94a';
-    k.lineWidth = 5.6 - t * 2.2;
+    k.lineWidth = 8 - t * 3;
     let x = -half;
     while (x < half) {
       const end = Math.min(half, x + 40 + rng.next() * 90);
@@ -110,7 +112,7 @@ function createSunTextures(scene: Phaser.Scene): void {
 }
 
 /**
- * The sun waits beyond the top left corner, where the sunbeams come from. When it shines, it slides out into the sky
+ * The sun waits beyond the top left corner, where the sunbeams come from. When it shines, a piece of it slides out
  * and warm light falls on the whole scene; the scene makes the beams stronger meanwhile (see `out`).
  */
 export class Sun {
@@ -120,21 +122,19 @@ export class Sun {
   private readonly rays: Phaser.GameObjects.Image;
   private readonly glow: Phaser.GameObjects.Rectangle;
   private waveTime = 0;
-  private spot = { x: 0, y: 0 };
 
   constructor(private readonly scene: Phaser.Scene) {
     createSunTextures(scene);
     this.rays = scene.add.image(0, 0, TEX_RAYS(0));
     // a halo and a full disc under the engraved stripes, so the sun stands out from its own beams
-    const halo = scene.add.image(0, 0, glowTexture(scene)).setDisplaySize(SUN_R * 6, SUN_R * 6).setTint(0xffd970).setAlpha(0.8);
+    const halo = scene.add.image(0, 0, glowTexture(scene)).setDisplaySize(SUN_R * 4, SUN_R * 4).setTint(0xffd970).setAlpha(0.8);
     const disc = scene.add.circle(0, 0, SUN_R - 1, 0xffc94f);
     this.sun = scene.add.container(0, 0, [halo, this.rays, disc, scene.add.image(0, 0, TEX_DISC)]).setDepth(-1.9).setVisible(false); // in front of the clouds, behind the hills
     this.glow = scene.add.rectangle(0, 0, COVER_ALL, COVER_ALL, GLOW, 1).setAlpha(0).setDepth(GLOW_DEPTH);
   }
 
-  /** Where it shines, measured from the top left corner of the visible sky, and how big (again after the screen changed its shape). */
-  place(x: number, y: number, scale: number): void {
-    this.spot = { x, y };
+  /** How big the sun is (again after the screen changed its shape). */
+  place(scale: number): void {
     this.sun.setScale(scale);
     this.move();
   }
@@ -155,10 +155,8 @@ export class Sun {
   }
 
   private move(): void {
-    const at = (from: number, to: number) => from + (to - from) * this.out;
-    this.sun
-      .setPosition(VIEW.left + at(HIDDEN_AT.x, this.spot.x), VIEW.top + at(HIDDEN_AT.y, this.spot.y))
-      .setVisible(this.out > 0);
+    const at = (HIDDEN_AT + (SHINING_AT - HIDDEN_AT) * this.out) * this.sun.scale;
+    this.sun.setPosition(VIEW.left + at, VIEW.top + at).setVisible(this.out > 0);
   }
 
   private slide(out: number, glow: number, ease: string): void {
