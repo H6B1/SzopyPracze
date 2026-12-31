@@ -12,7 +12,7 @@ Rywalizacja na punkty, mecze 2/3/5 min, tempo ×0.75/1/2.5/5 (dzieli czasy akcji
 Zrobione: etap 1 (szkielet Vite+TS+Phaser 4, deploy workflow na GitHub Pages), 2 (config, i18n en/pl, seedowany RNG),
 3 (menu startowe), 4 (scena: domki, ogrody, płoty, ulica, chmury, wiatr; wiele poprawek wyglądu),
 9 (20 szopów z części `game/raccoons.ts`: 10 dziewczynek i 10 chłopców, przebrania w `game/costumes.ts`, imiona `raccoonName()` w i18n, szopy w menu/HUD/wynikach),
-8 (dźwięk: `audio/AudioEngine.ts` singleton `audio` z efektami i pętlami szumu, `audio/Music.ts` klasyczne melodie z nut w `audio/scores.ts`; kontekst startuje przy pierwszym dotyku/klawiszu; Phaser ma `audio.noAudio`),
+8 (dźwięk: `audio/AudioEngine.ts` singleton `audio` z efektami i pętlami szumu, `audio/Music.ts` własne melodie z nut w `audio/scores.ts`; kontekst startuje przy pierwszym dotyku/klawiszu; Phaser ma `audio.noAudio`),
 10 (szlify: symulacja balansu `tools/balance-sim.ts` uruchamiana `npm run sim` – zachłanny bot gra `YardModel` bez przeglądarki; zamiana mokrego prania z suchym/brudnym na drucie; pełny ekran w ustawieniach),
 7 (przeszkody: `game/ObstacleScheduler.ts` harmonogram z ziarna, reakcje w `YardModel`, efekty w `effects/ObstacleFx.ts`),
 6 (sterowanie dotykowe per gracz: `game/TouchInput.ts`, wspólna logika powtarzania kroku w `game/PlayerInput.ts`),
