@@ -214,6 +214,8 @@ export const WAIT_HINT_TIME = 5; // s each "wait a moment" is shown, all in all
 
 // ---- Raccoons ----
 export const RACCOON_COUNT = 20;
+/** Raccoons of players 1-4 before anyone chooses: two boys and two girls. */
+export const DEFAULT_RACCOONS = [0, 10, 19, 11];
 // Signature color of each raccoon: outfit, highlights, touch pad ring, HUD.
 export const RACCOON_COLORS = [
   0xb8a9c9, 0xf4a6a6, 0xa6d8f4, 0xf4d9a6, 0xa6f4c3,

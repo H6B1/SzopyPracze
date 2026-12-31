@@ -13,6 +13,7 @@ import {
   HELP_OPTIONS,
   MAX_PLAYERS,
   OBSTACLE_OPTIONS,
+  DEFAULT_RACCOONS,
   RACCOON_COUNT,
   TEMPO_OPTIONS,
   type GameMode,
@@ -61,7 +62,7 @@ function defaults(): SessionSettings {
     coopPlayerCount: COOP_PLAYER_OPTIONS[0],
     players: Array.from({ length: MAX_PLAYERS }, (_, i) => ({
       controls: (touchOnly ? 'touch' : 'keyboard') as ControlScheme,
-      raccoon: i % RACCOON_COUNT,
+      raccoon: DEFAULT_RACCOONS[i],
     })),
     keys: defaultKeys(),
     durationMin: DEFAULT_MATCH_DURATION_MIN,
