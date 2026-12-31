@@ -4,36 +4,28 @@ import { HORIZON_Y } from '../scene/layout';
 import { skyY } from './Clouds';
 
 const TEX = 'rainbow';
-const DEPTH = -1.5; // in front of the clouds (else they hide most of it), behind the hills and the houses
-const BAND = 17;
+const DEPTH = -2.3; // behind the clouds, which fade away for it (see Clouds.hidden)
+const BAND = 15;
 const COLORS = ['#e2674a', '#eb9446', '#f0c850', '#8fbf5a', '#5aa9c4', '#8f86b8'];
 const TOP_Y = 45; // height of its top in the sky
-const WIDTH = 0.94; // of the screen
-const ALPHA = 0.85;
-const FADE_MS = 1200;
+const WIDTH = 0.96; // of the screen
+const ALPHA = 0.55; // only a faint one
+const FADE_MS = 1500;
 
-/** An arch of engraved bands with long light strokes, like the clouds and the sun; the bands are equally thick all along. */
+/** A piece of a big circle, `w` wide and `h` high: the bands have one center, so they are equally wide everywhere. */
 function drawTexture(scene: Phaser.Scene, w: number, h: number): void {
   if (scene.textures.exists(TEX)) scene.textures.remove(TEX);
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const c = canvas.getContext('2d')!;
-  const arch = (inset: number) => {
-    c.beginPath();
-    c.ellipse(w / 2, h, w / 2 - inset, h - inset, 0, Math.PI, Math.PI * 2);
-    c.stroke();
-  };
+  const r = ((w / 2) ** 2 + h ** 2) / (2 * h);
+  c.lineWidth = BAND + 0.5; // no gaps between the bands
   COLORS.forEach((color, i) => {
-    const inset = BAND * (i + 0.5) + 2;
     c.strokeStyle = color;
-    c.lineWidth = BAND - 3;
-    arch(inset);
-    c.strokeStyle = 'rgba(255,255,255,0.45)';
-    c.lineWidth = 3;
-    c.setLineDash([110 + i * 17, 26]);
-    arch(inset - 3);
-    c.setLineDash([]);
+    c.beginPath();
+    c.arc(w / 2, r, r - BAND * (i + 0.5) - 1, Math.PI, Math.PI * 2);
+    c.stroke();
   });
   scene.textures.addCanvas(TEX, canvas);
 }

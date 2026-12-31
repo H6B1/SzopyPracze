@@ -533,6 +533,7 @@ export class GameScene extends Phaser.Scene {
     this.rainbowLeft = on ? RAINBOW_DURATION : 0;
     this.yards.forEach((_, i) => (this.modelOf(i).deliverMultiplier = on ? RAINBOW_MULTIPLIER : 1));
     this.rainbow.show(on);
+    this.clouds.hidden = on;
     if (!on) return;
     this.asUi(() => this.banner.show(t('obstacle.rainbow'), this.lessons?.first('rainbow') ? t('info.rainbow') : null, ICON.rainbow, false, EVENT_INFO_TIME));
     audio.play('rainbow');
