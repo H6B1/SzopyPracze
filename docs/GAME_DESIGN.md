@@ -143,7 +143,7 @@ Działa też z praniem w łapach. Gdy coś wisi i nadchodzi zagrożenie, zostaje
    (`WIND_STRONG_DROP_CHANCE`). Zapowiedź: komunikat na ekranie.
 
 ## DLC
-Dodatki zmieniające całą grę, w obu trybach, **domyślnie wszystkie wyłączone** (`DLC_IDS` w configu, `session.dlc`). Przycisk „DLC” obok zębatki,
+Dodatki zmieniające całą grę, w obu trybach, **domyślnie wyłączone poza „Reakcją łańcuchową”** (`DLC_IDS` i `DLC_ON` w configu, `session.dlc`). Przycisk „DLC” obok zębatki,
 na ekranie wyboru trybu i w menu ustawiania graczy, otwiera okienko z przełącznikami (`DlcScene`); na przycisku widać, ile jest włączonych.
 
 ### Kraków
@@ -182,6 +182,25 @@ Osobny harmonogram (`src/game/disasters.ts`, efekty w `src/effects/DisasterFx.ts
 5. **Burza piaskowa** – prawie nic nie widać, wiatr spycha szopy, pranie się brudzi.
 6. **Powódź** – woda zabiera pranie z koszy i ziemi, moczy to na drucie i znosi szopy. Pływają kaczuszki.
 7. **Pijany sąsiad** – zatacza się po ogrodzie, zrzuca pranie z drutu, wywraca kosze i popycha szopy.
+
+### Reakcja łańcuchowa
+Domyślnie włączona. Ciąg zdarzeń na trawniku (w kooperacji: w ogrodzie), w którym każdy etap zmienia pola i tym wywołuje następny.
+Logika w `src/game/chain/`, rysunki w `src/effects/ChainFx.ts` i `chainTextures.ts`, wartości `CHAIN` w configu.
+Zdarza się najwyżej raz w meczu, z szansą 85% (`CHAIN.chance`), o losowej porze na początku meczu, żeby całość się zmieściła.
+Przed każdym etapem jest zapowiedź z dźwiękiem; każdy ma limit czasu. Na ten czas inne przeszkody i klęski nie zaczynają się.
+
+1. **Psy** – rozkopują trawnik; dziury spowalniają.
+2. **Goryl** – rzuca nawozem; trafienie ogłusza, na nawozie jest ślisko.
+3. **Ogrodnik** – sieje w rzędach i przegania tych, którzy depczą zasiewy.
+4. **Ulewa** – ciemne niebo, kałuże, ślisko.
+5. **Turbo trawa** – wyrasta ponad szopy, mocno spowalnia i zasłania.
+6. **Krowy** – zjadają trawę pole po polu; na polu z krową nie da się stanąć, ale nigdy nie odcinają przejścia.
+7. **UFO** – porywa krowę i po dwusekundowym ostrzeżeniu strzela w dom. **Dom znika, zostaje wielki krater.** Do końca meczu nie przychodzi
+   nowe pranie i nie da się prać; to, co zostało na dworze, można jeszcze wysuszyć i oddać. W kooperacji kosz na suche pranie ląduje w rogu ogrodu.
+   Szarańcza już nie przylatuje (nie ma się gdzie schować), gołębie i piana też nie.
+
+Przycisk z łańcuchem w meczu otwiera okno testowe, które uruchamia całość od wybranego etapu (`ChainTestScene`).
+Symulacja sprawdzająca obietnice: `npm run sim:chain`.
 
 ## Ułatwienia
 Losowane razem z przeszkodami (jedno zdarzenie naraz, z komunikatem), każde można wyłączyć w menu.
@@ -267,7 +286,7 @@ Potwierdzone:
 ## Testowanie (tylko w trybie deweloperskim)
 Na serwerze deweloperskim (`npm run dev`) w konsoli przeglądarki jest `window.szopy` (`src/dev/devApi.ts`); do buildu produkcyjnego nie trafia.
 `szopy.help()` wypisuje komendy: `start('Game')` (mecz od razu), `event('sun' | 'friend' | 'rain' | ..., { animal, jobs })`,
-`hang(gracz, miejsce, 'shirt', 'dry')`, `basket(gracz, 2)`, `speed(4)`, `time(30)`, `state()`.
+`hang(gracz, miejsce, 'shirt', 'dry')`, `basket(gracz, 2)`, `speed(4)`, `time(30)`, `chain('ufo')`, `state()`.
 
 Okno przeszkód ma przewijaną listę (palec albo kółko myszy).
 

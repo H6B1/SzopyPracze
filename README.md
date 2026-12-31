@@ -64,7 +64,7 @@ Every obstacle and help can be switched off in the menu.
 
 ### DLC
 
-Extras that turn the game upside down, in both modes. All of them are off until you switch them on with the **DLC** button in the menus.
+Extras that turn the game upside down, in both modes. Switch them on and off with the **DLC** button in the menus; only the chain reaction is on from the start.
 
 - **Cracow**: thick, dark smog outdoors. Washed clothes are dirty again the moment they are outside.
 - **Winter season**: Arctic frost. Washed clothes freeze: you can hang them up, but they never dry. In versus the raccoons wear warm jackets.
@@ -72,6 +72,8 @@ Extras that turn the game upside down, in both modes. All of them are off until 
 - **Pigeon mafia**: the pigeons want bread. Fetch some from the house for the boss and they fly away, until the next visit. Don't, and everything on the line and in the clean basket gets dirty.
 - **Foam party**: too much detergent. Foam fills everything, only the ears stick out, and every step into it is a slide. At least it rinses dirty laundry.
 - **Natural disasters**: birds, a tornado, diesel cars, locusts, a sandstorm, a flood and the neighbour after a party. They are not fair and not meant to be.
+- **Chain reaction**: dogs dig up the lawn, and that is only the beginning. Expect a gorilla, a gardener, a downpour, very tall grass, cows and
+  something from above. It happens at most once a match (85% of matches), and your house may not survive it.
 
 ## Co-op
 
