@@ -1,13 +1,13 @@
 import { TRAFFIC_INTERVAL_MAX, TRAFFIC_INTERVAL_MIN } from '../config';
 import type { Rng } from '../core/rng';
+import type { Vehicle } from './vehicles';
 
 /** `far`: the lane next to the sidewalk, driving right; `near`: the lane closer to the viewer, driving left. */
 export type Lane = 'far' | 'near';
 
 export interface TrafficCar {
   lane: Lane;
-  /** Index of the car's paint color. */
-  variant: number;
+  vehicle: Vehicle;
 }
 
 const LANES: Lane[] = ['far', 'near'];
@@ -23,7 +23,8 @@ export class Traffic {
 
   constructor(
     private readonly rng: Rng,
-    private readonly variants: number,
+    /** What drives in each lane; repeated ones come by more often. */
+    private readonly vehicles: Record<Lane, readonly Vehicle[]>,
   ) {
     this.left = { far: rng.range(0.5, 3), near: rng.range(1.5, 5) };
   }
@@ -34,8 +35,8 @@ export class Traffic {
       this.left[lane] -= dt;
       while (this.left[lane] <= 0) {
         this.left[lane] += this.rng.range(TRAFFIC_INTERVAL_MIN, TRAFFIC_INTERVAL_MAX);
-        const variant = Math.floor(this.rng.next() * this.variants);
-        if (!this.paused) cars.push({ lane, variant });
+        const vehicle = this.rng.pick(this.vehicles[lane]);
+        if (!this.paused) cars.push({ lane, vehicle });
       }
     }
     return cars;

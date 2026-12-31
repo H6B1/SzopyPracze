@@ -1,16 +1,18 @@
 import Phaser from 'phaser';
 import { COVER_ALL, VIEW } from '../core/view';
-import { BALL_FLIGHT_TIME, BIRD_CROSS_TIME, TRAFFIC_CROSS_TIME } from '../config';
+import { BALL_FLIGHT_TIME, BIRD_CROSS_TIME, SLOW_VEHICLE, TRAFFIC_CROSS_TIME } from '../config';
 import { audio } from '../audio/AudioEngine';
 import type { Obstacle } from '../game/ObstacleScheduler';
 import type { TrafficCar } from '../game/Traffic';
 import { BUS_W, TEX } from '../game/textures';
+import { vehicleOriginY, VEHICLES, vehicleTexture } from '../game/vehicles';
 import type { YardAnchors } from '../scene/drawYard';
 import { LANE_Y } from '../scene/drawStreet';
 import { LOOK } from '../scene/season';
 import { SchoolBus, type KidSpot } from './SchoolBus';
 import { FENCE_Y, YARD_SHEAR, YARD_WIDTH } from '../scene/layout';
 
+const OFFSCREEN = 170; // px past the edge of the screen where crossing things start and end (half of the longest vehicle)
 const CAR_DEPTH = 1300; // above the front fence, below the touch pads
 const SKY_DEPTH = 1000; // bird, ball, splashes: above the yards
 const RAIN_DEPTH = 1050;
@@ -143,11 +145,11 @@ export class ObstacleFx {
     onReach: (yard: number) => void,
     dir: 1 | -1 = 1,
   ): Crossing {
-    const img = this.scene.add.image(dir === 1 ? VIEW.left - 140 : VIEW.right + 140, y, texture).setDepth(depth);
+    const img = this.scene.add.image(dir === 1 ? VIEW.left - OFFSCREEN : VIEW.right + OFFSCREEN, y, texture).setDepth(depth);
     const c: Crossing = {
       img,
       dir,
-      speed: (VIEW.right - VIEW.left + 280) / time,
+      speed: (VIEW.right - VIEW.left + 2 * OFFSCREEN) / time,
       pending: [...targets].sort((a, b) => this.yardCenterX(a) - this.yardCenterX(b)),
       reachX: (yard) => this.yardCenterX(yard),
       onReach,
@@ -157,15 +159,18 @@ export class ObstacleFx {
   }
 
   /** A street car; in the lane next to the sidewalk it splashes every yard that has a rain puddle in front. */
-  addCar({ lane, variant }: TrafficCar): void {
+  addCar({ lane, vehicle }: TrafficCar): void {
+    const texture = vehicleTexture(vehicle);
+    const originY = vehicleOriginY(vehicle);
     const all = this.yards.map((_, i) => i);
     if (lane === 'near') {
       // driving left, closer to the viewer: never reaches the puddles
-      this.cross(TEX.car(variant), LANE_Y.near, CAR_DEPTH + 2, TRAFFIC_CROSS_TIME.near, [], () => {}, -1).img.setOrigin(0.5, 0.8).setFlipX(true);
+      this.cross(texture, LANE_Y.near, CAR_DEPTH + 2, TRAFFIC_CROSS_TIME.near, [], () => {}, -1).img.setOrigin(0.5, originY).setFlipX(true);
       return;
     }
     if (all.some((i) => this.hits.hasPuddle(i))) audio.play('carHorn');
-    const car = this.cross(TEX.car(variant), LANE_Y.far, CAR_DEPTH, TRAFFIC_CROSS_TIME.far, all, (yard) => {
+    const time = TRAFFIC_CROSS_TIME.far * (VEHICLES[vehicle].slow ? SLOW_VEHICLE : 1);
+    const car = this.cross(texture, LANE_Y.far, CAR_DEPTH, time, all, (yard) => {
       if (!this.hits.hasPuddle(yard)) return;
       const puddle = this.puddles[yard];
       audio.play('splash');
@@ -174,7 +179,7 @@ export class ObstacleFx {
       }
       for (const slot of this.hits.carSplash(yard)) this.splash(car.img.x, FENCE_Y, this.slotPoint(yard, slot), MUD, 14);
     });
-    car.img.setOrigin(0.5, 0.8);
+    car.img.setOrigin(0.5, originY);
     car.reachX = (yard) => this.puddles[yard].x; // splashes when it drives through the puddle
   }
 
@@ -328,7 +333,7 @@ export class ObstacleFx {
       c.img.x += c.speed * c.dir * dt;
       c.update?.(dt);
       while (c.pending.length && c.img.x >= c.reachX(c.pending[0])) c.onReach(c.pending.shift()!);
-      if (c.img.x > VIEW.right + 140 || c.img.x < VIEW.left - 140) {
+      if (c.img.x > VIEW.right + OFFSCREEN || c.img.x < VIEW.left - OFFSCREEN) {
         c.img.destroy();
         this.crossings.splice(i, 1);
       }

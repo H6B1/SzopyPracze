@@ -18,7 +18,7 @@ import { Hud } from '../game/Hud';
 import { KeyboardInput } from '../game/KeyboardInput';
 import { ObstacleScheduler, threatTime, type Obstacle, type ObstacleEvent } from '../game/ObstacleScheduler';
 import { Traffic } from '../game/Traffic';
-import { CAR_PAINTS } from '../game/textures';
+import { seasonTraffic } from '../game/vehicles';
 import type { PlayerInput } from '../game/PlayerInput';
 import { Lessons } from '../game/Lessons';
 import { nextTask, type NextTask, type TaskSource } from '../game/tasks';
@@ -184,7 +184,7 @@ export class GameScene extends Phaser.Scene {
     this.wind = new Wind(this);
     this.obstacles = new ObstacleScheduler(new Rng(obstacleSeed + 1), session.tempo, this.options, SEASON_RULES[this.season].chances);
     this.targetRng = new Rng(obstacleSeed + 2);
-    this.traffic = new Traffic(new Rng(obstacleSeed + 3), CAR_PAINTS.length);
+    this.traffic = new Traffic(new Rng(obstacleSeed + 3), seasonTraffic(this.season));
     this.obstacleFx = new ObstacleFx(this, this.yards, {
       hasPuddle: (i) => this.lineOf(i).hasPuddle,
       carSplash: (i) => this.lineOf(i).splashByCar(),

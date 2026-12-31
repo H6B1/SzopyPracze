@@ -168,6 +168,7 @@ export const SUN_DURATION = 5; // s (divided by tempo) the sun shines
 export const SUN_DRY_TIME = 0.6; // s for wet clothes on the line to dry fully in the sun (not affected by tempo)
 // Street traffic: cars drive by all the time and are harmless, except through rain puddles
 export const TRAFFIC_CROSS_TIME = { far: 2.2, near: 2.6 }; // s to cross the screen per lane (far lane: next to the sidewalk)
+export const SLOW_VEHICLE = 1.7; // how many times longer bikes, tractors etc. take to cross (far lane only)
 export const TRAFFIC_INTERVAL_MIN = 3; // s between cars in one lane (not affected by tempo)
 export const TRAFFIC_INTERVAL_MAX = 8;
 export const PUDDLE_TIME = 10; // s puddles stay on the road after the rain; far-lane cars splash the yards then
