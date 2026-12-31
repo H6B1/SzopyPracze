@@ -4,8 +4,8 @@ import {
   COOP_CHUTE_CELL,
   COOP_KIDS_COUNT,
   COOP_READY_BASKET_CELL,
-  COOP_WASHER_CAPACITY,
   COOP_WASHER_CELL,
+  COOP_WIRE_ROWS,
   MOVE_TIME,
   RACCOON_COLORS,
 } from '../config';
@@ -38,6 +38,7 @@ const BASKET_SPOTS = [
   [16, -28, 14],
   [0, -36, -4],
   [2, -22, 8],
+  [-24, -18, -24],
 ]; // clean clothes poking out of a carried basket
 const PILE_SHOWN = 5; // clothes drawn in a pile (the badge tells the rest)
 const PILE_OFFSETS = [
@@ -98,7 +99,7 @@ export class CoopView {
   private readonly players: PlayerView[];
   /** Show each player what to do next. */
   readonly guides: Guide[];
-  private readonly cover: CoverView;
+  private readonly covers: CoverView[];
   private readonly gate: GateView;
   private readonly top: Phaser.GameObjects.Graphics; // progress bars and rings, above everything
   private readonly slotItems: Phaser.GameObjects.Image[];
@@ -131,20 +132,20 @@ export class CoopView {
     const basketAt = this.cell(COOP_READY_BASKET_CELL);
     scene.add.image(basketAt.x, basketAt.y + 10, COOP_TEX.readyBasket).setOrigin(0.5, 0.92).setDepth(floorDepth(basketAt.x, basketAt.y + 10));
 
-    // washer: clothes tumbling behind the porthole, three dots above it telling how much is in
+    // washer: clothes tumbling behind the porthole, dots above it telling how much is in
     this.porthole = { x: washer.x + WASHER_SIZE.porthole.x - WASHER_SIZE.foot.x, y: washer.y + WASHER_SIZE.porthole.y - WASHER_SIZE.foot.y };
     this.washerTop = { x: washer.x + 12, y: washer.y - WASHER_SIZE.foot.y + 10 };
-    this.drum = Array.from({ length: COOP_WASHER_CAPACITY }, () =>
+    this.drum = Array.from({ length: model.team.washer }, () =>
       scene.add.image(this.porthole.x, this.porthole.y, TEX.clothes('shirt')).setScale(0.42).setVisible(false).setDepth(floorDepth(washer.x, washer.y, 0.1)),
     );
     this.fill = scene.add.graphics().setDepth(901);
 
-    // clothes on the line
+    // clothes on the lines
     this.slotItems = anchors.lineSlots.map((s) =>
-      scene.add.image(s.pegX, s.pegY + 6, TEX.clothes('shirt')).setOrigin(0.5, 0).setVisible(false).setDepth(coopLineGroundY(anchors.grid) + 0.5),
+      scene.add.image(s.pegX, s.pegY + 6, TEX.clothes('shirt')).setOrigin(0.5, 0).setVisible(false).setDepth(coopLineGroundY(anchors.grid, COOP_WIRE_ROWS.findIndex((row) => row === s.row)) + 0.5),
     );
 
-    this.cover = new CoverView(scene, anchors.fx.cover, coopLineGroundY(anchors.grid) + 0.6);
+    this.covers = anchors.covers.map((cover, k) => new CoverView(scene, cover, coopLineGroundY(anchors.grid, k) + 0.6));
     this.gate = new GateView(scene, anchors.fx.gate);
 
     // the kids coming home on the school bus (shown while the model has an arrival)
@@ -216,7 +217,7 @@ export class CoopView {
       img.setAngle(s.item?.state === 'dry' ? Math.sin(this.time * 6) * 6 : 0);
     });
 
-    this.cover.update(m.line.covered);
+    this.covers.forEach((cover) => cover.update(m.line.covered));
     this.syncPiles();
     this.syncGround();
     this.syncWasher();
@@ -286,14 +287,14 @@ export class CoopView {
       const item: ClothesItem | undefined = m.washer[k];
       setClothes(img, item);
       if (!item) return;
-      const a = (washing ? this.time * 7 : 0.4) + (k * Math.PI * 2) / COOP_WASHER_CAPACITY;
+      const a = (washing ? this.time * 7 : 0.4) + (k * Math.PI * 2) / m.team.washer;
       const r = washing ? 13 : 10;
       img.setPosition(this.porthole.x + Math.cos(a) * r, this.porthole.y + 6 + Math.sin(a) * r * (washing ? 1 : 0.5)).setAngle(washing ? (a * 180) / Math.PI : 0);
     });
     this.fill.clear();
     if (m.washerState !== 'open') return;
-    for (let k = 0; k < COOP_WASHER_CAPACITY; k++) {
-      const x = this.washerTop.x + 10 + (k - 1) * 30;
+    for (let k = 0; k < m.team.washer; k++) {
+      const x = this.washerTop.x + 10 + (k - (m.team.washer - 1) / 2) * 30;
       const y = this.washerTop.y - 22;
       this.fill.fillStyle(k < m.washer.length ? PAL.teal : 0xffffff, 1).fillCircle(x, y, 12);
       this.fill.lineStyle(4, UI.ink, 1).strokeCircle(x, y, 12);

@@ -1,6 +1,5 @@
 import {
   CLOTHES,
-  COOP_BASKET_CAPACITY,
   COOP_CHUTE_CELL,
   COOP_COLS,
   COOP_COVER_CELL,
@@ -22,13 +21,13 @@ import {
   COOP_STAIRS_COL,
   COOP_START,
   COOP_START_PILES,
-  COOP_TEAM_PACE,
+  COOP_TEAMS,
   COOP_WASH_TIME,
-  COOP_WASHER_CAPACITY,
   COOP_WASHER_CELL,
   COOP_WASHER_START_DELAY,
-  COOP_WIRE_ROW,
+  COOP_WIRE_ROWS,
   type ClothesType,
+  type CoopTeam,
 } from '../config';
 import type { Rng } from '../core/rng';
 import { ClothesLine, type ClothesItem } from './ClothesLine';
@@ -94,7 +93,7 @@ export function coopWallBetween(a: CellPos, b: CellPos): boolean {
 export class CoopModel implements TaskSource {
   readonly players: CoopPlayer[];
   readonly piles: Pile[] = [];
-  /** The drying line in the garden, with the weather (same as in versus). */
+  /** The drying line in the garden (a bigger team has two, under one cover), with the weather (same as in versus). */
   readonly line: ClothesLine;
   readonly gate = new Gate({ col: COOP_GATE_COL, row: COOP_ROWS - 1 });
   score = 0;
@@ -116,8 +115,8 @@ export class CoopModel implements TaskSource {
   /** Counts the arrivals (each one is a new bus for the view). */
   arrivals = 0;
   private kidsLeft: number;
-  /** How much faster the house works for a bigger team. */
-  private readonly pace: number;
+  /** What the house is like for this many players. */
+  readonly team: CoopTeam;
   private nextId = 1;
   private events: CoopEvent[] = [];
 
@@ -131,21 +130,21 @@ export class CoopModel implements TaskSource {
     dryRate = 1,
     players = 2,
   ) {
-    this.pace = COOP_TEAM_PACE[players];
+    this.team = COOP_TEAMS[players];
     this.players = COOP_START.slice(0, players).map(([col, row]) => ({ pos: { col, row }, carrying: [] }));
     this.line = new ClothesLine(
       obstacleRng,
       tempo,
-      COOP_LINE_COLS.map((col) => ({ col, row: COOP_WIRE_ROW })),
-      { row: COOP_WIRE_ROW + 1, minCol: COOP_GARDEN_COL, maxCol: COOP_COLS - 1 },
+      COOP_WIRE_ROWS.slice(0, this.team.lines).flatMap((row) => COOP_LINE_COLS.map((col) => ({ col, row }))),
+      { row: COOP_WIRE_ROWS[0] + 1, minCol: COOP_GARDEN_COL, maxCol: COOP_COLS - 1 },
       puddles,
-      dryRate * this.pace,
+      dryRate * this.team.speed,
     );
     for (const [col, row, count] of COOP_START_PILES) {
       for (let i = 0; i < count; i++) this.addDirty(col, row);
     }
-    this.washTotal = COOP_WASH_TIME / tempo / this.pace;
-    this.kidsLeft = COOP_KIDS_INTERVAL / tempo / this.pace;
+    this.washTotal = COOP_WASH_TIME / tempo / this.team.speed;
+    this.kidsLeft = COOP_KIDS_INTERVAL / tempo / this.team.laundry;
   }
 
   /** Dirty clothes lying on the floor. */
@@ -215,7 +214,7 @@ export class CoopModel implements TaskSource {
   /** Dirty things that still fit into the washer, counting the ones already on the way in somebody's paws. */
   private washerRoom(): number {
     if (this.washerState !== 'open') return 0;
-    return COOP_WASHER_CAPACITY - this.washer.length - this.players.filter((p) => p.carrying[0]?.state === 'dirty').length;
+    return this.team.washer - this.washer.length - this.players.filter((p) => p.carrying[0]?.state === 'dirty').length;
   }
 
   /** Things can be laid down anywhere but under the line, at the crank, at the gate and next to a station. */
@@ -250,7 +249,7 @@ export class CoopModel implements TaskSource {
     }
 
     if (held[0]?.state === 'dirty') {
-      if (this.isNext(player, COOP_WASHER_CELL) && this.washerState === 'open' && this.washer.length < COOP_WASHER_CAPACITY) {
+      if (this.isNext(player, COOP_WASHER_CELL) && this.washerState === 'open' && this.washer.length < this.team.washer) {
         const item = held.pop()!;
         this.washer.push(item);
         this.startLeft = COOP_WASHER_START_DELAY;
@@ -262,12 +261,12 @@ export class CoopModel implements TaskSource {
       return event('putDown', item);
     }
 
-    const room = held.length < COOP_BASKET_CAPACITY;
+    const room = held.length < this.team.basket;
     const g = this.line.groundAt(col, row);
     if (g >= 0 && room && (held.length === 0 || this.line.ground[g].item.state !== 'dirty')) {
       const e = take(this.line.ground.splice(g, 1)[0].item, 'pickUp');
       // a whole basket laid down is picked up again at once
-      while (e.item!.state !== 'dirty' && held.length < COOP_BASKET_CAPACITY) {
+      while (e.item!.state !== 'dirty' && held.length < this.team.basket) {
         const i = this.line.groundAt(col, row);
         if (i < 0 || this.line.ground[i].item.state === 'dirty') break;
         held.push(this.line.ground.splice(i, 1)[0].item);
@@ -320,7 +319,7 @@ export class CoopModel implements TaskSource {
       return event('deliver', dry[0], points);
     }
     if (this.isNext(player, COOP_WASHER_CELL) && this.washerState === 'open' && this.washer.length === 0) {
-      if (held.length > COOP_WASHER_CAPACITY || held.some((i) => i.state !== 'wet')) return null;
+      if (held.length > this.team.washer || held.some((i) => i.state !== 'wet')) return null;
       this.washer.push(...held.splice(0));
       this.washerState = 'done';
       return event('putBack', this.washer[0]);
@@ -351,7 +350,7 @@ export class CoopModel implements TaskSource {
     const at = (kind: Task['kind'], { col, row }: CellPos): Task => ({ kind, col, row });
     const station = (kind: Task['kind'], [col, row]: Cell): Task => ({ kind, col, row });
     if (held[0]?.state === 'dirty') return this.washerState === 'open' ? [station('load', COOP_WASHER_CELL)] : [];
-    const room = held.length < COOP_BASKET_CAPACITY;
+    const room = held.length < this.team.basket;
     const slots = this.line.slots;
     if (held.some((i) => i.state === 'wet')) {
       const free = slots.filter((s) => !s.item);
@@ -413,7 +412,7 @@ export class CoopModel implements TaskSource {
     for (let k = 0; k < kids; k++) items += between(COOP_KIDS_ITEMS);
     this.arrival = { kids, items, left: COOP_KIDS_TIME, total: COOP_KIDS_TIME };
     this.arrivals++;
-    this.kidsLeft += COOP_KIDS_INTERVAL / this.tempo / this.pace;
+    this.kidsLeft += COOP_KIDS_INTERVAL / this.tempo / this.team.laundry;
   }
 
   /** Whether any dirty thing is still around that could join the wash. */
@@ -425,7 +424,7 @@ export class CoopModel implements TaskSource {
   private updateWasher(dt: number): void {
     if (this.washerState === 'open') {
       // starts when full, or with less when there is nothing more to wash
-      if (this.washer.length === 0 || (this.washer.length < COOP_WASHER_CAPACITY && this.moreDirty())) return;
+      if (this.washer.length === 0 || (this.washer.length < this.team.washer && this.moreDirty())) return;
       this.startLeft -= dt;
       if (this.startLeft > 0) return;
       this.washerState = 'washing';

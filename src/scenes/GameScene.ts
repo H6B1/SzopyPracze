@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COOP_COLS, COOP_ROWS, HELP_OPTIONS, PLOUGH_DELAY, PLOUGH_LANE_GAP, RACCOON_COLORS, RAINBOW_DURATION, RAINBOW_MULTIPLIER, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, SEASON_RULES, SEASONS, SLOW_VEHICLE, TIME_TICK_FROM, TRAFFIC_CROSS_TIME, type ObstacleOption, type ObstacleType, type Season } from '../config';
+import { COOP_COLS, COOP_ROWS, COOP_TEAMS, HELP_OPTIONS, PLOUGH_DELAY, PLOUGH_LANE_GAP, RACCOON_COLORS, RAINBOW_DURATION, RAINBOW_MULTIPLIER, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, SEASON_RULES, SEASONS, SLOW_VEHICLE, TIME_TICK_FROM, TRAFFIC_CROSS_TIME, type ObstacleOption, type ObstacleType, type Season } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { activeObstacles, activePlayerCount, optionAvailable, saveSession, session } from '../core/session';
 import { onViewChange, VIEW } from '../core/view';
@@ -317,13 +317,13 @@ export class GameScene extends Phaser.Scene {
    * The drying line and the front fence get their own layers at their ground y, so characters sort between them.
    * Called again when the screen changes its shape; the anchors stay the same then.
    */
-  private setStatics<T>(lineY: number, draw: (layers: YardLayers) => T): T {
+  private setStatics<T>(lineYs: number[], draw: (layers: YardLayers, lines: Phaser.GameObjects.Graphics[]) => T): T {
     let anchors!: T;
     this.drawStatics = () => {
-      const { result, textures } = bakeLayers(this, [-1, lineY, FRONT_LAYER_Y], ([ground, line, front]) => {
+      const { result, textures } = bakeLayers(this, [-1, FRONT_LAYER_Y, ...lineYs], ([ground, front, ...lines]) => {
         drawHills(ground);
         drawStreet(ground);
-        return draw({ ground, line, front });
+        return draw({ ground, line: lines[0], front }, lines);
       });
       anchors = result;
       return [bakeStatic(this, (g) => drawSky(g), -3), ...textures];
@@ -335,7 +335,7 @@ export class GameScene extends Phaser.Scene {
   /** One yard per player, each with its own model and view. */
   private createVersus(seed: number, obstacleSeed: number): void {
     const styles = session.players.slice(0, session.playerCount).map((p) => yardStyleFor(p.raccoon));
-    this.yards = this.setStatics(lineGroundY(gardenGrid(yardLeft(styles.length, 0))), (layers) => drawYards(layers, styles));
+    this.yards = this.setStatics([lineGroundY(gardenGrid(yardLeft(styles.length, 0)))], (layers) => drawYards(layers, styles));
     // one clothes sequence for everybody (or one per player), see SAME_CLOTHES_FOR_ALL;
     // obstacles hit every yard the same way (or one random yard each time), see SAME_OBSTACLES_FOR_ALL
     this.players = this.yards.map((yard, i) => {
@@ -348,7 +348,9 @@ export class GameScene extends Phaser.Scene {
 
   /** One shared house and garden; the obstacles only see the garden (as one yard). */
   private createCoop(seed: number, obstacleSeed: number): void {
-    const anchors = this.setStatics(coopLineGroundY(gardenGrid(coopLeft(), COOP_COLS, COOP_ROWS)), drawCoopScene);
+    const grid = gardenGrid(coopLeft(), COOP_COLS, COOP_ROWS);
+    const lineYs = Array.from({ length: COOP_TEAMS[activePlayerCount()].lines }, (_, k) => coopLineGroundY(grid, k));
+    const anchors = this.setStatics(lineYs, drawCoopScene);
     anchors.walls.forEach((wall) => addPiece(this, wall));
     this.yards = [anchors.fx];
     const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, this.options.puddles && !this.ploughs, SEASON_RULES[this.season].dryRate, activePlayerCount());
