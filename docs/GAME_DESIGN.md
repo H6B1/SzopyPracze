@@ -37,7 +37,7 @@ Ulica też pokazuje porę roku (`src/game/vehicles.ts`); mniej więcej co drugi 
 | Zima | auta ze śniegiem na dachu, z choinką, z nartami, pług śnieżny | szkolny w śniegu i lampkach |
 
 Pojazdy sezonowe nie zmieniają zasad. Rower, traktor, lodziarnia i pług jadą wolniej, tylko pasem przy chodniku.
-Zimą komunikaty mówią, że dzieci psocą, bez wspominania o piłce (nazwy sezonowe: `src/i18n/seasonal.ts`).
+Nazwy w oknie przeszkód są krótkie i takie same przez cały rok (Opady, Auta chlapią, Dzieci…); komunikat mówi, że dzieci psocą, bez wspominania o piłce czy śnieżce.
 
 W każdej porze mogą się zdarzyć wszystkie utrudnienia i ułatwienia włączone w menu; pora zmienia tylko ich częstość.
 Wartości: `SEASON_RULES` w `src/config.ts`. Mała ikona pory roku jest pod zębatką.
@@ -138,6 +138,8 @@ Losowane razem z przeszkodami (jedno zdarzenie naraz, z komunikatem), każde mo�
    (dymek z kropkami) i wykonuje za gracza 1–3 zadania (`FRIEND_JOBS_MIN`–`MAX`): zdejmuje suche pranie i oddaje do skrzynki,
    odnosi brudne do kosza, podnosi pranie z trawy albo bierze mokre z kosza i wiesza. Punkty dostaje gracz.
    Każde zadanie sprawdza ponownie na miejscu (gracz mógł być szybszy). Gdy nie ma nic do roboty, chwilę gada i wraca do domu.
+4. **Tęcza** – tylko wiosną (`rainbow` w `SEASON_RULES`), zawsze gdy skończy się deszcz: przez `RAINBOW_DURATION` s suche pranie oddane do gwiazdki
+   daje `RAINBOW_MULTIPLIER` razy więcej punktów (także to odniesione przez znajomego). Opłaca się więc przykryć suche pranie daszkiem przed deszczem.
 
 Jak działają w grze (etap 7):
 - Ruch uliczny (`game/Traffic.ts`, seedowany): auto co `TRAFFIC_INTERVAL_MIN`–`MAX` s w każdym pasie. Kałuże leżą w czasie deszczu
