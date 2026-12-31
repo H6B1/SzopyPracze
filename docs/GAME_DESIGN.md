@@ -103,9 +103,9 @@ Kolejność ubrań generowana z jednego ziarna (seed) – każdy gracz dostaje t
 ## Dźwięk
 Wszystko syntetyzowane w kodzie (Web Audio, `src/audio/`), bez plików. Muzyka to własne melodie gry w stylu muzyki klasycznej
 (nuty i tempo w `src/audio/scores.ts`), grane miękko i płynnie (smyczki, flet, wiolonczela, pogłos sali; bez perkusji i bez szarpanych dźwięków, `src/audio/Music.ts`):
-- **menu i wybór trybu** – powolna i marzycielska (`MORNING_DEW`);
-- **rywalizacja** – pogodna i żwawa (`GARDEN_CHASE`, `RACCOON_WALTZ`);
-- **kooperacja** – ciepła i niespieszna (`HOME_TOGETHER`, `SHEETS_IN_THE_BREEZE`).
+- **menu i wybór trybu** – delikatny deszczyk: pojedyncze, długo wybrzmiewające dźwięki ze słyszalną ciszą pomiędzy, bez podkładu (`LIGHT_RAIN`);
+- **rywalizacja** – zima, śnieg i silny wiatr: szybko, w molu, smyczki wirują i przybierają jak podmuchy, a melodia nad nimi zostaje spokojna (`SNOWSTORM`, `SLEIGH_RACE`);
+- **kooperacja** – lato, wszyscy są radośni: jasno, w durze, pogodnie (`SUMMER_DAY`, `PICNIC_WALTZ`).
 Utwory grają po kolei w kółko; przy zmianie części gry muzyka płynnie przechodzi w następną. Efekty cartoon: kroki, wzięcie, klamerka przy wieszaniu,
 „ta-da” przy oddaniu, klakson i chlapnięcie, ćwierkanie, „boing” piłki, grzmot przed deszczem, ciepły akord przy słońcu, szum deszczu i wiatru,
 tykanie w ostatnich 10 s, fanfara na koniec. Muzykę i efekty włącza się osobno w ustawieniach (zębatka). Głośności w `src/config.ts`.
