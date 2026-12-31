@@ -55,7 +55,7 @@ export const en = {
   'option.bird': 'Bird',
   'option.ball': 'Ball (school bus)',
   'option.cityBus': 'Ball (city bus)',
-  'option.prank': "Kids' pranks (school bus)",
+  'option.prank': 'Pranks (school bus)',
   'option.windStrong': 'Strong wind',
   'option.windLight': 'Light breeze',
   'option.sun': 'Sunshine',
