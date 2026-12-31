@@ -32,6 +32,7 @@ import { bakeLayers, bakeStatic } from '../scene/bake';
 import { addPiece } from '../scene/pieces';
 import { coopLeft, coopLineGroundY, drawCoopScene } from '../scene/drawCoop';
 import { drawHills, drawSky } from '../scene/drawBackdrop';
+import { addMotes, addSkyLight, addSunbeams, addVignette, LIGHT } from '../effects/light';
 import { drawYards, FRONT_LAYER_Y, lineGroundY, type YardAnchors, type YardLayers } from '../scene/drawYard';
 import { gardenGrid } from '../scene/gardenGrid';
 import { layoutGame, toScreenX, type GameLayout } from '../scene/gameLayout';
@@ -102,6 +103,9 @@ interface PlayerSlot {
   view: YardView;
 }
 
+const SUNLIGHT_DEPTH = 1030; // above the yards, below the rain, the cars and the HUD
+const LIGHT_FADE_MS = 1500;
+
 /** The match: one yard per player, each with its own model, view and controls. */
 export class GameScene extends Phaser.Scene {
   /** Anchor points of each player's yard. */
@@ -138,8 +142,10 @@ export class GameScene extends Phaser.Scene {
   /** Which instructions are still to be shown; null without the tutorial. */
   private lessons: Lessons | null = null;
   private uiParts: { destroy(): void }[] = [];
-  private drawStatics!: () => Phaser.GameObjects.RenderTexture[];
-  private statics: Phaser.GameObjects.RenderTexture[] = [];
+  private drawStatics!: () => Phaser.GameObjects.GameObject[];
+  private statics: Phaser.GameObjects.GameObject[] = [];
+  /** Sunbeams and glowing dust over the yards; they go out while it rains. */
+  private sunlight!: Phaser.GameObjects.Container;
   /** Seconds left in the match (public for the dev API). */
   timeLeft = 0;
   /** Match speed multiplier (dev API only; 1 in the game). */
@@ -320,16 +326,23 @@ export class GameScene extends Phaser.Scene {
   private setStatics<T>(lineYs: number[], draw: (layers: YardLayers, lines: Phaser.GameObjects.Graphics[]) => T): T {
     let anchors!: T;
     this.drawStatics = () => {
-      const { result, textures } = bakeLayers(this, [-1, FRONT_LAYER_Y, ...lineYs], ([ground, front, ...lines]) => {
-        drawHills(ground);
+      const { result, textures } = bakeLayers(this, [-1.5, -1, FRONT_LAYER_Y, ...lineYs], ([hills, ground, front, ...lines]) => {
+        drawHills(hills);
         drawStreet(ground);
         return draw({ ground, line: lines[0], front }, lines);
       });
       anchors = result;
-      return [bakeStatic(this, (g) => drawSky(g), -3), ...textures];
+      return [bakeStatic(this, (g) => drawSky(g), -3), ...textures, ...this.drawLight()];
     };
     this.statics = this.drawStatics();
     return anchors;
+  }
+
+  /** The light of the season, like in the menu but fainter over the yards, so everything stays easy to see. */
+  private drawLight(): Phaser.GameObjects.GameObject[] {
+    const { tint, beams } = LIGHT[this.season];
+    this.sunlight = this.add.container(0, 0, [...addSunbeams(this, tint, beams * 0.28), ...addMotes(this, tint, 10)]).setDepth(SUNLIGHT_DEPTH);
+    return [...addSkyLight(this, tint, -2.9, -1.4), addVignette(this, 0.12).setDepth(SUNLIGHT_DEPTH - 1), this.sunlight];
   }
 
   /** One yard per player, each with its own model and view. */
@@ -363,6 +376,8 @@ export class GameScene extends Phaser.Scene {
     this.clouds.update(delta, this.wind.cloudPush);
     this.sun.update(delta);
     this.drift.update(delta);
+    const sunny = this.yards.some((_, i) => this.lineOf(i).raining) ? 0 : 1;
+    this.sunlight.alpha += Phaser.Math.Clamp(sunny - this.sunlight.alpha, -delta / LIGHT_FADE_MS, delta / LIGHT_FADE_MS);
     if (this.ended || isUpright()) return;
 
     const dt = (Math.min(delta, 100) / 1000) * this.timeScale;
