@@ -126,6 +126,7 @@ export class Sun {
   private readonly glow: Phaser.GameObjects.Rectangle;
   private waveTime = 0;
   private shining = false;
+  private clear = false;
   private x = SUN_DX;
 
   constructor(private readonly scene: Phaser.Scene) {
@@ -168,7 +169,15 @@ export class Sun {
   /** Back behind the cloud. */
   hide(): void {
     this.shining = false;
-    this.tweens(this.x + COVER_DX, 1, HIDDEN_SCALE, 0);
+    this.tweens(this.x + COVER_DX, this.clear ? 0 : 1, HIDDEN_SCALE, 0);
+  }
+
+  /** The cloud in front of the sun melts away with the others (for the rainbow), or comes back. */
+  clearSky(on: boolean): void {
+    this.clear = on;
+    if (this.shining) return; // it's away already; hide() brings it back
+    this.scene.tweens.killTweensOf(this.cover);
+    this.scene.tweens.add({ targets: this.cover, x: this.x + COVER_DX, alpha: on ? 0 : 1, duration: 1500 });
   }
 
   private tweens(coverX: number, coverAlpha: number, scale: number, glow: number): void {
