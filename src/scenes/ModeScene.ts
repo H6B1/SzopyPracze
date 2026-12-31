@@ -5,7 +5,7 @@ import { RACCOONS } from '../game/raccoons';
 import { drawClothesAt } from '../game/textures';
 import { t } from '../i18n';
 import { BASKET_BOX, CLOUD_BOX, paintBasket, paintCloud, paintCoopRoom, paintVersusGarden, wireY } from '../art/modeBackdrops';
-import { boxTexture, canvasTexture, css, giveVolume, glowTexture, linear } from '../art/paint';
+import { boxTexture, canvasTexture, css, dropWithScene, giveVolume, glowTexture, linear } from '../art/paint';
 import { addGleam, addMotes, addSunbeams, addVignette, Parallax } from '../effects/light';
 import { drawPosterRaccoon, lightPosterRaccoon, POSES, POSTER_H, POSTER_W, posterSize, type PoseName } from '../art/posterRaccoon';
 import { PAL, shade } from '../scene/palette';
@@ -102,6 +102,7 @@ export class ModeScene extends Phaser.Scene {
   create(): void {
     applySeasonLook(null, session.mode); // the menus have no season
     setMenuMusic();
+    dropWithScene(this, 'mode-', 'poster-');
     centerDesign(this);
     onViewChange(this, () => this.scene.restart());
     this.split = W / 2;

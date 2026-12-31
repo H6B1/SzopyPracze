@@ -77,10 +77,12 @@ Na start w koszu z czystym praniem czekają już `START_WET_ITEMS` mokre rzeczy,
 Jedna reguła w `src/game/tasks.ts`: kosze, skrzynka i pralka – z pola obok; drut, sterty i rzeczy na trawie – z ich własnego pola.
 Z niej wynika wszystko, co widzi gracz (zawsze zgodne ze sobą):
 - strzałki w kolorze gracza nad każdym miejscem, którego można teraz użyć (trzy wolne miejsca na drucie = trzy strzałki; `src/game/Guide.ts`). Na ziemi kolorowe jest tylko pole, na którym stoi szop;
-- samouczek (`src/game/Lessons.ts`, `src/ui/HintPlate.ts`): instrukcja słowami dla każdego gracza – co zrobić albo na co czekamy. Każda znika na dobre, gdy gracz raz to zrobi. Gdy szop stoi dobrze, pokazuje klawisz akcji, a przycisk dotykowy pulsuje;
-- baner u góry (`src/ui/EventBanner.ts`): cel gry na starcie i każde zdarzenie; wyjaśnienie, co zdarzenie znaczy, tylko za pierwszym razem.
+- gdy szop stoi dobrze, przycisk dotykowy pulsuje;
+- baner u góry (`src/ui/EventBanner.ts`): nazwa każdego zdarzenia z ikoną.
 
-Przed meczem pytanie „Pokaż, jak grać” / „Pomiń samouczek” (`src/ui/TutorialChoice.ts`). Decyduje tylko gracz 1, swoim sterowaniem; bez samouczka zostają strzałki i nazwy zdarzeń. „Zagraj ponownie” już nie pyta.
+Samouczek to slajdy (`src/scenes/TutorialScene.ts`), w samym meczu nie ma instrukcji słowami: co robimy (obrazki), strzałka i sterowanie, przeszkody, ułatwienia (tylko te włączone w danym trybie).
+Przewija się je przyciskami, strzałkami na klawiaturze albo palcem. Otwierają się same przed pierwszym meczem w każdym trybie, a na końcu jest „Graj!”; przeczytanie albo pominięcie zapamiętuje przeglądarka (`session.tutorialSeen`).
+Z ustawień można je obejrzeć w każdej chwili, wtedy na końcu jest „Zamknij”.
 
 ## Sterowanie (styl Overcooked)
 - **Jeden przycisk akcji** kontekstowy: wziąć / powiesić / zdjąć / podnieść z ziemi.

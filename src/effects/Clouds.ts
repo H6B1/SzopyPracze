@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { VIEW } from '../core/view';
 import { CLOUD_COUNT, CLOUD_DRIFT_SPEED, CLOUD_SHAPE_COUNT } from '../config';
 import { Rng } from '../core/rng';
+import { paintLater } from '../art/lazy';
 
 interface Blob {
   cx: number;
@@ -108,7 +109,7 @@ function drawCloudCanvas(rng: Rng): HTMLCanvasElement {
 export function createCloudTextures(scene: Phaser.Scene): void {
   for (let i = 0; i < CLOUD_SHAPE_COUNT; i++) {
     const key = `cloud${i}`;
-    if (!scene.textures.exists(key)) scene.textures.addCanvas(key, drawCloudCanvas(new Rng(9100 + i * 31)));
+    paintLater(scene.textures, key, () => scene.textures.addCanvas(key, drawCloudCanvas(new Rng(9100 + i * 31))));
   }
 }
 

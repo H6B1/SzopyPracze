@@ -24,7 +24,7 @@ import type { FriendAnimal } from './animals';
 import { ClothesLine, type ClothesItem, type GroundItem, type LineSlot, type WindState } from './ClothesLine';
 import { Friend } from './Friend';
 import { Gate } from './Gate';
-import { STEPS, type Task, type TaskSource, type WaitKind } from './tasks';
+import { STEPS, type Task, type TaskSource } from './tasks';
 
 export type { ClothesItem, ClothesState, GroundItem, LineSlot, WindState } from './ClothesLine';
 
@@ -216,10 +216,6 @@ export class YardModel implements TaskSource {
     // taking more wet clothes helps only when they can be hung somewhere
     if (this.cleanBasket.length > 0 && this.slots.some((s) => s.item?.state !== 'wet')) out.push(at('takeWet', CLEAN_BASKET_CELL));
     return out;
-  }
-
-  waiting(): WaitKind {
-    return this.slots.some((s) => s.item) ? 'waitDry' : 'waitWash';
   }
 
   /** Clothes can be laid down on any free lawn: not under the line, at the crank, at the gate or next to a station, where the action means something else. */

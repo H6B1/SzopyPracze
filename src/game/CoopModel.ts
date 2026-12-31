@@ -32,7 +32,7 @@ import {
 import type { Rng } from '../core/rng';
 import { ClothesLine, type ClothesItem } from './ClothesLine';
 import { Gate } from './Gate';
-import { STEPS, type Task, type TaskSource, type WaitKind } from './tasks';
+import { STEPS, type Task, type TaskSource } from './tasks';
 import type { CellPos, Dir } from './YardModel';
 
 type Cell = readonly [number, number];
@@ -367,14 +367,6 @@ export class CoopModel implements TaskSource {
     if (this.washerState === 'done') collect.push(station('takeWash', COOP_WASHER_CELL));
     if (this.washerRoom() > 0) collect.push(...this.piles.map((p) => at('takeDirty', p)));
     return collect;
-  }
-
-  waiting(player: number): WaitKind {
-    const held = this.players[player].carrying;
-    if (held[0]?.state === 'dirty') return 'waitWash';
-    if (held.length > 0) return 'waitDry';
-    if (this.washerState === 'washing' || this.washer.length > 0) return 'waitWash';
-    return this.line.slots.some((s) => s.item) ? 'waitDry' : 'waitDirty';
   }
 
   private addDirty(col: number, row: number): void {

@@ -5,7 +5,7 @@ import { centerDesign, onViewChange, VIEW } from '../core/view';
 import { t } from '../i18n';
 import { addIcon, ICON } from '../ui/icons';
 import { isUpright } from '../ui/rotateHint';
-import { backdropTexture, pointerTexture, sliceGlowTexture, WHEEL_RADIUS, WHEEL_SLICE, WHEEL_SLICES, wheelTexture } from '../ui/seasonWheel';
+import { addSliceGlow, addWheel, backdropTexture, pointerTexture, WHEEL_RADIUS, WHEEL_SLICE, WHEEL_SLICES } from '../ui/seasonWheel';
 import { UI, UI_FONT } from '../ui/theme';
 
 interface WheelData {
@@ -55,7 +55,7 @@ export class SeasonWheelScene extends Phaser.Scene {
     const rgb = (color: number) => [(color >> 16) & 255, (color >> 8) & 255, color & 255];
     let mood = rgb(MOOD.spring.back); // not a Phaser color: that one rounds down in every frame
 
-    const wheel = this.add.container(cx, 0, [this.add.image(0, 0, wheelTexture(this))]);
+    const wheel = this.add.container(cx, 0, [addWheel(this)]);
     const icons = Array.from({ length: WHEEL_SLICES }, (_, i) => {
       const name = SEASONS[i % SEASONS.length];
       const angle = i * WHEEL_SLICE;
@@ -66,7 +66,7 @@ export class SeasonWheelScene extends Phaser.Scene {
       return icon;
     });
     const slice = SEASONS.indexOf(season) + SEASONS.length * Phaser.Math.Between(0, WHEEL_SLICES / SEASONS.length - 1);
-    const glow = this.add.image(0, 0, sliceGlowTexture(this)).setOrigin(0.5, 1).setAngle(slice * WHEEL_SLICE).setAlpha(0);
+    const glow = addSliceGlow(this).setAngle(slice * WHEEL_SLICE).setAlpha(0);
     wheel.addAt(glow, 1);
 
     const drop = pointerTexture(this);

@@ -116,7 +116,7 @@ export class ResultsScene extends Phaser.Scene {
       label: t('end.playAgain'),
       fontSize: 38,
       fill: UI.accent,
-      onClick: () => this.scene.start('Game', { ask: false }),
+      onClick: () => this.scene.start('Game'),
     });
     createButton(this, {
       x: cx + 200,
