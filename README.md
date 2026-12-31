@@ -75,7 +75,7 @@ The kids come home on the school bus now and then, and bring more laundry.
 
 ## Controls
 
-Choose touch or keyboard for each player in the menu. These are the default keys; click a player's keys in the menu to change them (or use the settings, also during a match).
+Choose touch or keyboard for each player in the menu. These are the default keys; to change one, click it in the menu and press the new key (during a match: in the settings).
 
 | Player | Move | Action |
 |:------:|:----:|:------:|
