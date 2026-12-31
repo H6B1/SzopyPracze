@@ -14,7 +14,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.version.outputs.version }}
+      artifact: ${{ steps.version.outputs.artifact }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,6 +41,7 @@ jobs:
             version=$(printf '%s\n' "$next" "$base" | sort -V | tail -n 1)
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "artifact=szopy-pracze-v$version" >> "$GITHUB_OUTPUT"
       - run: npm run build
         env:
           APP_VERSION: ${{ steps.version.outputs.version }}
@@ -55,6 +56,7 @@ jobs:
           fi
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: ${{ steps.version.outputs.artifact }}
           path: dist
   deploy:
     needs: build
@@ -65,16 +67,5 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
-  release:
-    needs: [build, deploy]
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Publish the GitHub release of the tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: v${{ needs.build.outputs.version }}
-        run: |
-          # A re-run finds the release already there.
-          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}
