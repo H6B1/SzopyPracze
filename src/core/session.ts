@@ -54,7 +54,7 @@ export interface SessionSettings {
   coopObstacles: Record<ObstacleOption, boolean>;
 }
 
-const STORAGE_KEY = 'szopy.session';
+const STORAGE_KEY = 'szopy.fun.session'; // the main game lives on the same origin
 
 /** A phone or a tablet: fingers only, no mouse (so most likely no keyboard either). */
 export const touchOnly = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;

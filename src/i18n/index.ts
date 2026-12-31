@@ -6,7 +6,7 @@ import { pl } from './pl';
 export type Language = (typeof AVAILABLE_LANGUAGES)[number];
 
 const dictionaries: Record<Language, Record<TranslationKey, string>> = { en, pl };
-const STORAGE_KEY = 'szopy.lang';
+const STORAGE_KEY = 'szopy.fun.lang'; // the main game lives on the same origin
 
 function isLanguage(v: string | null): v is Language {
   return !!v && (AVAILABLE_LANGUAGES as readonly string[]).includes(v);
