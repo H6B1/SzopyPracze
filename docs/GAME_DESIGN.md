@@ -14,7 +14,10 @@ Przyciski i karty mają gradient i miękki cień (`src/ui/box.ts`), ilustracje m
 Ekran wyboru trybu: dwie ilustracje rozdzielone ukośną linią, z dużymi rysunkowymi szopami (ok. połowa wysokości ekranu):
 rywalizacja – spanikowane, spocone szopy biegną przez ogród z mokrym praniem, ubrania porozrzucane na trawie;
 kooperacja – uśmiechnięte szopy w niebieskim pokoju składają razem ręcznik nad koszem. Tytuły białe z szarą obwódką.
-Strony dzieli nieregularny łamaniec; ściśnięta strona się nie zmniejsza, tylko jest zasłonięta i lekko wyszarzona.
+Strony dzieli nieregularny łamaniec; ściśnięta strona się nie zmniejsza, tylko jest zasłonięta.
+Żeby słabsze urządzenia nie zwalniały, animacje zależą od wyboru: dopóki nic nie jest wybrane, szopy w obu trybach tylko spokojnie oddychają
+(bez promieni, pyłków, chmur, biegu i serduszek); wybrana strona animuje się w pełni, a druga zamienia się w nieruchomy,
+czarno-biały i przyciemniony obraz.
 Ubrania rysowane są w stylu ilustracji (`src/art/clothes.ts`) i gra używa tych samych rysunków.
 Najechanie myszką (albo pierwsze dotknięcie) poszerza stronę do 85% ekranu i odsłania kartę z opisem leżącą pod drugą stroną;
 kliknięcie (drugie dotknięcie) rozsuwa ją na cały ekran i przechodzi do menu wybranego trybu.
