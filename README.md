@@ -65,7 +65,7 @@ it is meant to be playable by someone who is using a computer for the first time
 <img src="docs/screenshots/coop.jpg" alt="Two players in co-op mode" width="900">
 </div>
 
-1. **Carry** dirty clothes to the washer. It takes three, and starts by itself.
+1. **Carry** dirty clothes to the washer. It takes three (five for a team of three or four, who also get a second line), and starts by itself.
 2. **Take** the whole wash out in a basket with one press.
 3. **Hang** it on the line in the garden.
 4. **Collect** the dry clothes and drop them in the basket with the star.
