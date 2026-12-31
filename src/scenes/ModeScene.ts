@@ -102,6 +102,7 @@ export class ModeScene extends Phaser.Scene {
   create(): void {
     applySeasonLook(null, session.mode); // the menus have no season
     setMenuMusic();
+    dropWithScene(this, 'mode-', 'poster-');
     centerDesign(this);
     onViewChange(this, () => this.scene.restart());
     this.split = W / 2;
@@ -238,7 +239,6 @@ export class ModeScene extends Phaser.Scene {
       c.translate(-e.left, -e.top);
       (mode === 'versus' ? paintVersusGarden : paintCoopRoom)(c, e);
     });
-    dropWithScene(this, key);
     return this.add.image(e.left, e.top, key).setOrigin(0);
   }
 

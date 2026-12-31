@@ -32,13 +32,12 @@ export function canvasTexture(scene: Phaser.Scene, key: string, w: number, h: nu
 }
 
 /**
- * Big textures only this scene shows: thrown away when it ends and painted again next time. A phone has little memory
+ * Textures only this scene shows (keys starting with these words): thrown away when it ends and painted again next time. A phone has little memory
  * (each one takes it twice: the canvas and its copy on the graphics card) and its browser reloads a page that takes too much.
  */
-export function dropWithScene(scene: Phaser.Scene, ...keys: string[]): void {
+export function dropWithScene(scene: Phaser.Scene, ...prefixes: string[]): void {
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-    for (const key of keys) {
-      if (!scene.textures.exists(key)) continue;
+    for (const key of scene.textures.getTextureKeys().filter((k) => prefixes.some((p) => k.startsWith(p)))) {
       const canvas = scene.textures.get(key).getSourceImage() as HTMLCanvasElement;
       scene.textures.remove(key);
       canvas.width = canvas.height = 0; // frees it now, not when the browser gets round to it
