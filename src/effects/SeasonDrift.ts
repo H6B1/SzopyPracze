@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { VIEW } from '../core/view';
 import { LOOK, type SeasonLook } from '../scene/season';
 
-const DEPTH = 1090; // above the yards and the rain, below the wind
+const DEPTH = 1090; // in a match: above the yards and the rain, below the wind
 const MAX = 300;
 
 interface Bit {
@@ -13,6 +13,12 @@ interface Bit {
   amp: number;
   spin: number;
   age: number;
+}
+
+/** Saved bits in the air, so a restarted scene (the menu) keeps them. */
+export interface DriftState {
+  look: SeasonLook['drift'];
+  bits: { x: number; y: number; rotation: number; scale: number; tint: number; vy: number; phase: number; amp: number; spin: number; age: number }[];
 }
 
 /** Texture "flake" (a soft white dot); call once from the boot scene. */
@@ -31,13 +37,24 @@ export function createFlakeTexture(scene: Phaser.Scene): void {
   scene.textures.addCanvas('flake', canvas);
 }
 
-/** Petals, falling leaves or snowflakes of the season, drifting down all match long. */
+/** Petals, falling leaves or snowflakes of the season, drifting down all the time. */
 export class SeasonDrift {
   private readonly bits: Bit[] = [];
   private budget = 0;
   private filled = false;
 
-  constructor(private readonly scene: Phaser.Scene) {}
+  constructor(private readonly scene: Phaser.Scene, private readonly depth = DEPTH, restore?: DriftState) {
+    if (!LOOK.drift || restore?.look !== LOOK.drift) return; // another season: start with its own
+    this.filled = true;
+    for (const { y, rotation, scale, tint, ...motion } of restore.bits) {
+      const img = scene.add.image(motion.x, y, LOOK.drift.kind).setTint(tint).setScale(scale).setRotation(rotation).setDepth(depth);
+      this.bits.push({ img, ...motion });
+    }
+  }
+
+  snapshot(): DriftState {
+    return { look: LOOK.drift, bits: this.bits.map(({ img, ...motion }) => ({ y: img.y, rotation: img.rotation, scale: img.scaleX, tint: img.tintTopLeft, ...motion })) };
+  }
 
   update(deltaMs: number): void {
     const look = LOOK.drift;
@@ -74,7 +91,7 @@ export class SeasonDrift {
       .image(x, y, look.kind)
       .setTint(Phaser.Utils.Array.GetRandom(look.tints))
       .setScale(look.kind === 'leaf' ? Phaser.Math.FloatBetween(0.5, 0.9) : Phaser.Math.FloatBetween(0.6, 1.4))
-      .setDepth(DEPTH);
+      .setDepth(this.depth);
     this.bits.push({
       img,
       x,

@@ -10,7 +10,9 @@ import {
   RACCOON_COLORS,
   SEASON_CHOICES,
   TEMPO_OPTIONS,
+  type GameMode,
   type ObstacleOption,
+  type Season,
 } from '../config';
 import { raccoonName, t } from '../i18n';
 import type { TranslationKey } from '../i18n/en';
@@ -24,6 +26,7 @@ import { createStepper } from '../ui/Stepper';
 import { centerDesign, onViewChange, VIEW } from '../core/view';
 import { UI, UI_FONT } from '../ui/theme';
 import { Clouds, type CloudState } from '../effects/Clouds';
+import { SeasonDrift, type DriftState } from '../effects/SeasonDrift';
 import { bakeStatic } from '../scene/bake';
 import { drawHills, drawSky } from '../scene/drawBackdrop';
 import { addSettingsButton } from '../ui/settingsButton';
@@ -44,6 +47,7 @@ const LEFT = { label: 250, control: 710, w: 400 }; // left edge of the labels, c
 const RIGHT = { label: 1010, right: 1670 };
 const PANEL = { w: 540, gap: 40, narrow: { w: 440, gap: 28 }, y: CARD.y + CARD.h + GAP, h: 472 };
 const START_H = 84;
+const SEASON_FADE_MS = 600; // from one season's backdrop to another's
 
 /** Changing a key in a player's panel: which one waits for its replacement, and what to tell that player. */
 interface KeyPick {
@@ -56,6 +60,10 @@ export class MenuScene extends Phaser.Scene {
   private clouds!: Clouds;
   /** Cloud layout kept across scene restarts (the menu restarts on every option change). */
   private static cloudState?: CloudState[];
+  private drift!: SeasonDrift;
+  private static driftState?: DriftState;
+  /** Whose season the backdrop shows, to fade over from it when another one is chosen. */
+  private static shown?: { season: Season | null; mode: GameMode };
 
   private keyPick: KeyPick = {}; // for the next create() only
 
@@ -64,7 +72,6 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create(): void {
-    applySeasonLook(null, session.mode); // the menus have no season
     setMenuMusic();
     centerDesign(this);
     onViewChange(this, () => this.scene.restart());
@@ -121,14 +128,26 @@ export class MenuScene extends Phaser.Scene {
     });
   }
 
-  /** Same backdrop as the game: baked sky and hills with drifting clouds between them. */
+  /** Same backdrop as the game in the chosen season: baked sky and hills, clouds between them, petals, leaves or snow in the air. */
   private drawBackground(): void {
+    const season = session.season === 'random' ? null : session.season;
+    const before = MenuScene.shown;
+    if (before && before.mode === session.mode && before.season !== season) {
+      // the previous season lies over the new one and fades away
+      applySeasonLook(before.season, before.mode);
+      const old = [bakeStatic(this, (g) => drawSky(g), -2.9), bakeStatic(this, (g) => drawHills(g), -0.9)];
+      this.tweens.add({ targets: old, alpha: 0, duration: SEASON_FADE_MS, ease: 'Sine.easeInOut', onComplete: () => old.forEach((o) => o.destroy()) });
+    }
+    MenuScene.shown = { season, mode: session.mode };
+    applySeasonLook(season, session.mode);
     bakeStatic(this, (g) => drawSky(g), -3);
     this.clouds = new Clouds(this, -2, MenuScene.cloudState);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       MenuScene.cloudState = this.clouds.snapshot();
+      MenuScene.driftState = this.drift.snapshot();
     });
     bakeStatic(this, (g) => drawHills(g), -1);
+    this.drift = new SeasonDrift(this, -0.5, MenuScene.driftState); // behind the cards
     // cream card behind the option rows so labels stay readable over the hatched hills
     bakeStatic(this, (g) => {
       g.fillStyle(UI.panel, 0.92).fillRoundedRect(CARD.x, CARD.y, CARD.w, CARD.h, 30);
@@ -139,6 +158,7 @@ export class MenuScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     this.clouds.update(delta, 0);
+    this.drift.update(delta);
   }
 
   private change(apply: () => void): void {
