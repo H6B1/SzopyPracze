@@ -3,7 +3,7 @@
 Webowa gra w przeglądarce w stylu **Overcooked, ale o praniu**. 1–4 graczy na jednym ekranie
 (jedno urządzenie, duży ekran dotykowy lub klawiatura). Bohaterowie: szopy pracze.
 Krótkie rozgrywki (2/3/5 min) w dwóch trybach wybieranych na pierwszym ekranie:
-- **Rywalizacja**: każdy szop zbiera punkty dla siebie, wygrywa najlepszy (kolory jak dotąd, muzyka jak do wyścigów).
+- **Rywalizacja**: każdy szop zbiera punkty dla siebie, wygrywa najlepszy (kolory jak dotąd, pogodna muzyka).
 - **Kooperacja** (`docs/COOP_DESIGN.md`): 2–4 graczy, wspólny dom i ogród, prosty cykl pralka → sznurek → kosz dla dzieci; punkty sumują się we wspólny wynik drużyny z 1–3 gwiazdkami; motyw bardziej niebieski.
 
 Ekran wyboru trybu: dwie ilustracje rozdzielone ukośną linią, z dużymi rysunkowymi szopami (ok. 60% wysokości ekranu):
@@ -17,8 +17,8 @@ Logo: font Chewy (dołączony do buildu przez `@fontsource/chewy`), szary napis,
 
 ## Pory roku
 Każda rozgrywka ma jedną porę roku, wspólną dla wszystkich i niezmienną do końca. W menu wybiera się konkretną porę
-albo **losową** (domyślnie): po starcie, przed meczem, widać górną 1/3 dużego koła, które kręci się pod wskaźnikiem
-i zwalnia na wylosowanej porze. Wylosowana pora zależy od seeda meczu; „Zagraj ponownie” losuje od nowa.
+albo **losową** (domyślnie): po starcie, przed meczem, widać górę dużego koła (8 szerokich pól, każde to mały krajobraz pory roku), które kręci się
+pod wskaźnikiem i łagodnie zatrzymuje na wylosowanej porze. Tło zasłania grę, żeby nie zdradzała wyniku, i przybiera kolor pory pod wskaźnikiem. Wylosowana pora zależy od seeda meczu; „Zagraj ponownie” losuje od nowa.
 
 | Pora | Schnięcie | Częściej | Wygląd |
 |---|---|---|---|
@@ -101,11 +101,12 @@ Kolejność ubrań generowana z jednego ziarna (seed) – każdy gracz dostaje t
   (Wartości są konfigurowalne; niższe tempo = wolniejsza gra dla młodszych graczy.)
 
 ## Dźwięk
-Wszystko syntetyzowane w kodzie (Web Audio, `src/audio/`), bez plików. Muzyka generatywna w trzech stylach (`src/audio/Music.ts`, tempo w `MUSIC_BPM`):
-- **menu i wybór trybu** – spokojny ambient: długie, miękkie pady (Cmaj7–Am7–Fmaj7–G6), głęboki bas i rzadkie dzwoneczki z echem, bez perkusji;
-- **rywalizacja** – jak do wyścigów: szybkie tempo, pulsujący bas ósemkami, stopa na każdą ćwierćnutę, klaśnięcia, krótkie akordy i arpeggio (Am–F–C–G);
-- **kooperacja** – miła, jak na spotkaniu przyjaciół: kołysząca (swing), miękkie „brzdąknięcia” akordów, spacerujący bas, miotełki (Cmaj7–Am7–Dm7–G7).
-Co dwa powtórzenia nowa fraza melodii; przy zmianie stylu muzyka na chwilę przycicha. Efekty cartoon: kroki, wzięcie, klamerka przy wieszaniu,
+Wszystko syntetyzowane w kodzie (Web Audio, `src/audio/`), bez plików. Muzyka to klasyczne melodie z domeny publicznej
+(nuty w `src/audio/scores.ts`), grane miękko i płynnie (smyczki, flet, wiolonczela, pogłos sali; bez perkusji i bez szarpanych dźwięków, `src/audio/Music.ts`):
+- **menu i wybór trybu** – Pachelbel, Kanon D-dur;
+- **rywalizacja** – Beethoven, Oda do radości; Petzold, Menuet G-dur;
+- **kooperacja** – Bach, Jesu, Joy of Man's Desiring; Grieg, Poranek.
+Utwory grają po kolei w kółko; przy zmianie części gry muzyka płynnie przechodzi w następną. Efekty cartoon: kroki, wzięcie, klamerka przy wieszaniu,
 „ta-da” przy oddaniu, klakson i chlapnięcie, ćwierkanie, „boing” piłki, grzmot przed deszczem, ciepły akord przy słońcu, szum deszczu i wiatru,
 tykanie w ostatnich 10 s, fanfara na koniec. Muzykę i efekty włącza się osobno w ustawieniach (zębatka). Głośności w `src/config.ts`.
 
