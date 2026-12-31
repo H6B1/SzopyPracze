@@ -6,7 +6,11 @@ Krótkie rozgrywki (2/3/5 min) w dwóch trybach wybieranych na pierwszym ekranie
 - **Rywalizacja**: każdy szop zbiera punkty dla siebie, wygrywa najlepszy (kolory jak dotąd, pogodna muzyka).
 - **Kooperacja** (`docs/COOP_DESIGN.md`): 2–4 graczy, wspólny dom i ogród, prosty cykl pralka → sznurek → kosz dla dzieci; punkty sumują się we wspólny wynik drużyny z 1–3 gwiazdkami; motyw bardziej niebieski.
 
-Ekran wyboru trybu: dwie ilustracje rozdzielone ukośną linią, z dużymi rysunkowymi szopami (ok. 60% wysokości ekranu):
+Menu i ekran wyboru trybu mają światło i głębię (`src/effects/menuLight.ts`): promienie słońca, świecące drobinki, mgiełkę między wzgórzami,
+przyciemnione rogi, warstwy tła przesuwające się przeciwnie do myszki i błysk biegnący po logo i przycisku Start; karty wjeżdżają przy wejściu do menu.
+Przyciski i karty mają gradient i miękki cień (`src/ui/box.ts`), ilustracje malujemy na canvasie (`src/art/paint.ts`, `src/art/modeBackdrops.ts`).
+
+Ekran wyboru trybu: dwie ilustracje rozdzielone ukośną linią, z dużymi rysunkowymi szopami (ok. połowa wysokości ekranu):
 rywalizacja – spanikowane, spocone szopy biegną przez ogród z mokrym praniem, ubrania porozrzucane na trawie;
 kooperacja – uśmiechnięte szopy w niebieskim pokoju składają razem ręcznik nad koszem. Tytuły białe z szarą obwódką.
 Strony dzieli nieregularny łamaniec; ściśnięta strona się nie zmniejsza, tylko jest zasłonięta i lekko wyszarzona.
