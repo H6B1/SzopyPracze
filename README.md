@@ -31,6 +31,7 @@ Hang it, dry it, bring it in, and score points before the clock runs out.
 - **Four seasons**: each one looks different and changes how fast the laundry dries
 - **Twenty raccoons**: ten girls and ten boys, from a pirate to a dinosaur, each with a house in their own colors
 - **Short matches** of 2, 3 or 5 minutes, with rules simple enough for children
+- **In Polish and English**: the game starts in Polish; to switch, click the gear in the corner and change the first option (*Język*)
 
 <div align="center">
 <img src="docs/screenshots/raccoons.png" alt="The twenty raccoons in their costumes" width="900">
@@ -87,7 +88,7 @@ The house grows with the team:
 
 ## Seasons
 
-Pick a season in the menu, or let the wheel decide before the match.
+Pick a season in the menu, and the background changes with it, or let the wheel decide before the match.
 
 <div align="center">
 <img src="docs/screenshots/season.jpg" alt="The wheel that draws the season" width="900">
@@ -137,6 +138,6 @@ npm run dev -- --host    # also reachable from a tablet on the same network
 npm run build            # static build in dist/
 ```
 
-Built with Vite, TypeScript and Phaser 3. Every push to `main` is built, tagged and published by GitHub Actions.
+Built with Vite, TypeScript and Phaser 4. Every push to `main` is built, tagged and published by GitHub Actions.
 
 Design documents (in Polish): [game design](docs/GAME_DESIGN.md), [co-op](docs/COOP_DESIGN.md), [roadmap](docs/ROADMAP.md).
