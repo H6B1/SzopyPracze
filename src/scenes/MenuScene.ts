@@ -138,7 +138,8 @@ export class MenuScene extends Phaser.Scene {
       fill: UI.accent,
       onClick: () => {
         saveSession();
-        this.scene.start('Game', { ask: true });
+        if (session.tutorialSeen[session.mode]) this.scene.start('Game');
+        else this.scene.pause().launch('Tutorial', { play: true });
       },
     });
     addGleam(this, start, 9000, 2000, 0.4);

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { COOP_COLS, COOP_ROWS, COOP_TEAMS, HELP_OPTIONS, PLOUGH_DELAY, PLOUGH_LANE_GAP, RACCOON_COLORS, RAINBOW_DURATION, RAINBOW_MULTIPLIER, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, SEASON_RULES, SEASONS, SLOW_VEHICLE, TIME_TICK_FROM, TRAFFIC_CROSS_TIME, type ObstacleOption, type ObstacleType, type Season } from '../config';
 import { randomSeed, Rng } from '../core/rng';
-import { activeObstacles, activePlayerCount, optionAvailable, saveSession, session } from '../core/session';
+import { activeObstacles, activePlayerCount, optionAvailable, session } from '../core/session';
 import { onViewChange } from '../core/view';
 import { audio } from '../audio/AudioEngine';
 import { setMusicForMode } from '../audio/Music';
@@ -21,8 +21,7 @@ import { ObstacleScheduler, threatTime, type Obstacle, type ObstacleEvent } from
 import { Traffic } from '../game/Traffic';
 import { seasonTraffic } from '../game/vehicles';
 import type { PlayerInput } from '../game/PlayerInput';
-import { Lessons } from '../game/Lessons';
-import { nextTask, type NextTask, type TaskSource } from '../game/tasks';
+import type { NextTask } from '../game/tasks';
 import { TouchInput } from '../game/TouchInput';
 import { YardModel, type YardEvent } from '../game/YardModel';
 import { YardView } from '../game/YardView';
@@ -41,12 +40,10 @@ import { drawStreet } from '../scene/drawStreet';
 import { applySeasonLook, LOOK } from '../scene/season';
 import { yardStyleFor } from '../scene/yardStyle';
 import { EventBanner } from '../ui/EventBanner';
-import { HintPlate } from '../ui/HintPlate';
 import { createSeasonBadge } from '../ui/seasonBadge';
 import { ICON } from '../ui/icons';
 import { isUpright } from '../ui/rotateHint';
 import { createKeyHint } from '../ui/keyHint';
-import { TutorialChoice } from '../ui/TutorialChoice';
 import { addSettingsButton } from '../ui/settingsButton';
 
 /** Sound of each versus event. */
@@ -88,8 +85,7 @@ const COOP_SOUNDS: Record<CoopEvent['kind'], Sfx> = {
 const FIELD_ABOVE_YARD = { versus: 250, coop: 195 };
 const FIELD_BELOW_FENCE = 45;
 const FIELD_MARGIN = 26; // beside the yards
-const GOAL_TIME = 6; // s the goal of the game is shown at the start
-const EVENT_INFO_TIME = 5; // s an event's explanation stays
+const EVENT_BANNER_TIME = 4; // s
 
 /** The co-op match: one shared house and garden, two raccoons. */
 interface CoopMatch {
@@ -132,15 +128,9 @@ export class GameScene extends Phaser.Scene {
   /** Shows everything that doesn't belong to the world; never moves or zooms. */
   private uiCamera!: Phaser.Cameras.Scene2D.Camera;
   private buildingUi = false;
-  private hints: HintPlate[] = [];
   private banner!: EventBanner;
-  /** Shown before the match, until the first player decides about the tutorial. */
-  private choice: TutorialChoice | null = null;
-  private asking = false;
   /** The season wheel is up: the match waits for it. */
   private spinning = false;
-  /** Which instructions are still to be shown; null without the tutorial. */
-  private lessons: Lessons | null = null;
   private uiParts: { destroy(): void }[] = [];
   private drawStatics!: () => Phaser.GameObjects.GameObject[];
   private statics: Phaser.GameObjects.GameObject[] = [];
@@ -164,13 +154,6 @@ export class GameScene extends Phaser.Scene {
 
   constructor() {
     super('Game');
-  }
-
-  /** `ask`: a new match from the menu asks about the tutorial; "Play again" goes on as before. */
-  init(data: { ask?: boolean }): void {
-    this.asking = !!data.ask;
-    if (this.asking) this.lessons = null;
-    this.choice = null;
   }
 
   create(): void {
@@ -296,9 +279,8 @@ export class GameScene extends Phaser.Scene {
         this.uiParts.push(createKeyHint(this, spot.keys.x, spot.keys.y, i, 1.1 * hud, spot.keys.maxW).setAlpha(0.9).setDepth(1400));
         return new KeyboardInput(this, i);
       });
-      this.hints = spots.map((spot, i) => new HintPlate(this, spot, hud, i, RACCOON_COLORS[session.players[i].raccoon]));
       this.banner = new EventBanner(this, this.layout, !coop && spots.length > 1);
-      this.uiParts.push(...this.hints, this.banner);
+      this.uiParts.push(this.banner);
       // a chip above each yard; a single player's chip goes to the corner, clear of the roof
       const chipX = ({ grid }: YardAnchors) => (this.yards.length === 1 ? 0 : toScreenX(this.layout, grid.corner(grid.cols / 2, 0).x));
       const chips = coop ? [] : this.yards.map((y, i) => ({ x: chipX(y), raccoon: session.players[i].raccoon }));
@@ -306,11 +288,6 @@ export class GameScene extends Phaser.Scene {
       this.hud = new Hud(this, chips, this.layout, coop, this.hud?.lit);
       this.uiParts.push({ destroy: addSettingsButton(this, { x: w - safe.right - 74 * hud, y: safe.top + 60 * hud, scale: hud }) });
       this.uiParts.push(createSeasonBadge(this, w - safe.right - 74 * hud, safe.top + 154 * hud, hud, this.season));
-      if (this.asking) {
-        const { raccoon, controls } = session.players[0];
-        this.choice = new TutorialChoice(this, this.layout, { raccoon, controls, shared: spots.length > 1, othersTouch: spots.slice(1).some((s) => s.scheme === 'touch') }, this.choice?.tutorial ?? !session.tutorialSeen);
-        this.uiParts.push(this.choice);
-      }
     });
   }
 
@@ -384,11 +361,6 @@ export class GameScene extends Phaser.Scene {
       this.hud?.update(this.scores(), this.timeLeft);
       return;
     }
-    if (this.choice) {
-      this.hud?.update(this.scores(), this.timeLeft); // it may have been rebuilt
-      this.waitForChoice(dt, this.choice);
-      return;
-    }
     if (this.rainbowLeft > 0 && (this.rainbowLeft -= dt) <= 0) this.setRainbow(false);
     for (const e of this.obstacles.update(dt)) this.handleObstacle(e);
     const busInStreet = this.obstacleFx.roadBlocked || !!this.coop?.view.busInStreet;
@@ -401,22 +373,19 @@ export class GameScene extends Phaser.Scene {
       const cmd = this.inputs[i].poll(dt);
       if (cmd.move && model.move(cmd.move)) audio.play('step');
       if (cmd.action) {
-        const next = nextTask(model, 0);
         const event = model.action();
         if (event) {
-          this.learn(i, next, event.kind);
           view.showEvent(event);
           audio.play(YARD_SOUNDS[event.kind]);
-        } else this.hints[i].nudge();
+        }
       }
       model.update(dt);
       for (const event of model.takeEvents()) {
-        if (event.kind === 'scare') this.learn(i, null, 'scare');
         view.showEvent(event);
         audio.play(YARD_SOUNDS[event.kind]);
       }
       view.update(dt);
-      this.showHint(i, model, view.guide.next, dt);
+      this.showReady(i, view.guide.next);
     });
     const before = Math.ceil(this.timeLeft);
     this.timeLeft -= dt;
@@ -438,62 +407,27 @@ export class GameScene extends Phaser.Scene {
     this.inputs.forEach((input, i) => {
       const cmd = input.poll(dt);
       if (cmd.move && model.move(i, cmd.move)) audio.play('step');
-      if (!cmd.action) return;
-      const next = nextTask(model, i);
-      const event = model.action(i); // shown when it comes out of takeEvents below
-      if (event) this.learn(i, next, event.kind);
-      else this.hints[i].nudge();
+      if (cmd.action) model.action(i); // shown when it comes out of takeEvents below
     });
     model.update(dt);
     for (const event of model.takeEvents()) {
-      if (event.kind === 'scare') this.learn(event.player, null, 'scare');
       view.showEvent(event);
       audio.play(COOP_SOUNDS[event.kind]);
     }
     view.update(dt);
-    view.guides.forEach((guide, i) => this.showHint(i, model, guide.next, dt, i));
+    view.guides.forEach((guide, i) => this.showReady(i, guide.next));
   }
 
-  /** Puts everything in its place, also behind the question about the tutorial. */
+  /** Puts everything in its place, also behind the season wheel. */
   private showStart(): void {
     this.players.forEach(({ view }) => view.update(0));
     this.coop?.view.update(0);
     this.hud?.update(this.scores(), this.timeLeft);
   }
 
-  /** Before the match: only the first player's controls count. */
-  private waitForChoice(dt: number, choice: TutorialChoice): void {
-    const [first] = this.inputs.map((input) => input.poll(dt));
-    choice.input(first);
-    if (choice.result === null) return;
-    this.asking = false;
-    this.choice = null;
-    this.uiParts = this.uiParts.filter((part) => part !== choice);
-    choice.destroy();
-    if (!choice.result) return;
-    this.lessons = new Lessons();
-    session.tutorialSeen = true;
-    saveSession();
-    this.asUi(() => this.banner.show(t('goal.title'), t(`goal.${session.mode}`), null, false, GOAL_TIME));
-  }
-
-  /** The player has done something: no more instructions about it. */
-  private learn(i: number, next: NextTask | null, kind: YardEvent['kind'] | CoopEvent['kind']): void {
-    if (kind === 'cover' || kind === 'uncover' || kind === 'openGate' || kind === 'scare') this.lessons?.learn(i, kind);
-    else if (next?.ready && kind !== 'putBack' && kind !== 'putDown' && kind !== 'closeGate') this.lessons?.learn(i, next.task.kind);
-  }
-
-  /** The tutorial says in words what the nearest arrow shows, or why there is nothing to do yet; each thing until it's learned. */
-  private showHint(i: number, source: TaskSource, next: NextTask | null, dt: number, player = 0): void {
-    const press = !!next?.ready && next.task.kind !== 'scare'; // for the kids it's enough to be there
-    this.inputs[i].setReady(press);
-    const wait = source.waiting(player);
-    if (!this.lessons?.wants(i, next?.task.kind ?? wait)) this.hints[i].hide();
-    else if (next) this.hints[i].show(t(`do.${next.task.kind}`), press ? 'press' : 'go');
-    else {
-      this.hints[i].show(t(`wait.${wait}`), 'wait');
-      this.lessons.wait(i, wait, dt);
-    }
+  /** A player's action button pulses while it would do something useful (for the kids it's enough to be there). */
+  private showReady(i: number, next: NextTask | null): void {
+    this.inputs[i].setReady(!!next?.ready && next.task.kind !== 'scare');
   }
 
   /** Points of each player, or the one team score in co-op. */
@@ -518,7 +452,7 @@ export class GameScene extends Phaser.Scene {
       const kind = snow ? 'snow' : obstacle.type === 'wind' ? (obstacle.strength === 'light' ? 'windLight' : 'windStrong') : obstacle.type;
       const title = t(kind === 'friend' && this.obstacleTargets.length > 1 ? 'obstacle.friends' : `obstacle.${kind}`);
       const good = (HELP_OPTIONS as readonly string[]).includes(kind);
-      this.asUi(() => this.banner.show(title, this.lessons?.first(kind) ? t(`info.${kind}`) : null, ICON[kind], !good, EVENT_INFO_TIME));
+      this.asUi(() => this.banner.show(title, ICON[kind], !good, EVENT_BANNER_TIME));
       audio.play(obstacle.type === 'rain' && !snow ? 'thunder' : obstacle.type === 'sun' ? 'sun' : 'warning');
       this.obstacleTargets.forEach((i) => this.lineOf(i).threaten(threatTime(obstacle, session.tempo)));
       if (obstacle.type === 'ball') this.obstacleTargets.forEach((i) => (this.modelOf(i).gate.kids = true));
@@ -575,7 +509,7 @@ export class GameScene extends Phaser.Scene {
         this.plough.warned = true;
         this.farLaneClosed = PLOUGH_DELAY + PLOUGH_LANE_GAP;
         this.yards.forEach((_, i) => this.lineOf(i).threaten(PLOUGH_DELAY + TRAFFIC_CROSS_TIME.far * SLOW_VEHICLE));
-        this.asUi(() => this.banner.show(t('obstacle.plough'), this.lessons?.first('plough') ? t('info.plough') : null, ICON.plough, true, EVENT_INFO_TIME));
+        this.asUi(() => this.banner.show(t('obstacle.plough'), ICON.plough, true, EVENT_BANNER_TIME));
         audio.play('warning');
       }
       this.plough.left -= dt;
@@ -594,7 +528,7 @@ export class GameScene extends Phaser.Scene {
     this.rainbow.show(on);
     this.clouds.hidden = on;
     if (!on) return;
-    this.asUi(() => this.banner.show(t('obstacle.rainbow'), this.lessons?.first('rainbow') ? t('info.rainbow') : null, ICON.rainbow, false, EVENT_INFO_TIME));
+    this.asUi(() => this.banner.show(t('obstacle.rainbow'), ICON.rainbow, false, EVENT_BANNER_TIME));
     audio.play('rainbow');
   }
 

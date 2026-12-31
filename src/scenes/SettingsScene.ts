@@ -41,7 +41,7 @@ export class SettingsScene extends Phaser.Scene {
     const cx = GAME_WIDTH / 2;
     const canFullscreen = this.sys.game.device.fullscreen.available;
     const withKeys = !touchOnly || session.players.some((p) => p.controls === 'keyboard');
-    const rows = 4 + (canFullscreen ? 1 : 0) + (withKeys ? 1 : 0);
+    const rows = 5 + (canFullscreen ? 1 : 0) + (withKeys ? 1 : 0);
     const buttonsAt = FIRST_ROW + (rows - 1) * ROW_H + 120;
     const panelH = buttonsAt + 85;
     const fit = () => centerDesign(this, { w: PANEL_W + 40, h: panelH + 30 });
@@ -119,6 +119,15 @@ export class SettingsScene extends Phaser.Scene {
       session.soundsOn = on;
       audio.setSounds(on);
     }));
+    createButton(this, {
+      x: CONTROL_X,
+      y: rowLabel(t('settings.tutorial')),
+      width: CONTROL_W,
+      height: 60,
+      label: t('settings.tutorialShow'),
+      fontSize: 30,
+      onClick: () => this.scene.start('Tutorial', { from: this.from }),
+    });
     if (canFullscreen) {
       row(t('settings.fullscreen'), onOff(this.scale.isFullscreen, (on) => {
         if (on) this.scale.startFullscreen();
