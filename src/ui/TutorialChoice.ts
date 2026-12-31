@@ -23,6 +23,8 @@ export interface Chooser {
   controls: ControlScheme;
   /** Whether there are other players. */
   shared: boolean;
+  /** Whether one of the others plays by touch, so a finger may be theirs. */
+  othersTouch: boolean;
 }
 
 /** Before a match: play with the tutorial or skip it. Only the first player decides, with their own controls or by pressing a button. */
@@ -43,7 +45,7 @@ export class TutorialChoice {
     const button = (x: number, tutorial: boolean, label: string) => {
       const zone = scene.add.zone(x, BUTTON_Y, BUTTON_W, BUTTON_H).setInteractive({ useHandCursor: true });
       zone.on('pointerdown', (p: Phaser.Input.Pointer) => {
-        if (chooser.shared && chooser.controls === 'keyboard' && p.wasTouch) return; // somebody else's finger
+        if (chooser.othersTouch && chooser.controls === 'keyboard' && p.wasTouch) return; // somebody else's finger
         this.choose(tutorial);
       });
       return [text(x, BUTTON_Y, 36, label), zone];

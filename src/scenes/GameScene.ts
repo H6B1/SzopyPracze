@@ -308,7 +308,7 @@ export class GameScene extends Phaser.Scene {
       this.uiParts.push(createSeasonBadge(this, w - safe.right - 74 * hud, safe.top + 154 * hud, hud, this.season));
       if (this.asking) {
         const { raccoon, controls } = session.players[0];
-        this.choice = new TutorialChoice(this, this.layout, { raccoon, controls, shared: spots.length > 1 }, this.choice?.tutorial ?? !session.tutorialSeen);
+        this.choice = new TutorialChoice(this, this.layout, { raccoon, controls, shared: spots.length > 1, othersTouch: spots.slice(1).some((s) => s.scheme === 'touch') }, this.choice?.tutorial ?? !session.tutorialSeen);
         this.uiParts.push(this.choice);
       }
     });
