@@ -7,6 +7,7 @@ import { audio } from '../audio/AudioEngine';
 import { createButton } from '../ui/Button';
 import { createStepper } from '../ui/Stepper';
 import { centerDesign, COVER_ALL, onViewChange } from '../core/view';
+import { drawPanel } from '../ui/box';
 import { UI, UI_FONT } from '../ui/theme';
 
 interface SettingsData {
@@ -55,8 +56,7 @@ export class SettingsScene extends Phaser.Scene {
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, COVER_ALL, COVER_ALL, UI.dim, 0.5).setInteractive();
 
     const g = this.add.graphics();
-    g.fillStyle(UI.panel, 0.97).fillRoundedRect(cx - PANEL_W / 2, top, PANEL_W, panelH, 30);
-    g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - PANEL_W / 2, top, PANEL_W, panelH, 30);
+    drawPanel(g, cx - PANEL_W / 2, top, PANEL_W, panelH, 30, UI.panel);
 
     this.add
       .text(cx, top + 68, t('settings.title'), { fontFamily: FONT, fontSize: '50px', color: UI.titleCss, fontStyle: 'bold' })

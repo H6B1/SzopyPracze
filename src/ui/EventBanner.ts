@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { HINT_H, type GameLayout } from '../scene/gameLayout';
 import { addIcon } from './icons';
+import { drawPanel } from './box';
 import { UI, UI_FONT } from './theme';
 
 const DEPTH = 2000;
@@ -39,9 +40,7 @@ export class EventBanner {
     head.setX(left + x0);
     line.setX(left + x0);
     const g = scene.add.graphics();
-    g.fillStyle(UI.ink, UI.shadowAlpha).fillRoundedRect(-width / 2, -H / 2 + 6, width, H, 26);
-    g.fillStyle(UI.panel, 0.97).fillRoundedRect(-width / 2, -H / 2, width, H, 26);
-    g.lineStyle(5, UI.ink, 1).strokeRoundedRect(-width / 2, -H / 2, width, H, 26);
+    drawPanel(g, -width / 2, -H / 2, width, H, 26, UI.panel, { drop: 6 });
     g.lineStyle(4, alert ? 0xe2674a : 0x6fae7c, 1).strokeRoundedRect(-width / 2 + 6, -H / 2 + 6, width - 12, H - 12, 20);
     const sides = this.belowChips ? 40 : 2 * CORNER_W * hud;
     const scale = Math.min(hud, (w - safe.left - safe.right - sides) / width);

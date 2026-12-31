@@ -6,6 +6,7 @@ import { TEX } from '../game/textures';
 import { HINT_H, type ControlSpot } from '../scene/gameLayout';
 import { KEYCAP_WIDE_W } from './icons';
 import { createKeycap } from './keyHint';
+import { drawPanel } from './box';
 import { UI, UI_FONT } from './theme';
 
 const DEPTH = 1450;
@@ -57,9 +58,7 @@ export class HintPlate {
     this.signs[mood].setX(left + this.signW[mood] / 2);
     this.text.setX(left + this.signW[mood] + GAP);
     this.bg.clear();
-    this.bg.fillStyle(UI.ink, UI.shadowAlpha).fillRoundedRect(-w / 2, -HINT_H / 2 + 5, w, HINT_H, 22);
-    this.bg.fillStyle(mood === 'press' ? UI.accent : UI.panel, 0.97).fillRoundedRect(-w / 2, -HINT_H / 2, w, HINT_H, 22);
-    this.bg.lineStyle(5, UI.ink, 1).strokeRoundedRect(-w / 2, -HINT_H / 2, w, HINT_H, 22);
+    drawPanel(this.bg, -w / 2, -HINT_H / 2, w, HINT_H, 22, mood === 'press' ? UI.accent : UI.panel, { drop: 5 });
     this.bg.lineStyle(4, this.color, 1).strokeRoundedRect(-w / 2 + 5, -HINT_H / 2 + 5, w - 10, HINT_H - 10, 17); // whose it is
     // long texts shrink to the room this player has
     const fit = Math.min(this.scale, this.spot.hint.maxW / w);

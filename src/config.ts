@@ -11,14 +11,15 @@ export const MATCH_DURATIONS_MIN = [2, 3, 5] as const;
 export const TEMPO_OPTIONS = [0.75, 1, 2.5, 5] as const;
 export const DEFAULT_MATCH_DURATION_MIN = 2;
 export const DEFAULT_TEMPO = 1;
-export const MAX_PLAYERS = 3;
+export const MAX_PLAYERS = 4;
+export const PLAYER_OPTIONS = [1, 2, 3, 4] as const; // versus
 /** Game modes chosen on the first screen: everyone for themselves, or one shared team score. */
 export const GAME_MODES = ['versus', 'coop'] as const;
 export type GameMode = (typeof GAME_MODES)[number];
 /** Modes still in progress: shown on the mode screen, but can't be chosen yet. */
 export const LOCKED_MODES: readonly GameMode[] = [];
 export const AVAILABLE_LANGUAGES = ['en', 'pl'] as const;
-export const DEFAULT_LANGUAGE = 'en';
+export const DEFAULT_LANGUAGE = 'pl';
 
 // ---- Garden / laundry ----
 export const LINE_SLOTS = 3; // clothespin places on the drying line per player
@@ -33,19 +34,38 @@ export const TOSS_TIME = 0.8; // s a new dirty item flies from the house window 
 export const DIRTY_BASKET_CELL = [0, 0] as const; // left of the door
 export const CLEAN_BASKET_CELL = [2, 0] as const; // right of the door
 export const DRY_CRATE_CELL = [4, 3] as const; // front right corner: dry clothes are handed in here for points
-export const COVER_CELL = [4, 1] as const; // by the right pole of the line, where the crank is
+export const COVER_CELL = [4, 1] as const; // by the right pole of the front line, where the crank is (it covers both lines)
 export const PLAYER_START_CELL = [2, 2] as const; // in the open (the gate would hide the raccoon), a step from the clean basket
 
 // ---- Helper (washes automatically) ----
 export const HELPER_SPEED = 2.5; // cells per second (multiplied by tempo)
 
-// ---- Co-op: 2 players share one house (cut away, seen from above) and its garden; no helper ----
+// ---- Co-op: 2 to 4 players share one house (cut away, seen from above) and its garden; no helper ----
 // One grid of COOP_COLS x COOP_ROWS cells: the room, the laundry room, then the garden (row 0 at the back).
-export const COOP_PLAYERS = 2;
-/** Options that don't exist in co-op (the friend: the two raccoons have each other). */
+export const COOP_PLAYER_OPTIONS = [2, 3, 4] as const;
+/** Options that don't exist in co-op (the friend: the raccoons have each other). */
 export const COOP_OPTIONS_OFF: readonly ObstacleOption[] = ['friend'];
-/** Team points per minute of the match for 1, 2 and 3 stars at the end. */
+/** Team points per minute of the match for 1, 2 and 3 stars at the end, for two players. */
 export const COOP_STARS_PER_MIN = [8, 20, 35] as const; // easy on purpose: the players may be using a computer for the first time
+/** What the house is like for a team: a bigger one gets more laundry, and a bigger washer and a second line to cope with it. */
+export interface CoopTeam {
+  stars: number; // stars need this many times the points
+  laundry: number; // the kids come home this many times as often
+  speed: number; // washing and drying are this many times as fast
+  washer: number; // clothes in one wash
+  basket: number; // clean clothes a raccoon carries at once
+  lines: number; // drying lines, see COOP_WIRE_ROWS
+}
+const COOP_SMALL_TEAM: CoopTeam = { stars: 1, laundry: 1, speed: 1, washer: 3, basket: 4, lines: 1 };
+/** Index: players. */
+export const COOP_TEAMS: readonly CoopTeam[] = [
+  COOP_SMALL_TEAM,
+  COOP_SMALL_TEAM,
+  COOP_SMALL_TEAM,
+  { stars: 1.4, laundry: 1.45, speed: 1, washer: 5, basket: 5, lines: 2 },
+  { stars: 1.75, laundry: 2.3, speed: 1.25, washer: 5, basket: 5, lines: 2 },
+];
+export const coopStarsPerMin = (players: number): number[] => COOP_STARS_PER_MIN.map((need) => Math.round(need * COOP_TEAMS[players].stars));
 export const COOP_COLS = 12; // room 3, laundry room 3, garden 6 (the line keeps clear of the side fence)
 export const COOP_ROWS = 4;
 export const COOP_LAUNDRY_COL = 3; // first column of the laundry room (room: columns before it)
@@ -53,10 +73,10 @@ export const COOP_GARDEN_COL = 6; // first column of the garden (house: columns 
 export const COOP_ROOM_DOOR_ROW = 2; // door between the room and the laundry room
 export const COOP_GARDEN_DOOR_ROW = 3; // door between the laundry room and the garden
 export const COOP_GATE_COL = 8; // column of the garden gate
-export const COOP_WIRE_ROW = 1;
-export const COOP_LINE_COLS = [7, 8, 9]; // clothespin places on the line (3: one washer load fills it)
-export const COOP_COVER_CELL = [10, 1] as const; // by the right pole of the line, where the crank is
-export const COOP_START = [[4, 2], [7, 3]] as const; // where the two raccoons start
+export const COOP_WIRE_ROWS = [1, 0] as const; // the line everybody has, and the second one behind it for a bigger team
+export const COOP_LINE_COLS = [7, 8, 9]; // clothespin places on each line
+export const COOP_COVER_CELL = [10, 1] as const; // by the right pole of the front line, where the crank is (it covers both lines)
+export const COOP_START = [[4, 2], [7, 3], [2, 2], [9, 3]] as const; // where the raccoons start
 // Stations: [col, row]. Players can't step on them, they use them from a cell next to them.
 export const COOP_READY_BASKET_CELL = [1, 3] as const; // dry clothes go in here for points
 export const COOP_WASHER_CELL = [4, 0] as const;
@@ -72,9 +92,7 @@ export const COOP_KIDS_COUNT = [2, 3] as const; // kids getting off the bus (min
 export const COOP_KIDS_ITEMS = [1, 2] as const; // dirty clothes per kid (min, max)
 export const COOP_KIDS_TIME = 10; // s from the bus arriving to the clothes falling out of the chute (not affected by tempo)
 export const COOP_DIRTY_MAX = 9; // the kids don't come home while this many dirty clothes lie on the floor
-export const COOP_WASHER_CAPACITY = 3;
 export const COOP_WASHER_START_DELAY = 0.6; // s after the last item went in, a full washer starts (also a part-full one with nothing more to wash)
-export const COOP_BASKET_CAPACITY = 4; // clean clothes a raccoon carries at once
 export const COOP_WASH_TIME = 8; // s (divided by tempo)
 export const COOP_POINTS_MULTIPLIER = 2; // dry clothes in the ready basket: clothes points times this
 
@@ -192,6 +210,7 @@ export const KEY_BINDINGS = [
   { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', action: 'Space' },
   { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', action: 'Enter' },
   { up: 'KeyI', down: 'KeyK', left: 'KeyJ', right: 'KeyL', action: 'KeyH' },
+  { up: 'Numpad8', down: 'Numpad5', left: 'Numpad4', right: 'Numpad6', action: 'Numpad0' },
 ] as const;
 
 // ---- Touch controls (one pad per touch player along the bottom of the screen) ----
@@ -207,11 +226,15 @@ export const TOUCH_PAD_ALPHA = 0.8;
 export const WAIT_HINT_TIME = 5; // s each "wait a moment" is shown, all in all
 
 // ---- Raccoons ----
-export const RACCOON_COUNT = 10;
+export const RACCOON_COUNT = 20;
+/** Raccoons of players 1-4 before anyone chooses: two boys and two girls. */
+export const DEFAULT_RACCOONS = [0, 10, 19, 11];
 // Signature color of each raccoon: outfit, highlights, touch pad ring, HUD.
 export const RACCOON_COLORS = [
   0xb8a9c9, 0xf4a6a6, 0xa6d8f4, 0xf4d9a6, 0xa6f4c3,
   0xf4a6e1, 0xd0f4a6, 0xf4c1a6, 0xa6b5f4, 0xe6e6a6,
+  0xe58080, 0x8fd3e8, 0xb98ae0, 0xffb7d5, 0x7fa8f0,
+  0xffd75e, 0xa9b7c4, 0xff9f80, 0xcf9f6a, 0x84cf7a,
 ] as const;
 
 // ---- Garden grid (players move cell by cell, like chess) ----
@@ -234,12 +257,10 @@ export const CLOUD_WIND_PUSH_LIGHT = 70; // extra px/s in light wind
 export const CLOUD_WIND_PUSH_STRONG = 260; // extra px/s in strong wind
 
 // ---- Audio (everything is synthesized in code) ----
-export const MUSIC_VOLUME = 0.22; // 0..1
+export const MUSIC_VOLUME = 0.14; // 0..1
 export const SFX_VOLUME = 0.5; // 0..1
-/** Tempo of each music style: calm ambient in the menus, a race in versus, a cozy get-together in co-op. */
-export const MUSIC_BPM = { ambient: 62, race: 138, cozy: 96 } as const;
 export const TIME_TICK_FROM = 10; // s left when the clock starts ticking
 
 // ---- Frame rate ----
 export const FPS_OPTIONS = [30, 60] as const;
-export const DEFAULT_FPS = 30;
+export const DEFAULT_FPS = 60;

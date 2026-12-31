@@ -8,7 +8,7 @@ export const FRIEND_ANIMALS = ['fox', 'bunny', 'bear', 'cat', 'hedgehog'] as con
 export type FriendAnimal = (typeof FRIEND_ANIMALS)[number];
 
 const INK = PAL.outline;
-const OY = 16; // same box as the raccoons (RACCOON_W x RACCOON_H), feet at the bottom
+const OY = 24; // same box as the raccoons (RACCOON_W x RACCOON_H), feet at the bottom
 const EAR_PINK = 0xf2a6b8;
 
 interface Look {

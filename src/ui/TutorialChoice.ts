@@ -5,6 +5,7 @@ import { TEX } from '../game/textures';
 import { audio } from '../audio/AudioEngine';
 import { t } from '../i18n';
 import type { GameLayout } from '../scene/gameLayout';
+import { drawPanel } from './box';
 import { UI, UI_FONT } from './theme';
 
 const DEPTH = 2100;
@@ -36,9 +37,7 @@ export class TutorialChoice {
     const text = (x: number, y: number, size: number, value: string, color: string = UI.inkCss) =>
       scene.add.text(x, y, value, { fontFamily: UI_FONT, fontSize: `${size}px`, color, fontStyle: 'bold' }).setOrigin(0.5);
     const g = scene.add.graphics();
-    g.fillStyle(UI.ink, UI.shadowAlpha).fillRoundedRect(-W / 2, -H / 2 + 8, W, H, 30);
-    g.fillStyle(UI.panel, 0.98).fillRoundedRect(-W / 2, -H / 2, W, H, 30);
-    g.lineStyle(5, UI.ink, 1).strokeRoundedRect(-W / 2, -H / 2, W, H, 30);
+    drawPanel(g, -W / 2, -H / 2, W, H, 30, UI.panel, { drop: 8 });
     const face = scene.add.image(-W / 2 + 80, -10, TEX.raccoon(chooser.raccoon)).setOrigin(0.5, 1).setScale(0.8);
     this.buttons = scene.add.graphics();
     const button = (x: number, tutorial: boolean, label: string) => {
@@ -87,9 +86,7 @@ export class TutorialChoice {
       const x = (tutorial ? -BUTTON_X : BUTTON_X) - BUTTON_W / 2;
       const y = BUTTON_Y - BUTTON_H / 2;
       const on = tutorial === this.tutorial;
-      this.buttons.fillStyle(UI.ink, UI.shadowAlpha).fillRoundedRect(x, y + 6, BUTTON_W, BUTTON_H, 22);
-      this.buttons.fillStyle(on ? UI.accent : UI.button, 1).fillRoundedRect(x, y, BUTTON_W, BUTTON_H, 22);
-      this.buttons.lineStyle(on ? 8 : 4, UI.ink, 1).strokeRoundedRect(x, y, BUTTON_W, BUTTON_H, 22);
+      drawPanel(this.buttons, x, y, BUTTON_W, BUTTON_H, 22, on ? UI.accent : UI.button, { drop: 6, alpha: 1, border: on ? 8 : 4 });
     }
   }
 

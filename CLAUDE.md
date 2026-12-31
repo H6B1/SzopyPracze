@@ -1,6 +1,6 @@
 # Szopy Pracze
 
-Webowa gra w przeglądarce dla 1–3 graczy na jednym dużym ekranie dotykowym.
+Webowa gra w przeglądarce dla 1–4 graczy na jednym dużym ekranie dotykowym.
 Szczegóły rozgrywki: `docs/GAME_DESIGN.md`.
 
 ## Zasady pracy
@@ -19,6 +19,6 @@ Vite + TypeScript + Phaser 3, statyczny build (GitHub Pages). Assety generowane 
 - Wszystkie identyfikatory w kodzie (zmienne, funkcje, pliki, klucze) po angielsku. Nazewnictwo sceny: `yard` = cała posesja gracza (dom + ogród), `garden` = ogrodzona siatka pól, `fence` = płot, `gate` = furtka.
 - Statyczną grafikę sceny rysujemy raz do tekstury (`bakeStatic` w `src/scene/bake.ts`); obiekty Graphics odtwarzają wszystkie polecenia co klatkę i spowalniają grę.
 - Wszystkie wartości do balansowania w `src/config.ts`.
-- Teksty UI tylko przez słowniki w `src/i18n/` (domyślnie `en`, także `pl`).
+- Teksty UI tylko przez słowniki w `src/i18n/` (domyślnie `pl`, także `en`).
 - Losowość (kolejność ubrań, zdarzenia) przez seedowany RNG, żeby gracze mieli tę samą sekwencję.
 - Dokumenty: `docs/GAME_DESIGN.md`, `docs/ROADMAP.md`, `docs/TODO.md`.

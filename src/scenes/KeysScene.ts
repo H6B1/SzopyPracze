@@ -8,6 +8,7 @@ import type { TranslationKey } from '../i18n/en';
 import { createButton } from '../ui/Button';
 import { createKeycap } from '../ui/keyHint';
 import { replaceKey, type PickedKey } from '../ui/keyPick';
+import { drawPanel } from '../ui/box';
 import { UI, UI_FONT } from '../ui/theme';
 
 interface KeysData {
@@ -17,9 +18,9 @@ interface KeysData {
   changed?: boolean;
 }
 
-const PANEL_W = 1560;
+const PANEL_W = 1840;
 const PANEL_H = 900;
-const COLUMN_W = 490;
+const COLUMN_W = 445;
 const ROW_H = 92;
 const CAP_SCALE = 1.35;
 
@@ -53,12 +54,11 @@ export class KeysScene extends Phaser.Scene {
     // dim the scene underneath and swallow clicks outside the panel
     this.add.rectangle(cx, GAME_HEIGHT / 2, COVER_ALL, COVER_ALL, UI.dim, 0.5).setInteractive();
     const g = this.add.graphics();
-    g.fillStyle(UI.panel, 0.97).fillRoundedRect(cx - PANEL_W / 2, top, PANEL_W, PANEL_H, 30);
-    g.lineStyle(5, UI.ink, 1).strokeRoundedRect(cx - PANEL_W / 2, top, PANEL_W, PANEL_H, 30);
+    drawPanel(g, cx - PANEL_W / 2, top, PANEL_W, PANEL_H, 30, UI.panel);
     this.label(cx, top + 62, 56, t('keys.title'), UI.titleCss);
     this.label(cx, top + 130, 32, t(this.message ?? (this.picked ? 'keys.press' : 'keys.pick')));
 
-    for (let player = 0; player < MAX_PLAYERS; player++) this.drawPlayer(player, cx + (player - 1) * COLUMN_W, top + 205);
+    for (let player = 0; player < MAX_PLAYERS; player++) this.drawPlayer(player, cx + (player - (MAX_PLAYERS - 1) / 2) * COLUMN_W, top + 205);
 
     createButton(this, {
       x: cx - 230, y: top + PANEL_H - 75, width: 420, height: 90, label: t('keys.reset'), fontSize: 36,
@@ -86,12 +86,12 @@ export class KeysScene extends Phaser.Scene {
     KEY_ACTIONS.forEach((action, i) => {
       const y = top + 80 + i * ROW_H;
       const waiting = this.picked?.player === player && this.picked.action === action;
-      this.label(x - 210, y, 34, t(`keys.${action}`)).setOrigin(0, 0.5);
+      this.label(x - 195, y, 34, t(`keys.${action}`)).setOrigin(0, 0.5);
       createButton(this, {
-        x: x + 90, y, width: 240, height: 76, label: waiting ? '...' : '', fontSize: 44, fill: waiting ? UI.accent : undefined,
+        x: x + 80, y, width: 220, height: 76, label: waiting ? '...' : '', fontSize: 44, fill: waiting ? UI.accent : undefined,
         onClick: () => this.show({ picked: waiting ? undefined : { player, action } }),
       });
-      if (!waiting) this.add.container(x + 90, y, createKeycap(this, 0, 0, session.keys[player][action]).objects).setScale(CAP_SCALE);
+      if (!waiting) this.add.container(x + 80, y, createKeycap(this, 0, 0, session.keys[player][action]).objects).setScale(CAP_SCALE);
     });
   }
 

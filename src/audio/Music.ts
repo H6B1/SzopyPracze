@@ -1,310 +1,303 @@
-import { MUSIC_BPM, type GameMode } from '../config';
-import { randomSeed, Rng } from '../core/rng';
+import type { GameMode } from '../config';
 import type { MusicSource } from './AudioEngine';
+import { LIGHT_RAIN, PICNIC_WALTZ, SLEIGH_RACE, SNOWSTORM, SUMMER_DAY, type Piece, type VoiceName } from './scores';
 
-const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
+/** The music of a part of the game: pieces played one after another, over and over. */
+export type MusicStyle = 'menu' | GameMode;
 
-/**
- * ambient: the menus – slow soft pads and a few chimes, no drums;
- * race: versus – fast and driving (pumping bass, four-on-the-floor kick, clap, arpeggios), still friendly;
- * cozy: co-op – warm and relaxed, like friends meeting up (swung strums, walking bass, brushes).
- */
-export type MusicStyle = 'ambient' | 'race' | 'cozy';
-
-interface Arrangement {
-  /** One chord per bar (MIDI notes, around the 3rd-4th octave). */
-  chords: number[][];
-  /** Melody notes. */
-  scale: number[];
-  /** Share of the eighth notes that get a melody note: on the beat, off the beat. */
-  density: [number, number];
-  /** Off-beat eighths are delayed by this share of an eighth (0 = straight). */
-  swing: number;
-}
-
-const ARRANGEMENTS: Record<MusicStyle, Arrangement> = {
-  // Cmaj7 - Am7 - Fmaj7 - G6, a few high chimes over long pads
-  ambient: {
-    chords: [[48, 52, 55, 59], [45, 48, 52, 55], [41, 45, 48, 52], [43, 47, 50, 52]],
-    scale: [72, 74, 76, 79, 81, 84, 86, 88],
-    density: [0.28, 0],
-    swing: 0,
-  },
-  // Am - F - C - G, minor pentatonic lead: a chase
-  race: {
-    chords: [[45, 48, 52], [41, 45, 48], [48, 52, 55], [43, 47, 50]],
-    scale: [69, 72, 74, 76, 79, 81, 84, 86],
-    density: [0.85, 0.55],
-    swing: 0,
-  },
-  // Cmaj7 - Am7 - Dm7 - G7 with a gentle swing
-  cozy: {
-    chords: [[48, 52, 55, 59], [45, 48, 52, 55], [50, 53, 57, 60], [43, 47, 50, 53]],
-    scale: [67, 69, 72, 74, 76, 79, 81, 84],
-    density: [0.65, 0.3],
-    swing: 0.32,
-  },
+const PLAYLISTS: Record<MusicStyle, Piece[]> = {
+  menu: [LIGHT_RAIN],
+  versus: [SNOWSTORM, SLEIGH_RACE],
+  coop: [SUMMER_DAY, PICNIC_WALTZ],
 };
 
-const STEPS_PER_BAR = 8;
-const PHRASE_BARS = 8;
-const LOOKAHEAD = 0.25; // s of notes scheduled ahead
+const LOOKAHEAD = 0.4; // s of notes scheduled ahead
 const TICK_MS = 60;
-const SWITCH_DIP = 0.25; // music volume during the short dip when the style changes
+const FADE_IN = 1.5; // s
+const FADE_OUT = 1;
+const PIECE_GAP = 1.5; // s of rest between two pieces: the last chord rings out
+const REVERB_TIME = 2.6; // s the hall rings
+const REVERB_WET = 0.42;
 
-/**
- * Generative background music in three styles over the same engine: pads, bass, drums and a melody
- * with an echo. A new melody phrase is made every few repeats, so it doesn't get boring.
- */
+/** Sound of an instrument. All of them swell in and let go softly, so notes flow into each other. */
+interface Voice {
+  harmonics: number[]; // loudness of the overtones, from the fundamental up
+  attack: number; // s
+  release: number;
+  volume: number;
+  detune: number; // cents between the two players of the voice (0: one player)
+  vibrato: number; // cents
+  ring?: number; // s a note rings and dies away, however long it is written (otherwise it is held for its length)
+}
+const VOICES: Record<VoiceName | 'cello' | 'pad' | 'flow', Voice> = {
+  strings: { harmonics: [1, 0.42, 0.24, 0.12, 0.07, 0.04], attack: 0.11, release: 0.3, volume: 0.11, detune: 7, vibrato: 9 },
+  flute: { harmonics: [1, 0.16, 0.07, 0.02], attack: 0.08, release: 0.25, volume: 0.15, detune: 0, vibrato: 8 },
+  drop: { harmonics: [1, 0.14, 0.04], attack: 0.04, release: 0, volume: 0.3, detune: 0, vibrato: 0, ring: 4 },
+  cello: { harmonics: [1, 0.5, 0.22, 0.1], attack: 0.16, release: 0.45, volume: 0.15, detune: 5, vibrato: 0 },
+  pad: { harmonics: [1, 0.3, 0.12, 0.04], attack: 0.5, release: 0.9, volume: 0.032, detune: 9, vibrato: 0 },
+  flow: { harmonics: [1, 0.25, 0.06], attack: 0.09, release: 0.45, volume: 0.045, detune: 0, vibrato: 0 },
+};
+const VIBRATO_HZ = 5.2;
+const VIBRATO_AFTER = 0.35; // s: only long notes get it
+
+const SEMITONES: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const frequency = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
+
+interface Note {
+  at: number; // beats from the start of the piece
+  beats: number;
+  midi: number;
+  voice: keyof typeof VOICES;
+  volume: number;
+}
+
+/** Splits "name:beats name ..." into names and lengths in beats (a length may be a fraction: "1/3"). */
+export function parse(text: string): { name: string; beats: number }[] {
+  let beats = 1;
+  return text.split(/\s+/).map((token) => {
+    const [name, length] = token.split(':');
+    if (length) {
+      const [a, b = '1'] = length.split('/');
+      beats = Number(a) / Number(b);
+    }
+    return { name, beats };
+  });
+}
+
+const pitchClass = (name: string) => SEMITONES[name[0]] + (name[1] === '#' ? 1 : 0);
+
+/** The three notes of a chord, from `low` up. */
+function chordNotes(name: string, low: number): number[] {
+  const root = pitchClass(name);
+  return [0, name.endsWith('m') ? 3 : 4, 7].map((step) => low + ((((root + step - low) % 12) + 12) % 12)).sort((a, b) => a - b);
+}
+
+/** Loudness of a flowing note `beat` beats into the piece, in gusts `every` so many beats (0.4..1). */
+const gustAt = (beat: number, every: number) => 0.7 - 0.3 * Math.cos((beat / every) * Math.PI * 2);
+
+/** All notes of a piece in the order they sound, and its length in beats. */
+export function arrange({ sections, flow, bass }: Piece): { notes: Note[]; beats: number } {
+  const notes: Note[] = [];
+  let start = 0;
+  for (const { chords, voices } of sections) {
+    let end = start;
+    for (const { voice, notes: line, volume = 1 } of voices) {
+      let at = start;
+      for (const { name, beats } of parse(line)) {
+        if (name !== 'r') notes.push({ at, beats, midi: 12 * (Number(name.slice(-1)) + 1) + pitchClass(name), voice, volume });
+        at += beats;
+      }
+      end = at;
+    }
+    // under the melody: a cello on the root and a soft chord, in some pieces also broken into flowing notes
+    for (const { name, beats } of chords ? parse(chords) : []) {
+      const triad = chordNotes(name, 55);
+      const root = 40 + ((pitchClass(name) - 4 + 12) % 12);
+      const every = bass ?? beats;
+      for (let at = 0; at < beats; at += every) notes.push({ at: start + at, beats: every, midi: root, voice: 'cello', volume: 1 });
+      for (const midi of triad) notes.push({ at: start, beats, midi, voice: 'pad', volume: 1 });
+      if (flow) {
+        const { step, pattern, volume = 1, gust } = flow;
+        for (let k = 0; k * step < beats; k++) {
+          const n = pattern[k % pattern.length];
+          const at = start + k * step;
+          notes.push({ at, beats: step, midi: triad[n % 3] + 12 * Math.floor(n / 3), voice: 'flow', volume: volume * (gust ? gustAt(at, gust) : 1) });
+        }
+      }
+      start += beats;
+    }
+    start = Math.max(start, end);
+  }
+  return { notes: notes.sort((a, b) => a.at - b.at), beats: start };
+}
+
+/** Plays the game's melodies in the background with soft strings, a flute and drops in a hall; every part of the game has its own. */
 export class Music implements MusicSource {
   private ctx: AudioContext | null = null;
-  private out!: GainNode;
-  private echo!: DelayNode;
+  private master!: AudioNode;
+  /** The part playing now, with its own volume, so that two can cross-fade. */
+  private out: GainNode | null = null;
+  private tail: AudioNode[] = []; // what `out` runs through
+  private hall: AudioBuffer | null = null;
   private timer: number | null = null;
-  private nextTime = 0;
-  private step = 0;
-  private phrase: (number | null)[] = [];
-  private phraseRepeats = 0;
-  private rng = new Rng(randomSeed());
-  private style: MusicStyle = 'ambient';
-  private noise: AudioBuffer | null = null;
+  private style: MusicStyle = 'menu';
+  private piece = 0;
+  private notes: Note[] = [];
+  private beats = 0;
+  private next = 0; // index of the next note
+  private startTime = 0; // when the piece began
+  private readonly waves = new Map<string, PeriodicWave>();
 
-  /** Switches the arrangement with a short volume dip; the new style starts with a fresh phrase. */
+  /** Fades over to the music of another part of the game. */
   setStyle(style: MusicStyle): void {
     if (style === this.style) return;
     this.style = style;
-    this.phrase = this.makePhrase();
-    this.phraseRepeats = 0;
-    const ctx = this.ctx;
-    if (!ctx || this.timer === null) return;
-    this.step = 0;
-    const t = ctx.currentTime;
-    this.echo.delayTime.setValueAtTime(this.beat * 0.75, t);
-    const g = this.out.gain;
-    g.cancelScheduledValues(t);
-    g.setValueAtTime(Math.max(0.0001, g.value), t);
-    g.exponentialRampToValueAtTime(SWITCH_DIP, t + 0.25);
-    g.exponentialRampToValueAtTime(1, t + 1.4);
-  }
-
-  private get arr(): Arrangement {
-    return ARRANGEMENTS[this.style];
-  }
-
-  /** Seconds per beat in the current style. */
-  private get beat(): number {
-    return 60 / MUSIC_BPM[this.style];
+    if (this.timer === null) return;
+    this.fadeOut();
+    this.begin();
   }
 
   start(ctx: AudioContext, out: AudioNode): void {
+    if (this.ctx !== ctx) this.waves.clear();
     this.ctx = ctx;
-    this.out = ctx.createGain();
-    this.out.gain.setValueAtTime(0.0001, ctx.currentTime);
-    this.out.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 2); // fade in
-    this.out.connect(out);
-    // soft feedback echo for the melody
-    this.echo = ctx.createDelay(2);
-    this.echo.delayTime.value = this.beat * 0.75;
-    const feedback = ctx.createGain();
-    feedback.gain.value = 0.3;
-    const wet = ctx.createGain();
-    wet.gain.value = 0.35;
-    this.echo.connect(feedback).connect(this.echo);
-    this.echo.connect(wet).connect(this.out);
-
-    // short white noise for the hi-hat, clap and brushes
-    this.noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.25), ctx.sampleRate);
-    const data = this.noise.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-
-    this.phrase = this.makePhrase();
-    this.step = 0;
-    this.nextTime = ctx.currentTime + 0.1;
+    this.master = out;
+    this.begin();
     this.timer = window.setInterval(() => this.schedule(), TICK_MS);
   }
 
   stop(): void {
     if (this.timer !== null) window.clearInterval(this.timer);
     this.timer = null;
-    if (!this.ctx) return;
-    const out = this.out;
-    const t = this.ctx.currentTime;
-    out.gain.cancelScheduledValues(t);
-    out.gain.setValueAtTime(Math.max(0.0001, out.gain.value), t);
-    out.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
-    window.setTimeout(() => out.disconnect(), 1000);
+    this.fadeOut();
   }
 
-  /** Melody for a whole phrase: a random walk on the scale with rests (busier in the race). */
-  private makePhrase(): (number | null)[] {
-    const { scale, density } = this.arr;
-    const notes: (number | null)[] = [];
-    let idx = 3;
-    for (let i = 0; i < PHRASE_BARS * STEPS_PER_BAR; i++) {
-      const keep = density[i % 2];
-      const lastOfBar = i % STEPS_PER_BAR === STEPS_PER_BAR - 1;
-      if ((lastOfBar && this.style !== 'race') || this.rng.next() >= keep) {
-        notes.push(null);
-        continue;
+  private begin(): void {
+    const ctx = this.ctx!;
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(0, ctx.currentTime);
+    out.gain.linearRampToValueAtTime(1, ctx.currentTime + FADE_IN);
+    // everything a little muffled, and part of it through the hall
+    const soft = ctx.createBiquadFilter();
+    soft.type = 'lowpass';
+    soft.frequency.value = 3200;
+    soft.Q.value = 0.3;
+    const hall = ctx.createConvolver();
+    hall.buffer = this.hallSound(ctx);
+    const wet = ctx.createGain();
+    wet.gain.value = REVERB_WET;
+    out.connect(soft).connect(this.master);
+    soft.connect(hall).connect(wet).connect(this.master);
+    this.out = out;
+    this.tail = [soft, wet];
+    this.piece = 0;
+    this.load(ctx.currentTime + 0.1);
+  }
+
+  /** Echo of a hall: noise dying away, duller and duller. */
+  private hallSound(ctx: AudioContext): AudioBuffer {
+    if (this.hall?.sampleRate === ctx.sampleRate) return this.hall;
+    const length = Math.floor(ctx.sampleRate * REVERB_TIME);
+    const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const data = buffer.getChannelData(c);
+      let last = 0;
+      for (let i = 0; i < length; i++) {
+        const k = i / length;
+        last += (Math.random() * 2 - 1 - last) * (0.5 - 0.42 * k);
+        data[i] = last * Math.pow(1 - k, 2.6) * Math.min(1, i / 400);
       }
-      idx = Math.max(0, Math.min(scale.length - 1, idx + this.rng.pick([-2, -1, -1, 0, 1, 1, 2])));
-      notes.push(scale[idx]);
     }
-    return notes;
+    return (this.hall = buffer);
+  }
+
+  private fadeOut(): void {
+    const { ctx, out, tail } = this;
+    if (!ctx || !out) return;
+    this.out = null;
+    const t = ctx.currentTime;
+    out.gain.cancelScheduledValues(t);
+    out.gain.setValueAtTime(out.gain.value, t);
+    out.gain.linearRampToValueAtTime(0, t + FADE_OUT);
+    window.setTimeout(() => [out, ...tail].forEach((node) => node.disconnect()), (FADE_OUT + REVERB_TIME) * 1000);
+  }
+
+  private load(at: number): void {
+    Object.assign(this, arrange(PLAYLISTS[this.style][this.piece]));
+    this.next = 0;
+    this.startTime = at;
   }
 
   private schedule(): void {
     const ctx = this.ctx!;
-    while (this.nextTime < ctx.currentTime + LOOKAHEAD) {
-      const eighth = this.beat / 2;
-      const swingDelay = this.step % 2 === 1 ? this.arr.swing * eighth : 0;
-      this.playStep(this.step, this.nextTime + swingDelay, eighth);
-      this.nextTime += eighth;
-      this.step++;
-      if (this.step >= PHRASE_BARS * STEPS_PER_BAR) {
-        this.step = 0;
-        if (++this.phraseRepeats >= 2) {
-          this.phraseRepeats = 0;
-          this.phrase = this.makePhrase();
-        }
+    const now = ctx.currentTime;
+    for (;;) {
+      const playlist = PLAYLISTS[this.style];
+      const beat = 60 / playlist[this.piece].bpm;
+      if (this.next >= this.notes.length) {
+        const end = this.startTime + this.beats * beat;
+        if (end > now + LOOKAHEAD) return;
+        this.piece = (this.piece + 1) % playlist.length;
+        this.load(Math.max(end, now) + (playlist.length > 1 ? PIECE_GAP : 0));
+        continue;
       }
+      const note = this.notes[this.next];
+      let at = this.startTime + note.at * beat;
+      if (at > now + LOOKAHEAD) return;
+      if (at < now) {
+        // a browser tab in the background is woken too rarely: go on from here instead of playing all the missed notes at once
+        this.startTime += now - at;
+        at = now;
+      }
+      this.play(note, at, note.beats * beat);
+      this.next++;
     }
   }
 
-  private playStep(step: number, t: number, eighth: number): void {
-    const { chords } = this.arr;
-    const bar = Math.floor(step / STEPS_PER_BAR) % chords.length;
-    const inBar = step % STEPS_PER_BAR;
-    const chord = chords[bar];
-    const root = chord[0];
-    const m = this.phrase[step];
-
-    switch (this.style) {
-      case 'ambient':
-        // long pad swelling over two bars, a deep soft bass, chimes with a long echo
-        // (pads overlap a little, so the sound never drops out)
-        if (inBar === 0) {
-          for (const n of chord) this.pad(midi(n + 12), t, eighth * 9.5, 0.05);
-          this.pad(midi(root - 12), t, eighth * 9.5, 0.14);
-        }
-        if (m !== null) this.note(midi(m), t, eighth * 5, 'sine', 0.08, 0.02, true);
-        return;
-
-      case 'race':
-        // pumping eighth-note bass (octave jumps), kick on every beat, clap on 2 and 4, hats on the off-beats
-        this.note(midi(root - 12 + (inBar % 2 ? 12 : 0)), t, eighth * 0.9, 'triangle', 0.17, 0.005);
-        if (inBar % 2 === 0) this.kick(t, 0.17);
-        if (inBar === 2 || inBar === 6) this.clap(t);
-        if (inBar % 2 === 1) this.hat(t, 0.03);
-        // short stabs of the chord, and a quick arpeggio rising through it
-        if (inBar === 0 || inBar === 3 || inBar === 6) for (const n of chord) this.note(midi(n + 12), t, eighth * 0.8, 'square', 0.012, 0.005);
-        this.note(midi(chord[inBar % chord.length] + 24), t, eighth * 0.5, 'triangle', 0.03, 0.004);
-        if (m !== null) this.note(midi(m), t, eighth * 1.3, 'square', 0.03, 0.006, true);
-        return;
-
-      case 'cozy': {
-        // a soft strum on beats 1 and 3 (notes a hair apart), walking bass, brushes
-        if (inBar === 0 || inBar === 4) chord.forEach((n, i) => this.note(midi(n + 12), t + i * 0.022, eighth * 3, 'triangle', 0.05, 0.008));
-        if (inBar === 3 || inBar === 7) chord.slice(1).forEach((n, i) => this.note(midi(n + 12), t + i * 0.018, eighth * 1.2, 'triangle', 0.03, 0.006));
-        const walk = [root - 12, chord[1] - 12, chord[2] - 12, chord[1] - 12];
-        if (inBar % 2 === 0) this.note(midi(walk[inBar / 2]), t, eighth * 1.7, 'sine', 0.2, 0.015);
-        if (inBar % 2 === 1) this.brush(t);
-        if (m !== null) this.note(midi(m), t, eighth * 2.2, 'sine', 0.12, 0.01, true);
-        return;
-      }
+  private wave(voice: keyof typeof VOICES): PeriodicWave {
+    let wave = this.waves.get(voice);
+    if (!wave) {
+      const imag = new Float32Array([0, ...VOICES[voice].harmonics]);
+      wave = this.ctx!.createPeriodicWave(new Float32Array(imag.length), imag);
+      this.waves.set(voice, wave);
     }
+    return wave;
   }
 
-  /** Soft sustained note: slow swell, held, then a slow linear fade (pads in the ambient). */
-  private pad(freq: number, t: number, dur: number, vol: number): void {
+  /** One note: swells in, is held, and fades only when the next one has already begun (or rings out, like a drop). */
+  private play({ midi, voice, volume }: Note, t: number, length: number): void {
     const ctx = this.ctx!;
-    const osc = ctx.createOscillator();
+    const v = VOICES[voice];
+    const attack = Math.min(v.attack, length * 0.45);
+    const end = t + length;
+    const stop = v.ring ? t + v.ring : end + Math.min(v.release, length * 0.7);
     const g = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.value = freq;
+    const level = v.volume * volume;
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol, t + dur * 0.3);
-    g.gain.setValueAtTime(vol, t + dur * 0.65);
-    g.gain.linearRampToValueAtTime(0, t + dur);
-    osc.connect(g).connect(this.out);
-    osc.start(t);
-    osc.stop(t + dur + 0.05);
-  }
-
-  /** Round kick: a sine dropping in pitch. */
-  private kick(t: number, vol: number): void {
-    const ctx = this.ctx!;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.frequency.setValueAtTime(120, t);
-    osc.frequency.exponentialRampToValueAtTime(45, t + 0.12);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.005);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-    osc.connect(g).connect(this.out);
-    osc.start(t);
-    osc.stop(t + 0.2);
-  }
-
-  /** Filtered noise burst. */
-  private noiseHit(t: number, type: BiquadFilterType, freq: number, vol: number, length: number): void {
-    if (!this.noise) return;
-    const ctx = this.ctx!;
-    const src = ctx.createBufferSource();
-    src.buffer = this.noise;
-    const f = ctx.createBiquadFilter();
-    f.type = type;
-    f.frequency.value = freq;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + length);
-    src.connect(f).connect(g).connect(this.out);
-    src.start(t);
-    src.stop(t + length + 0.02);
-  }
-
-  /** Quiet closed hi-hat. */
-  private hat(t: number, vol: number): void {
-    this.noiseHit(t, 'highpass', 7000, vol, 0.045);
-  }
-
-  /** Soft clap on the back beat. */
-  private clap(t: number): void {
-    this.noiseHit(t, 'bandpass', 1500, 0.09, 0.12);
-  }
-
-  /** Brushes on a snare: a soft, longer swish. */
-  private brush(t: number): void {
-    this.noiseHit(t, 'bandpass', 3500, 0.025, 0.16);
-  }
-
-  private note(freq: number, t: number, dur: number, type: OscillatorType, vol: number, attack: number, echo = false): void {
-    const ctx = this.ctx!;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = type;
-    osc.frequency.value = freq;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + attack);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(g).connect(this.out);
-    if (echo) g.connect(this.echo);
-    osc.start(t);
-    osc.stop(t + dur + 0.05);
+    g.gain.linearRampToValueAtTime(level, t + attack);
+    if (v.ring) {
+      g.gain.setTargetAtTime(0, t + attack, v.ring / 5);
+    } else {
+      g.gain.linearRampToValueAtTime(level * 0.82, end);
+      g.gain.linearRampToValueAtTime(0, stop);
+    }
+    g.connect(this.out!);
+    const players = v.detune ? [-v.detune / 2, v.detune / 2] : [0];
+    const oscillators = players.map((detune) => {
+      const osc = ctx.createOscillator();
+      osc.setPeriodicWave(this.wave(voice));
+      osc.frequency.value = frequency(midi);
+      osc.detune.value = detune;
+      osc.connect(g);
+      return osc;
+    });
+    if (v.vibrato && length > VIBRATO_AFTER * 1.6) {
+      const lfo = ctx.createOscillator();
+      const depth = ctx.createGain();
+      lfo.frequency.value = VIBRATO_HZ;
+      depth.gain.setValueAtTime(0, t + VIBRATO_AFTER);
+      depth.gain.linearRampToValueAtTime(v.vibrato, t + VIBRATO_AFTER + 0.4);
+      lfo.connect(depth);
+      oscillators.forEach((osc) => depth.connect(osc.detune));
+      lfo.start(t);
+      lfo.stop(stop);
+    }
+    oscillators.forEach((osc) => {
+      osc.start(t);
+      osc.stop(stop + 0.02);
+    });
+    oscillators[0].onended = () => g.disconnect();
   }
 }
 
 /** The one background music instance (handed to the audio engine in main.ts). */
 export const backgroundMusic = new Music();
 
-const MODE_MUSIC: Record<GameMode, MusicStyle> = { versus: 'race', coop: 'cozy' };
-
 /** Music of a match in the given mode. */
 export function setMusicForMode(mode: GameMode): void {
-  backgroundMusic.setStyle(MODE_MUSIC[mode]);
+  backgroundMusic.setStyle(mode);
 }
 
-/** Calm ambient for the menus. */
+/** Music of the menus. */
 export function setMenuMusic(): void {
-  backgroundMusic.setStyle('ambient');
+  backgroundMusic.setStyle('menu');
 }

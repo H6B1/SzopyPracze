@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
-import { COOP_COLS, COOP_ROWS, HELP_OPTIONS, PLOUGH_DELAY, PLOUGH_LANE_GAP, RACCOON_COLORS, RAINBOW_DURATION, RAINBOW_MULTIPLIER, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, SEASON_RULES, SEASONS, SLOW_VEHICLE, TIME_TICK_FROM, TRAFFIC_CROSS_TIME, type ObstacleOption, type ObstacleType, type Season } from '../config';
+import { COOP_COLS, COOP_ROWS, COOP_TEAMS, HELP_OPTIONS, PLOUGH_DELAY, PLOUGH_LANE_GAP, RACCOON_COLORS, RAINBOW_DURATION, RAINBOW_MULTIPLIER, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, SEASON_RULES, SEASONS, SLOW_VEHICLE, TIME_TICK_FROM, TRAFFIC_CROSS_TIME, type ObstacleOption, type ObstacleType, type Season } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { activeObstacles, activePlayerCount, optionAvailable, saveSession, session } from '../core/session';
-import { onViewChange, VIEW } from '../core/view';
+import { onViewChange } from '../core/view';
 import { audio } from '../audio/AudioEngine';
 import { setMusicForMode } from '../audio/Music';
 import { Clouds } from '../effects/Clouds';
@@ -32,6 +32,7 @@ import { bakeLayers, bakeStatic } from '../scene/bake';
 import { addPiece } from '../scene/pieces';
 import { coopLeft, coopLineGroundY, drawCoopScene } from '../scene/drawCoop';
 import { drawHills, drawSky } from '../scene/drawBackdrop';
+import { addMotes, addSkyLight, addSunbeams, addVignette, LIGHT } from '../effects/light';
 import { drawYards, FRONT_LAYER_Y, lineGroundY, type YardAnchors, type YardLayers } from '../scene/drawYard';
 import { gardenGrid } from '../scene/gardenGrid';
 import { layoutGame, toScreenX, type GameLayout } from '../scene/gameLayout';
@@ -89,7 +90,6 @@ const FIELD_BELOW_FENCE = 45;
 const FIELD_MARGIN = 26; // beside the yards
 const GOAL_TIME = 6; // s the goal of the game is shown at the start
 const EVENT_INFO_TIME = 5; // s an event's explanation stays
-const SUN_BESIDE_CHIP = 110; // screen px
 
 /** The co-op match: one shared house and garden, two raccoons. */
 interface CoopMatch {
@@ -101,6 +101,10 @@ interface PlayerSlot {
   model: YardModel;
   view: YardView;
 }
+
+const SUNLIGHT_DEPTH = 1030; // above the yards, below the rain, the cars and the HUD
+const LIGHT_FADE_MS = 1500;
+const SUNBURST = { tint: 0xffe39a, alpha: 0.18 };
 
 /** The match: one yard per player, each with its own model, view and controls. */
 export class GameScene extends Phaser.Scene {
@@ -138,8 +142,12 @@ export class GameScene extends Phaser.Scene {
   /** Which instructions are still to be shown; null without the tutorial. */
   private lessons: Lessons | null = null;
   private uiParts: { destroy(): void }[] = [];
-  private drawStatics!: () => Phaser.GameObjects.RenderTexture[];
-  private statics: Phaser.GameObjects.RenderTexture[] = [];
+  private drawStatics!: () => Phaser.GameObjects.GameObject[];
+  private statics: Phaser.GameObjects.GameObject[] = [];
+  /** Sunbeams and glowing dust over the yards; they go out while it rains. */
+  private sunlight!: Phaser.GameObjects.Container;
+  /** More beams, while the sun is out. */
+  private sunburst!: Phaser.GameObjects.Container;
   /** Seconds left in the match (public for the dev API). */
   timeLeft = 0;
   /** Match speed multiplier (dev API only; 1 in the game). */
@@ -181,7 +189,7 @@ export class GameScene extends Phaser.Scene {
     this.options = Object.fromEntries(Object.entries(activeObstacles()).map(([o, on]) => [o, on && optionAvailable(o as ObstacleOption)])) as ReturnType<typeof activeObstacles>;
     this.clouds = new Clouds(this, -2);
     this.sun = new Sun(this);
-    this.placeSun();
+    this.sun.place(1 / this.layout.zoom); // the same size on every screen
     this.drift = new SeasonDrift(this);
     this.rainbow = new Rainbow(this);
     this.rainbowLeft = 0;
@@ -231,7 +239,7 @@ export class GameScene extends Phaser.Scene {
     if (this.spinning) this.scene.launch('SeasonWheel', { season: this.season, done: () => (this.spinning = false) });
     onViewChange(this, () => {
       this.fitScreen();
-      this.placeSun();
+      this.sun.place(1 / this.layout.zoom); // the same size on every screen
       this.rainbow.place();
       this.statics.forEach((rt) => rt.destroy());
       this.statics = this.drawStatics();
@@ -275,12 +283,6 @@ export class GameScene extends Phaser.Scene {
     this.layout = layoutGame(this, field, session.players.slice(0, count).map((p) => p.controls), coop);
   }
 
-  /** One player: the sun shines between the score and the roof; otherwise by the left edge of the screen. */
-  private placeSun(): void {
-    const { hud, zoom } = this.layout;
-    this.sun.place(VIEW.left + (activePlayerCount() === 1 ? SUN_BESIDE_CHIP + 290 * hud : SUN_BESIDE_CHIP) / zoom);
-  }
-
   /** The HUD and the controls, placed for the current screen. */
   private buildUi(): void {
     this.asUi(() => {
@@ -317,25 +319,33 @@ export class GameScene extends Phaser.Scene {
    * The drying line and the front fence get their own layers at their ground y, so characters sort between them.
    * Called again when the screen changes its shape; the anchors stay the same then.
    */
-  private setStatics<T>(lineY: number, draw: (layers: YardLayers) => T): T {
+  private setStatics<T>(lineYs: number[], draw: (layers: YardLayers, lines: Phaser.GameObjects.Graphics[]) => T): T {
     let anchors!: T;
     this.drawStatics = () => {
-      const { result, textures } = bakeLayers(this, [-1, lineY, FRONT_LAYER_Y], ([ground, line, front]) => {
-        drawHills(ground);
+      const { result, textures } = bakeLayers(this, [-1.5, -1, FRONT_LAYER_Y, ...lineYs], ([hills, ground, front, ...lines]) => {
+        drawHills(hills);
         drawStreet(ground);
-        return draw({ ground, line, front });
+        return draw({ ground, line: lines[0], front }, lines);
       });
       anchors = result;
-      return [bakeStatic(this, (g) => drawSky(g), -3), ...textures];
+      return [bakeStatic(this, (g) => drawSky(g), -3), ...textures, ...this.drawLight()];
     };
     this.statics = this.drawStatics();
     return anchors;
   }
 
+  /** The light of the season, like in the menu but fainter over the yards, so everything stays easy to see. */
+  private drawLight(): Phaser.GameObjects.GameObject[] {
+    const { tint, beams } = LIGHT[this.season];
+    this.sunburst = this.add.container(0, 0, addSunbeams(this, SUNBURST.tint, SUNBURST.alpha)).setAlpha(0);
+    this.sunlight = this.add.container(0, 0, [...addSunbeams(this, tint, beams * 0.28), this.sunburst, ...addMotes(this, tint, 10)]).setDepth(SUNLIGHT_DEPTH);
+    return [...addSkyLight(this, tint, -2.9, -1.4), addVignette(this, 0.12).setDepth(SUNLIGHT_DEPTH - 1), this.sunlight];
+  }
+
   /** One yard per player, each with its own model and view. */
   private createVersus(seed: number, obstacleSeed: number): void {
     const styles = session.players.slice(0, session.playerCount).map((p) => yardStyleFor(p.raccoon));
-    this.yards = this.setStatics(lineGroundY(gardenGrid(yardLeft(styles.length, 0))), (layers) => drawYards(layers, styles));
+    this.yards = this.setStatics([lineGroundY(gardenGrid(yardLeft(styles.length, 0)))], (layers) => drawYards(layers, styles));
     // one clothes sequence for everybody (or one per player), see SAME_CLOTHES_FOR_ALL;
     // obstacles hit every yard the same way (or one random yard each time), see SAME_OBSTACLES_FOR_ALL
     this.players = this.yards.map((yard, i) => {
@@ -348,10 +358,12 @@ export class GameScene extends Phaser.Scene {
 
   /** One shared house and garden; the obstacles only see the garden (as one yard). */
   private createCoop(seed: number, obstacleSeed: number): void {
-    const anchors = this.setStatics(coopLineGroundY(gardenGrid(coopLeft(), COOP_COLS, COOP_ROWS)), drawCoopScene);
+    const grid = gardenGrid(coopLeft(), COOP_COLS, COOP_ROWS);
+    const lineYs = Array.from({ length: COOP_TEAMS[activePlayerCount()].lines }, (_, k) => coopLineGroundY(grid, k));
+    const anchors = this.setStatics(lineYs, drawCoopScene);
     anchors.walls.forEach((wall) => addPiece(this, wall));
     this.yards = [anchors.fx];
-    const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, this.options.puddles && !this.ploughs, SEASON_RULES[this.season].dryRate);
+    const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, this.options.puddles && !this.ploughs, SEASON_RULES[this.season].dryRate, activePlayerCount());
     const raccoons = model.players.map((_, i) => session.players[i].raccoon);
     this.coop = { model, view: new CoopView(this, model, anchors, raccoons) };
   }
@@ -360,7 +372,10 @@ export class GameScene extends Phaser.Scene {
     this.wind.update(delta);
     this.clouds.update(delta, this.wind.cloudPush);
     this.sun.update(delta);
+    this.sunburst.setAlpha(Phaser.Math.Clamp(this.sun.out, 0, 1));
     this.drift.update(delta);
+    const sunny = this.yards.some((_, i) => this.lineOf(i).raining) ? 0 : 1;
+    this.sunlight.alpha += Phaser.Math.Clamp(sunny - this.sunlight.alpha, -delta / LIGHT_FADE_MS, delta / LIGHT_FADE_MS);
     if (this.ended || isUpright()) return;
 
     const dt = (Math.min(delta, 100) / 1000) * this.timeScale;
@@ -578,7 +593,6 @@ export class GameScene extends Phaser.Scene {
     this.yards.forEach((_, i) => (this.modelOf(i).deliverMultiplier = on ? RAINBOW_MULTIPLIER : 1));
     this.rainbow.show(on);
     this.clouds.hidden = on;
-    this.sun.clearSky(on);
     if (!on) return;
     this.asUi(() => this.banner.show(t('obstacle.rainbow'), this.lessons?.first('rainbow') ? t('info.rainbow') : null, ICON.rainbow, false, EVENT_INFO_TIME));
     audio.play('rainbow');

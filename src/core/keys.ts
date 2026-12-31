@@ -17,13 +17,20 @@ export function defaultKeys(): KeyMap[] {
   return KEY_BINDINGS.map((b) => ({ ...b }));
 }
 
-/** Saved keys, or the default ones when anything is missing, not allowed or used twice. */
+/** Saved keys, or the default ones when anything is not allowed or used twice. Players missing in an older save get their default keys. */
 export function readKeys(raw: unknown): KeyMap[] {
-  if (!Array.isArray(raw) || raw.length !== MAX_PLAYERS) return defaultKeys();
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_PLAYERS) return defaultKeys();
   const maps = raw.map((m) => Object.fromEntries(KEY_ACTIONS.map((a) => [a, m?.[a]])) as KeyMap);
   const codes = maps.flatMap((m) => Object.values(m));
   const valid = codes.every((c) => typeof c === 'string' && isKeyAllowed(c)) && new Set(codes).size === codes.length;
-  return valid ? maps : defaultKeys();
+  if (!valid) return defaultKeys();
+  // a default key that somebody else took is replaced with one that nobody uses
+  const used = new Set(codes);
+  const all = defaultKeys();
+  const missing = all.slice(maps.length);
+  const spare = all.flatMap((m) => Object.values(m)).filter((c) => !used.has(c) && !missing.some((m) => Object.values(m).includes(c)));
+  for (const map of missing) for (const a of KEY_ACTIONS) if (used.has(map[a])) map[a] = spare.shift()!;
+  return [...maps, ...missing];
 }
 
 /** Gives a key to a player. If the key had another job, that job gets the replaced key; returns whether they were swapped. */

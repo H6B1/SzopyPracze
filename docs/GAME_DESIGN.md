@@ -1,12 +1,17 @@
 # Szopy Pracze – dokument projektowy
 
-Webowa gra w przeglądarce w stylu **Overcooked, ale o praniu**. 1–3 graczy na jednym ekranie
+Webowa gra w przeglądarce w stylu **Overcooked, ale o praniu**. 1–4 graczy na jednym ekranie
 (jedno urządzenie, duży ekran dotykowy lub klawiatura). Bohaterowie: szopy pracze.
 Krótkie rozgrywki (2/3/5 min) w dwóch trybach wybieranych na pierwszym ekranie:
-- **Rywalizacja**: każdy szop zbiera punkty dla siebie, wygrywa najlepszy (kolory jak dotąd, muzyka jak do wyścigów).
-- **Kooperacja** (`docs/COOP_DESIGN.md`): dwoje graczy, wspólny dom i ogród, prosty cykl pralka → sznurek → kosz dla dzieci; punkty sumują się we wspólny wynik drużyny z 1–3 gwiazdkami; motyw bardziej niebieski.
+- **Rywalizacja**: każdy szop zbiera punkty dla siebie, wygrywa najlepszy (kolory jak dotąd, pogodna muzyka).
+- **Kooperacja** (`docs/COOP_DESIGN.md`): 2–4 graczy, wspólny dom i ogród, prosty cykl pralka → sznurek → kosz dla dzieci; punkty sumują się we wspólny wynik drużyny z 1–3 gwiazdkami; motyw bardziej niebieski.
 
-Ekran wyboru trybu: dwie ilustracje rozdzielone ukośną linią, z dużymi rysunkowymi szopami (ok. 60% wysokości ekranu):
+Ekran wyboru trybu, a delikatniej także menu i sama gra mają światło i głębię (`src/effects/light.ts`): promienie słońca, świecące drobinki, mgiełkę między wzgórzami,
+przyciemnione rogi, warstwy tła przesuwające się przeciwnie do myszki i błysk biegnący po logo i przycisku Start; karty wjeżdżają przy wejściu do menu.
+W grze promienie są najsłabsze, żeby wszystko było dobrze widać, i gasną, gdy pada.
+Przyciski i karty mają gradient i miękki cień (`src/ui/box.ts`), ilustracje malujemy na canvasie (`src/art/paint.ts`, `src/art/modeBackdrops.ts`).
+
+Ekran wyboru trybu: dwie ilustracje rozdzielone ukośną linią, z dużymi rysunkowymi szopami (ok. połowa wysokości ekranu):
 rywalizacja – spanikowane, spocone szopy biegną przez ogród z mokrym praniem, ubrania porozrzucane na trawie;
 kooperacja – uśmiechnięte szopy w niebieskim pokoju składają razem ręcznik nad koszem. Tytuły białe z szarą obwódką.
 Strony dzieli nieregularny łamaniec; ściśnięta strona się nie zmniejsza, tylko jest zasłonięta i lekko wyszarzona.
@@ -16,9 +21,10 @@ kliknięcie (drugie dotknięcie) rozsuwa ją na cały ekran i przechodzi do menu
 Logo: font Chewy (dołączony do buildu przez `@fontsource/chewy`), szary napis, ogonek litery „y” to pasiasty ogon szopa.
 
 ## Pory roku
-Każda rozgrywka ma jedną porę roku, wspólną dla wszystkich i niezmienną do końca. W menu wybiera się konkretną porę
-albo **losową** (domyślnie): po starcie, przed meczem, widać górną 1/3 dużego koła, które kręci się pod wskaźnikiem
-i zwalnia na wylosowanej porze. Wylosowana pora zależy od seeda meczu; „Zagraj ponownie” losuje od nowa.
+Każda rozgrywka ma jedną porę roku, wspólną dla wszystkich i niezmienną do końca. Tło menu pokazuje wybraną porę
+(kolory, płatki, liście albo śnieg) i płynnie przechodzi w następną; przy losowej zostaje zwykłe. W menu wybiera się konkretną porę
+albo **losową** (domyślnie): po starcie, przed meczem, widać górę dużego koła (8 szerokich pól, każde to mały krajobraz pory roku), które kręci się
+pod wskaźnikiem i łagodnie zatrzymuje na wylosowanej porze. Tło zasłania grę, żeby nie zdradzała wyniku, i przybiera kolor pory pod wskaźnikiem. Wylosowana pora zależy od seeda meczu; „Zagraj ponownie” losuje od nowa.
 
 | Pora | Schnięcie | Częściej | Wygląd |
 |---|---|---|---|
@@ -83,7 +89,7 @@ Przed meczem pytanie „Pokaż, jak grać” / „Pomiń samouczek” (`src/ui/T
 - Stałe punkty za każdą interakcję (konfigurowalne, oprócz punktów za ubranie).
 - **Ruch po polach (siatka, jak w szachach)**, nie analogowo: jeden krok = jedno pole (góra/dół/lewo/prawo).
 - Każdy gracz ma własne sterowanie: klawiatura (własny zestaw klawiszy) lub własna strefa dotykowa z przyciskami kierunków i przyciskiem akcji.
-- Ekran startowy: wybór liczby graczy (1–3), sterowania per gracz (klawiatura / dotyk), szopa.
+- Ekran startowy: wybór liczby graczy (1–4, w kooperacji 2–4), sterowania per gracz (klawiatura / dotyk), szopa.
 
 ## Ubrania (wstępnie)
 | Ubranie   | Punkty | Czas schnięcia |
@@ -101,11 +107,12 @@ Kolejność ubrań generowana z jednego ziarna (seed) – każdy gracz dostaje t
   (Wartości są konfigurowalne; niższe tempo = wolniejsza gra dla młodszych graczy.)
 
 ## Dźwięk
-Wszystko syntetyzowane w kodzie (Web Audio, `src/audio/`), bez plików. Muzyka generatywna w trzech stylach (`src/audio/Music.ts`, tempo w `MUSIC_BPM`):
-- **menu i wybór trybu** – spokojny ambient: długie, miękkie pady (Cmaj7–Am7–Fmaj7–G6), głęboki bas i rzadkie dzwoneczki z echem, bez perkusji;
-- **rywalizacja** – jak do wyścigów: szybkie tempo, pulsujący bas ósemkami, stopa na każdą ćwierćnutę, klaśnięcia, krótkie akordy i arpeggio (Am–F–C–G);
-- **kooperacja** – miła, jak na spotkaniu przyjaciół: kołysząca (swing), miękkie „brzdąknięcia” akordów, spacerujący bas, miotełki (Cmaj7–Am7–Dm7–G7).
-Co dwa powtórzenia nowa fraza melodii; przy zmianie stylu muzyka na chwilę przycicha. Efekty cartoon: kroki, wzięcie, klamerka przy wieszaniu,
+Wszystko syntetyzowane w kodzie (Web Audio, `src/audio/`), bez plików. Muzyka to własne melodie gry w stylu muzyki klasycznej
+(nuty i tempo w `src/audio/scores.ts`), grane miękko i płynnie (smyczki, flet, wiolonczela, pogłos sali; bez perkusji i bez szarpanych dźwięków, `src/audio/Music.ts`):
+- **menu i wybór trybu** – delikatny deszczyk: pojedyncze, długo wybrzmiewające dźwięki ze słyszalną ciszą pomiędzy, bez podkładu (`LIGHT_RAIN`);
+- **rywalizacja** – zima, śnieg i silny wiatr: szybko, w molu, smyczki wirują i przybierają jak podmuchy, a melodia nad nimi zostaje spokojna (`SNOWSTORM`, `SLEIGH_RACE`);
+- **kooperacja** – lato, wszyscy są radośni: jasno, w durze, pogodnie (`SUMMER_DAY`, `PICNIC_WALTZ`).
+Utwory grają po kolei w kółko; przy zmianie części gry muzyka płynnie przechodzi w następną. Efekty cartoon: kroki, wzięcie, klamerka przy wieszaniu,
 „ta-da” przy oddaniu, klakson i chlapnięcie, ćwierkanie, „boing” piłki, grzmot przed deszczem, ciepły akord przy słońcu, szum deszczu i wiatru,
 tykanie w ostatnich 10 s, fanfara na koniec. Muzykę i efekty włącza się osobno w ustawieniach (zębatka). Głośności w `src/config.ts`.
 
@@ -133,8 +140,8 @@ Działa też z praniem w łapach. Gdy coś wisi i nadchodzi zagrożenie, zostaje
 ## Ułatwienia
 Losowane razem z przeszkodami (jedno zdarzenie naraz, z komunikatem), każde można wyłączyć w menu.
 1. **Lekki wiaterek** – przyspiesza schnięcie (patrz wiatr wyżej).
-2. **Słońce** – zwykle dzień jest ładny, ale pochmurny: słońce w lewym górnym rogu chowa się za chmurą.
-   Słońce narysowane jak chmury (poziome kreski ryciny, falowane promienie z krótkich kresek, fala biegnie wzdłuż promieni). Czasem chmura się odsuwa, słońce rośnie, na całą scenę pada ciepłe światło, a mokre pranie na drucie
+2. **Słońce** – zwykle czeka za lewym górnym rogiem ekranu, skąd lecą delikatne promienie.
+   Słońce narysowane jak chmury (poziome kreski ryciny, falowane promienie z krótkich kresek, fala biegnie wzdłuż promieni). Czasem wielkie słońce wysuwa się z rogu (widać tylko jego kawałek, mniej niż ćwierć), promienie robią się wyraźniejsze, na całą scenę pada ciepłe światło, a mokre pranie na drucie
    (także powieszone w tym czasie) schnie w mig (`SUN_DRY_TIME`), z unoszącą się parą. Trwa `SUN_DURATION` s.
 3. **Wizyta znajomego** – wpada inne zwierzę (lis, królik, miś, kot albo jeż; `src/game/animals.ts`), każdy gracz dostaje innego;
    komunikat tylko „Wpada kumpel z pomocą!” (bez imienia). Znajomy wita się przy furtce
@@ -198,13 +205,13 @@ za ubrania i interakcje, odstępy utrudnień, flaga wspólnych przeszkód, domy�
 Użytkownik zmienia i testuje na bieżąco.
 
 ## Lokalizacja
-Dedykowany folder ze słownikami (`src/i18n/`): domyślnie angielski (`en`), także polski (`pl`).
+Dedykowany folder ze słownikami (`src/i18n/`): domyślnie polski (`pl`), także angielski (`en`).
 
 ## Założenia do potwierdzenia
 Potwierdzone:
 - Ruch po polach siatki + jeden przycisk akcji.
 - Dotyk: każdy gracz ma strefę na ekranie z własnymi przyciskami (duże, multi-touch).
-- Klawiatura: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H (domyślnie). Każdy klawisz można zmienić (`MenuScene`, `KeysScene`): w menu klika się klawisz gracza i naciska nowy, a w trakcie meczu robi się to przez ustawienia; zajęty klawisz zamienia się miejscami ze starym. Zarezerwowane: Esc, Ctrl, Alt, Meta, F1–F12 (skróty przeglądarki).
+- Klawiatura: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H, P4 numeryczna 8456+0 (domyślnie). Każdy klawisz można zmienić (`MenuScene`, `KeysScene`): w menu klika się klawisz gracza i naciska nowy, a w trakcie meczu robi się to przez ustawienia; zajęty klawisz zamienia się miejscami ze starym. Zarezerwowane: Esc, Ctrl, Alt, Meta, F1–F12 (skróty przeglądarki).
 - Dotyk: jeden gracz ma krzyżak w lewym dolnym rogu, a akcję w prawym (pod kciukami); przy większej liczbie graczy każdy ma swoją część dolnej krawędzi. Krzyżak po lewej (strzałki góra/dół przechylone jak oś głębi ogrodu),
   duży przycisk akcji z klamerką po prawej, obwódka w kolorze szopa. Cały krzyżak to jedna strefa dotyku: liczy się najbliższa strzałka
   (z małą martwą strefą w środku), przycisk akcji ma dodatkowy margines dotyku (`TOUCH_ACTION_SLOP`). Przytrzymanie = kolejne kroki,

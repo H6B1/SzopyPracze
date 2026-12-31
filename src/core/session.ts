@@ -7,12 +7,13 @@ import {
   GAME_MODES,
   LOCKED_MODES,
   COOP_OPTIONS_OFF,
-  COOP_PLAYERS,
+  COOP_PLAYER_OPTIONS,
   DEFAULT_TEMPO,
   MATCH_DURATIONS_MIN,
   HELP_OPTIONS,
   MAX_PLAYERS,
   OBSTACLE_OPTIONS,
+  DEFAULT_RACCOONS,
   RACCOON_COUNT,
   TEMPO_OPTIONS,
   type GameMode,
@@ -30,8 +31,9 @@ export interface PlayerSetup {
 
 export interface SessionSettings {
   mode: GameMode;
-  playerCount: number;
-  players: PlayerSetup[]; // always MAX_PLAYERS entries; only the first playerCount are used
+  playerCount: number; // versus
+  coopPlayerCount: number;
+  players: PlayerSetup[]; // always MAX_PLAYERS entries; only the first activePlayerCount() are used
   /** Keyboard keys of every player, also of those who use touch. */
   keys: KeyMap[];
   durationMin: number;
@@ -57,9 +59,10 @@ function defaults(): SessionSettings {
   return {
     mode: 'versus',
     playerCount: touchOnly ? 1 : 2,
+    coopPlayerCount: COOP_PLAYER_OPTIONS[0],
     players: Array.from({ length: MAX_PLAYERS }, (_, i) => ({
       controls: (touchOnly ? 'touch' : 'keyboard') as ControlScheme,
-      raccoon: i % RACCOON_COUNT,
+      raccoon: DEFAULT_RACCOONS[i],
     })),
     keys: defaultKeys(),
     durationMin: DEFAULT_MATCH_DURATION_MIN,
@@ -83,6 +86,7 @@ function load(): SessionSettings {
     if (Number.isInteger(raw.playerCount) && raw.playerCount >= 1 && raw.playerCount <= MAX_PLAYERS) {
       base.playerCount = raw.playerCount;
     }
+    if ((COOP_PLAYER_OPTIONS as readonly number[]).includes(raw.coopPlayerCount)) base.coopPlayerCount = raw.coopPlayerCount;
     if ((MATCH_DURATIONS_MIN as readonly number[]).includes(raw.durationMin)) base.durationMin = raw.durationMin;
     if ((TEMPO_OPTIONS as readonly number[]).includes(raw.tempo)) base.tempo = raw.tempo;
     if ((SEASON_CHOICES as readonly string[]).includes(raw.season)) base.season = raw.season;
@@ -112,9 +116,9 @@ function load(): SessionSettings {
 /** Settings chosen on the start screen; shared with the game scene. */
 export const session: SessionSettings = load();
 
-/** How many raccoons play: co-op is always for two. */
+/** How many raccoons play in the session's mode. */
 export function activePlayerCount(): number {
-  return session.mode === 'coop' ? COOP_PLAYERS : session.playerCount;
+  return session.mode === 'coop' ? session.coopPlayerCount : session.playerCount;
 }
 
 /** The obstacle switches of the session's mode. */
