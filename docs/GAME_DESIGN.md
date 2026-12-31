@@ -200,7 +200,7 @@ za ubrania i interakcje, odstępy utrudnień, flaga wspólnych przeszkód, domy�
 Użytkownik zmienia i testuje na bieżąco.
 
 ## Lokalizacja
-Dedykowany folder ze słownikami (`src/i18n/`): domyślnie angielski (`en`), także polski (`pl`).
+Dedykowany folder ze słownikami (`src/i18n/`): domyślnie polski (`pl`), także angielski (`en`).
 
 ## Założenia do potwierdzenia
 Potwierdzone:

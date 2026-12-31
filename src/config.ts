@@ -19,7 +19,7 @@ export type GameMode = (typeof GAME_MODES)[number];
 /** Modes still in progress: shown on the mode screen, but can't be chosen yet. */
 export const LOCKED_MODES: readonly GameMode[] = [];
 export const AVAILABLE_LANGUAGES = ['en', 'pl'] as const;
-export const DEFAULT_LANGUAGE = 'en';
+export const DEFAULT_LANGUAGE = 'pl';
 
 // ---- Garden / laundry ----
 export const LINE_SLOTS = 3; // clothespin places on the drying line per player
