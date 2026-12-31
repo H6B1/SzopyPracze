@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/screenshots/logo.png" alt="Raccoon Laundry" width="640">
+<img src="docs/screenshots/logo.svg" alt="Raccoon Laundry" width="640">
 
 ### A cozy laundry game for 1–4 raccoons on one big screen
 
