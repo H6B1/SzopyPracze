@@ -41,11 +41,11 @@ export function addSunbeams(scene: Phaser.Scene, tint: number, alpha: number): P
 }
 
 /** Specks of dust glowing in the light: small ones, and a few big blurred ones close to the eye. */
-export function addMotes(scene: Phaser.Scene, tint: number, count = 26): Phaser.GameObjects.Image[] {
+export function addMotes(scene: Phaser.Scene, tint: number, count = 26, blend = Phaser.BlendModes.ADD): Phaser.GameObjects.Image[] {
   const key = glowTexture(scene);
   return Array.from({ length: count }, (_, i) => {
     const near = i % 6 === 0;
-    const mote = scene.add.image(0, 0, key).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+    const mote = scene.add.image(0, 0, key).setTint(tint).setBlendMode(blend).setAlpha(0);
     const float = (first: boolean) => {
       const life = Phaser.Math.Between(5000, 10000);
       const x = Phaser.Math.FloatBetween(VIEW.left, VIEW.right);
