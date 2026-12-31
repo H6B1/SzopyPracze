@@ -19,6 +19,7 @@ import {
   type ObstacleOption,
   type SeasonChoice,
 } from '../config';
+import { defaultKeys, readKeys, type KeyMap } from './keys';
 
 export type ControlScheme = 'keyboard' | 'touch';
 
@@ -31,6 +32,8 @@ export interface SessionSettings {
   mode: GameMode;
   playerCount: number;
   players: PlayerSetup[]; // always MAX_PLAYERS entries; only the first playerCount are used
+  /** Keyboard keys of every player, also of those who use touch. */
+  keys: KeyMap[];
   durationMin: number;
   tempo: number;
   season: SeasonChoice;
@@ -48,7 +51,7 @@ export interface SessionSettings {
 const STORAGE_KEY = 'szopy.session';
 
 /** A phone or a tablet: fingers only, no mouse (so most likely no keyboard either). */
-const touchOnly = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+export const touchOnly = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
 
 function defaults(): SessionSettings {
   return {
@@ -58,6 +61,7 @@ function defaults(): SessionSettings {
       controls: (touchOnly ? 'touch' : 'keyboard') as ControlScheme,
       raccoon: i % RACCOON_COUNT,
     })),
+    keys: defaultKeys(),
     durationMin: DEFAULT_MATCH_DURATION_MIN,
     tempo: DEFAULT_TEMPO,
     season: DEFAULT_SEASON,
@@ -83,6 +87,7 @@ function load(): SessionSettings {
     if ((TEMPO_OPTIONS as readonly number[]).includes(raw.tempo)) base.tempo = raw.tempo;
     if ((SEASON_CHOICES as readonly string[]).includes(raw.season)) base.season = raw.season;
     if ((FPS_OPTIONS as readonly number[]).includes(raw.fps)) base.fps = raw.fps;
+    base.keys = readKeys(raw.keys);
     if (typeof raw.musicOn === 'boolean') base.musicOn = raw.musicOn;
     if (typeof raw.soundsOn === 'boolean') base.soundsOn = raw.soundsOn;
     if (typeof raw.tutorialSeen === 'boolean') base.tutorialSeen = raw.tutorialSeen;

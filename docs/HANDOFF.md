@@ -30,12 +30,12 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
 ## Architektura (src/)
 - `config.ts` – wszystkie zmienne: rozdzielczość 1920×1080, czasy, punkty, ubrania (skarpetki 5pkt/5s, koszulka 10/7, spodnie 15/10),
   `LINE_SLOTS=2`, `WASH_TIME`, przeszkody (`car|ball|bird|rain|wind`, odstęp 10–25 s, zwiastun), `SAME_OBSTACLES_FOR_ALL`, `SAME_CLOTHES_FOR_ALL`,
-  klawisze (`KEY_BINDINGS`: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H), siatka ogrodu `GARDEN_COLS=5`, `GARDEN_ROWS=4`, `WIRE_ROW=1`, `GATE_COL=1`,
+  domyślne klawisze (`KEY_BINDINGS`, zmienione przez graczy w `session.keys`, logika w `core/keys.ts`: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H), siatka ogrodu `GARDEN_COLS=5`, `GARDEN_ROWS=4`, `WIRE_ROW=1`, `GATE_COL=1`,
   wiatr (`WIND_*`), przeszkody (`OBSTACLE_*`, `CAR_SPLASH_CHANCE`, `RAIN_DURATION`, `FIRST_OBSTACLE_DELAY`), chmury (`CLOUD_*`), FPS (`FPS_OPTIONS=[30,60]`, domyślnie 30).
 - `core/rng.ts` (Rng mulberry32), `core/session.ts` (ustawienia + localStorage: liczba graczy, sterowanie, szop, długość, tempo, fps).
 - `i18n/` (`en.ts` domyślny, `pl.ts`, `index.ts` z `t()`).
 - `scenes/` BootScene (tworzy tekstury liścia i chmur) → MenuScene → GameScene (na razie tylko scenografia + wiatr + chmury); SettingsScene (nakładka z zębatki).
-- `ui/Button.ts` – duży przycisk dotykowy (opcjonalnie z ikoną SVG); `ui/StepSlider.ts` – suwak z krokami, używany dla wszystkich opcji w menu i ustawieniach; `ui/icons.ts` – ikony SVG; `ui/keyHint.ts` – podpowiedź klawiszy z keycapów; `ui/theme.ts` – kolory UI z palety sceny (menu wygląda jak gra); `ui/settingsButton.ts` – zębatka.
+- `ui/Button.ts` – duży przycisk dotykowy (opcjonalnie z ikoną SVG); `ui/Stepper.ts` – strzałki lewo/prawo z nazwą wartości pomiędzy, używane dla wszystkich opcji w menu i ustawieniach; `ui/icons.ts` – ikony SVG; `ui/keyHint.ts` – podpowiedź klawiszy z keycapów; `ui/theme.ts` – kolory UI z palety sceny (menu wygląda jak gra); `ui/settingsButton.ts` – zębatka.
 - `game/` – rozgrywka: `YardModel.ts` (czysta logika jednego podwórka: kosze, pomocnik, drut, gracz, punkty; `update(dt)`, `move`, `action`),
   `YardView.ts` (rysuje stan modelu co klatkę, podświetla pola docelowe, paski schnięcia, bańka prania), `KeyboardInput.ts`, `Hud.ts`, `textures.ts` (ubrania, szopy-placeholdery, pomocnik, kosze, skrzynka).
 - `scenes/ResultsScene.ts` – nakładka końca meczu (ranking, remis, zagraj ponownie / menu).

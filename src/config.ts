@@ -187,10 +187,11 @@ export const BUS_ARRIVE_TIME = 2.6; // s for the school bus to pull up (visual);
 export const KIDS_PLAY_TIME = 2.4; // s the kids play on the sidewalk before kicking the ball over the fence; a raccoon in front of the gate scares them away
 
 // ---- Controls ----
+/** Default keys of each player (KeyboardEvent.code); players can change them in the settings. */
 export const KEY_BINDINGS = [
-  { up: 'W', down: 'S', left: 'A', right: 'D', action: 'SPACE' },
-  { up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', action: 'ENTER' },
-  { up: 'I', down: 'K', left: 'J', right: 'L', action: 'H' },
+  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', action: 'Space' },
+  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', action: 'Enter' },
+  { up: 'KeyI', down: 'KeyK', left: 'KeyJ', right: 'KeyL', action: 'KeyH' },
 ] as const;
 
 // ---- Touch controls (one pad per touch player along the bottom of the screen) ----

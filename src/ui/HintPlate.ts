@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
-import { KEY_BINDINGS, TOUCH_ACTION_SIZE } from '../config';
+import { TOUCH_ACTION_SIZE } from '../config';
+import { session } from '../core/session';
 import { COOP_TEX } from '../game/coopTextures';
 import { TEX } from '../game/textures';
-import { t } from '../i18n';
 import { HINT_H, type ControlSpot } from '../scene/gameLayout';
-import { addIcon, ICON, KEYCAP_WIDE_W } from './icons';
+import { KEYCAP_WIDE_W } from './icons';
+import { createKeycap } from './keyHint';
 import { UI, UI_FONT } from './theme';
 
 const DEPTH = 1450;
@@ -35,10 +36,8 @@ export class HintPlate {
     this.text = scene.add.text(0, 0, '', { fontFamily: UI_FONT, fontSize: `${FONT}px`, color: UI.inkCss, fontStyle: 'bold' }).setOrigin(0, 0.5);
     const arrow = scene.add.image(0, 0, COOP_TEX.arrow).setTint(color).setScale(0.68);
     const keys = spot.scheme === 'keyboard';
-    const key = KEY_BINDINGS[player].action;
-    const label = key === 'SPACE' ? t('key.space') : key === 'ENTER' ? t('key.enter') : key;
     const press = keys
-      ? [addIcon(scene, 0, 1, ICON.keycapWide), scene.add.text(0, -2, label, { fontFamily: UI_FONT, fontSize: '22px', color: UI.inkCss, fontStyle: 'bold' }).setOrigin(0.5)]
+      ? createKeycap(scene, 0, 1, session.keys[player].action, true).objects
       : [scene.add.image(0, 0, TEX.padAction).setScale(54 / TOUCH_ACTION_SIZE)];
     const dots = [-13, 0, 13].map((x) => scene.add.circle(x, 0, 5, UI.ink, 0.6));
     this.signs = { go: scene.add.container(0, 0, [arrow]), press: scene.add.container(0, 0, press), wait: scene.add.container(0, 0, dots) };

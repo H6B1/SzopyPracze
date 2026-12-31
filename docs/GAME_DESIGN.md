@@ -96,7 +96,7 @@ Kolejność ubrań generowana z jednego ziarna (seed) – każdy gracz dostaje t
 
 ## Czas i tempo (wybór przy starcie)
 - **Długość rozgrywki:** 2 / 3 / 5 minut.
-- **Trudność** (suwak w menu): Łatwy / Normalny / Trudny / Ekspert. Pod spodem to tempo, mnożnik, przez który **dzielimy czasy akcji**
+- **Trudność** (strzałki w menu): Łatwy / Normalny / Trudny / Ekspert. Pod spodem to tempo, mnożnik, przez który **dzielimy czasy akcji**
   (pranie, schnięcie, odstępy zdarzeń): 0.75, 1, 2.5, 5 (`TEMPO_OPTIONS`).
   (Wartości są konfigurowalne; niższe tempo = wolniejsza gra dla młodszych graczy.)
 
@@ -204,7 +204,7 @@ Dedykowany folder ze słownikami (`src/i18n/`): domyślnie angielski (`en`), tak
 Potwierdzone:
 - Ruch po polach siatki + jeden przycisk akcji.
 - Dotyk: każdy gracz ma strefę na ekranie z własnymi przyciskami (duże, multi-touch).
-- Klawiatura: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H (retro-styl, konfigurowalne).
+- Klawiatura: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H (domyślnie). Każdy klawisz można zmienić (`MenuScene`, `KeysScene`): w menu klika się klawisz gracza i naciska nowy, a w trakcie meczu robi się to przez ustawienia; zajęty klawisz zamienia się miejscami ze starym. Zarezerwowane: Esc, Ctrl, Alt, Meta, F1–F12 (skróty przeglądarki).
 - Dotyk: jeden gracz ma krzyżak w lewym dolnym rogu, a akcję w prawym (pod kciukami); przy większej liczbie graczy każdy ma swoją część dolnej krawędzi. Krzyżak po lewej (strzałki góra/dół przechylone jak oś głębi ogrodu),
   duży przycisk akcji z klamerką po prawej, obwódka w kolorze szopa. Cały krzyżak to jedna strefa dotyku: liczy się najbliższa strzałka
   (z małą martwą strefą w środku), przycisk akcji ma dodatkowy margines dotyku (`TOUCH_ACTION_SLOP`). Przytrzymanie = kolejne kroki,

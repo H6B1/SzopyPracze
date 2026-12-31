@@ -29,6 +29,7 @@ export const ICON = {
   arrowBack: 'icon-arrow-back',
   lock: 'icon-lock',
   keycap: 'icon-keycap',
+  keycapMid: 'icon-keycap-mid',
   keycapWide: 'icon-keycap-wide',
   rain: 'icon-rain',
   puddles: 'icon-puddles',
@@ -68,6 +69,7 @@ const petals = [0, 72, 144, 216, 288]
   .join('');
 
 export const KEYCAP_W = 44;
+export const KEYCAP_MID_W = 72;
 export const KEYCAP_WIDE_W = 104;
 export const KEYCAP_H = 44;
 
@@ -94,6 +96,7 @@ const ICONS: Record<string, IconDef> = {
       `<circle cx="32" cy="46" r="5" fill="${INK}"/><rect x="29.5" y="48" width="5" height="11" rx="2" fill="${INK}"/>`,
   },
   [ICON.keycap]: { w: KEYCAP_W, h: KEYCAP_H, body: keycap(KEYCAP_W) },
+  [ICON.keycapMid]: { w: KEYCAP_MID_W, h: KEYCAP_H, body: keycap(KEYCAP_MID_W) },
   [ICON.keycapWide]: { w: KEYCAP_WIDE_W, h: KEYCAP_H, body: keycap(KEYCAP_WIDE_W) },
   // obstacles and helps (obstacle selector)
   [ICON.rain]: {

@@ -42,7 +42,7 @@ export function createGearTexture(scene: Phaser.Scene): void {
  */
 export function addSettingsButton(scene: Phaser.Scene, at = { x: VIEW.right - 70, y: VIEW.top + 70, scale: 1 }): () => void {
   const open = () => {
-    if (scene.scene.isActive('Settings')) return;
+    if (scene.scene.isActive('Settings') || scene.scene.isActive('Keys')) return;
     audio.play('click');
     scene.scene.pause();
     scene.scene.launch('Settings', { from: scene.scene.key });
