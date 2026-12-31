@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { TOUCH_ACTION_SIZE, TOUCH_BUTTON_SIZE, type ClothesType } from '../config';
 import { PAL, shade } from '../scene/palette';
 import type { BusKind } from '../scene/season';
+import { paintLater } from '../art/lazy';
 import { drawClothesArt } from '../art/clothes';
 import { drawFriendAnimal, FRIEND_ANIMALS, type FriendAnimal } from './animals';
 import { drawRaccoon, HELPER_SPEC, KID_SPECS, RACCOON_H, RACCOON_W, RACCOONS } from './raccoons';
@@ -50,9 +51,12 @@ export const CLOTHES_COLORS: Record<ClothesType, number> = {
 
 const TEXTURE_RESOLUTION = 2; // textures stay sharp when the game camera zooms in
 
-/** Draws a texture once, `w` x `h` in game px. */
+/** A texture `w` x `h` in game px, drawn once, when it's first used. */
 export function bake(scene: Phaser.Scene, key: string, w: number, h: number, draw: (g: G) => void): void {
-  if (scene.textures.exists(key)) return;
+  paintLater(scene.textures, key, () => bakeNow(scene, key, w, h, draw));
+}
+
+function bakeNow(scene: Phaser.Scene, key: string, w: number, h: number, draw: (g: G) => void): void {
   const g = scene.make.graphics({}, false);
   draw(g);
   g.setScale(TEXTURE_RESOLUTION).generateTexture(key, Math.ceil(w * TEXTURE_RESOLUTION), Math.ceil(h * TEXTURE_RESOLUTION));

@@ -13,7 +13,7 @@ import { createGearTexture } from '../ui/settingsButton';
 import { applyModeTheme } from '../ui/theme';
 import { session } from '../core/session';
 
-/** Entry point: preload assets here later, then go to the start menu. */
+/** Entry point: registers the textures drawn in code (most are painted when first used, see art/lazy.ts), then opens the first screen. */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('Boot');
