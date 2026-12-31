@@ -31,6 +31,21 @@ export function canvasTexture(scene: Phaser.Scene, key: string, w: number, h: nu
   return key;
 }
 
+/**
+ * Big textures only this scene shows: thrown away when it ends and painted again next time. A phone has little memory
+ * (each one takes it twice: the canvas and its copy on the graphics card) and its browser reloads a page that takes too much.
+ */
+export function dropWithScene(scene: Phaser.Scene, ...keys: string[]): void {
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    for (const key of keys) {
+      if (!scene.textures.exists(key)) continue;
+      const canvas = scene.textures.get(key).getSourceImage() as HTMLCanvasElement;
+      scene.textures.remove(key);
+      canvas.width = canvas.height = 0; // frees it now, not when the browser gets round to it
+    }
+  });
+}
+
 /** Rounded rectangle path. */
 export function roundRect(c: Ctx, x: number, y: number, w: number, h: number, r: number): void {
   c.beginPath();
