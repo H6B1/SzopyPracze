@@ -34,7 +34,13 @@ export type Sfx =
   | 'diesel'
   | 'chomp'
   | 'hiccup'
-  | 'freeze';
+  | 'freeze'
+  | 'bark'
+  | 'roar'
+  | 'whistle'
+  | 'moo'
+  | 'ufo'
+  | 'laser';
 
 export type Loop = 'rain' | 'wind' | 'tornado' | 'swarm' | 'engines' | 'flood';
 
@@ -277,6 +283,29 @@ class AudioEngine {
         // glassy crackle
         [2100, 2637, 3136, 3951].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.18, i * 0.05));
         return this.burst(0.15, 'highpass', 3000, 0.35);
+      case 'bark':
+        [0, 0.22, 0.6, 0.8].forEach((at, i) => {
+          this.tone(i % 2 ? 520 : 390, 0.12, 'sawtooth', 0.3, at, 190);
+          this.burst(0.08, 'bandpass', 900, 0.3, at);
+        });
+        return;
+      case 'roar':
+        this.tone(150, 1.3, 'sawtooth', 0.45, 0, 55);
+        this.tone(157, 1.3, 'square', 0.2, 0, 60);
+        return this.burst(1.3, 'lowpass', 600, 0.5, 0, 150);
+      case 'whistle':
+        this.tone(1500, 0.18, 'sine', 0.3, 0, 1900);
+        return this.tone(1900, 0.35, 'sine', 0.3, 0.22, 1300);
+      case 'moo':
+        this.tone(130, 0.35, 'sawtooth', 0.22, 0, 185);
+        return this.tone(185, 0.8, 'sawtooth', 0.22, 0.3, 115);
+      case 'ufo':
+        // a wobbling theremin
+        for (let i = 0; i < 8; i++) this.tone(i % 2 ? 700 : 480, 0.24, 'sine', 0.22, i * 0.18, i % 2 ? 480 : 700);
+        return;
+      case 'laser':
+        this.tone(2400, 0.5, 'sawtooth', 0.3, 0, 120);
+        return this.burst(0.8, 'lowpass', 900, 0.6, 0.15, 80);
       case 'timeUp':
         [784, 659, 523].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.35, i * 0.15));
         this.tone(392, 0.7, 'triangle', 0.35, 0.45);
