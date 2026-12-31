@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { COOP_COLS, COOP_ROWS, COOP_TEAMS, HELP_OPTIONS, PLOUGH_DELAY, PLOUGH_LANE_GAP, RACCOON_COLORS, RAINBOW_DURATION, RAINBOW_MULTIPLIER, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, SEASON_RULES, SEASONS, SLOW_VEHICLE, TIME_TICK_FROM, TRAFFIC_CROSS_TIME, type ObstacleOption, type ObstacleType, type Season } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { activeObstacles, activePlayerCount, optionAvailable, saveSession, session } from '../core/session';
-import { onViewChange, VIEW } from '../core/view';
+import { onViewChange } from '../core/view';
 import { audio } from '../audio/AudioEngine';
 import { setMusicForMode } from '../audio/Music';
 import { Clouds } from '../effects/Clouds';
@@ -90,7 +90,7 @@ const FIELD_BELOW_FENCE = 45;
 const FIELD_MARGIN = 26; // beside the yards
 const GOAL_TIME = 6; // s the goal of the game is shown at the start
 const EVENT_INFO_TIME = 5; // s an event's explanation stays
-const SUN_BESIDE_CHIP = 110; // screen px
+const SUN_AT = { x: 118, y: 108, scale: 1.25 }; // screen px from the top left corner
 
 /** The co-op match: one shared house and garden, two raccoons. */
 interface CoopMatch {
@@ -105,6 +105,7 @@ interface PlayerSlot {
 
 const SUNLIGHT_DEPTH = 1030; // above the yards, below the rain, the cars and the HUD
 const LIGHT_FADE_MS = 1500;
+const SUNBURST = { tint: 0xffe39a, alpha: 0.18 };
 
 /** The match: one yard per player, each with its own model, view and controls. */
 export class GameScene extends Phaser.Scene {
@@ -146,6 +147,8 @@ export class GameScene extends Phaser.Scene {
   private statics: Phaser.GameObjects.GameObject[] = [];
   /** Sunbeams and glowing dust over the yards; they go out while it rains. */
   private sunlight!: Phaser.GameObjects.Container;
+  /** More beams, while the sun is out. */
+  private sunburst!: Phaser.GameObjects.Container;
   /** Seconds left in the match (public for the dev API). */
   timeLeft = 0;
   /** Match speed multiplier (dev API only; 1 in the game). */
@@ -281,10 +284,10 @@ export class GameScene extends Phaser.Scene {
     this.layout = layoutGame(this, field, session.players.slice(0, count).map((p) => p.controls), coop);
   }
 
-  /** One player: the sun shines between the score and the roof; otherwise by the left edge of the screen. */
+  /** The sun comes out in the corner; one player's score stands there, so it shines below it. */
   private placeSun(): void {
     const { hud, zoom } = this.layout;
-    this.sun.place(VIEW.left + (activePlayerCount() === 1 ? SUN_BESIDE_CHIP + 290 * hud : SUN_BESIDE_CHIP) / zoom);
+    this.sun.place(SUN_AT.x / zoom, (activePlayerCount() === 1 && session.mode === 'versus' ? SUN_AT.y + 68 * hud : SUN_AT.y) / zoom, SUN_AT.scale / zoom);
   }
 
   /** The HUD and the controls, placed for the current screen. */
@@ -341,7 +344,8 @@ export class GameScene extends Phaser.Scene {
   /** The light of the season, like in the menu but fainter over the yards, so everything stays easy to see. */
   private drawLight(): Phaser.GameObjects.GameObject[] {
     const { tint, beams } = LIGHT[this.season];
-    this.sunlight = this.add.container(0, 0, [...addSunbeams(this, tint, beams * 0.28), ...addMotes(this, tint, 10)]).setDepth(SUNLIGHT_DEPTH);
+    this.sunburst = this.add.container(0, 0, addSunbeams(this, SUNBURST.tint, SUNBURST.alpha)).setAlpha(0);
+    this.sunlight = this.add.container(0, 0, [...addSunbeams(this, tint, beams * 0.28), this.sunburst, ...addMotes(this, tint, 10)]).setDepth(SUNLIGHT_DEPTH);
     return [...addSkyLight(this, tint, -2.9, -1.4), addVignette(this, 0.12).setDepth(SUNLIGHT_DEPTH - 1), this.sunlight];
   }
 
@@ -375,6 +379,7 @@ export class GameScene extends Phaser.Scene {
     this.wind.update(delta);
     this.clouds.update(delta, this.wind.cloudPush);
     this.sun.update(delta);
+    this.sunburst.setAlpha(Phaser.Math.Clamp(this.sun.out, 0, 1));
     this.drift.update(delta);
     const sunny = this.yards.some((_, i) => this.lineOf(i).raining) ? 0 : 1;
     this.sunlight.alpha += Phaser.Math.Clamp(sunny - this.sunlight.alpha, -delta / LIGHT_FADE_MS, delta / LIGHT_FADE_MS);
@@ -595,7 +600,6 @@ export class GameScene extends Phaser.Scene {
     this.yards.forEach((_, i) => (this.modelOf(i).deliverMultiplier = on ? RAINBOW_MULTIPLIER : 1));
     this.rainbow.show(on);
     this.clouds.hidden = on;
-    this.sun.clearSky(on);
     if (!on) return;
     this.asUi(() => this.banner.show(t('obstacle.rainbow'), this.lessons?.first('rainbow') ? t('info.rainbow') : null, ICON.rainbow, false, EVENT_INFO_TIME));
     audio.play('rainbow');
