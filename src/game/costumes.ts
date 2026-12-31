@@ -269,7 +269,7 @@ export function drawHeadFront(p: Pen, spec: RaccoonSpec): void {
       p.line(headArc(24, 215, 325), 6, INK);
       break;
     case 'knight':
-      p.poly([[37, 14], [33, -4], [42, -16], [60, -14], [70, -2], [58, -4], [47, 1], [43, 14]], hc); // plume
+      p.poly([[37, 14], [33, 0], [42, -8], [60, -7], [70, 4], [58, 2], [47, 5], [43, 14]], hc); // plume
       p.poly(headArc(28, 200, 340), SILVER);
       p.poly([[14, 21], [66, 21], [68, 29], [12, 29]], shade(SILVER, 0.8));
       p.line([[40, 12], [40, 21]], 2.5, INK, 0.5);
