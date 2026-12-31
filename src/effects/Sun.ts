@@ -32,9 +32,9 @@ function createSunTextures(scene: Phaser.Scene): void {
   const rng = new Rng(4242);
 
   // rays: wavy, made of short engraved dashes (thick by the sun, thinner outward), long and short ones alternating.
-  // The dashes are the same in every frame; only the wave moves outward along them.
-  const size = (SUN_R + RAY_LEN + RAY_WAVE_AMP + 10) * 2;
-  const c = size / 2;
+  // The dashes are the same in every frame; only the wave moves outward along them. Only the lower right quarter is
+  // painted: the middle of the sun never comes onto the screen, and all the frames of the whole sun take a lot of memory.
+  const size = SUN_R + RAY_LEN + RAY_WAVE_AMP + 10;
   const dashes = Array.from({ length: RAY_COUNT }, (_, i) => {
     const len = i % 2 === 0 ? RAY_LEN : RAY_LEN * RAY_SHORT;
     const out: [number, number][] = [];
@@ -55,7 +55,7 @@ function createSunTextures(scene: Phaser.Scene): void {
     /** Point at distance `d` from the center along ray angle `a`, pushed sideways by the wave. */
     const along = (a: number, d: number): [number, number] => {
       const side = Math.sin(((d - SUN_R) / 100) * Math.PI * RAY_WAVES - phase) * RAY_WAVE_AMP;
-      return [c + Math.cos(a) * d - Math.sin(a) * side, c + Math.sin(a) * d + Math.cos(a) * side];
+      return [Math.cos(a) * d - Math.sin(a) * side, Math.sin(a) * d + Math.cos(a) * side];
     };
     dashes.forEach(({ len, out }, i) => {
       const a = (i / RAY_COUNT) * Math.PI * 2;
@@ -125,7 +125,7 @@ export class Sun {
 
   constructor(private readonly scene: Phaser.Scene) {
     createSunTextures(scene);
-    this.rays = scene.add.image(0, 0, TEX_RAYS(0));
+    this.rays = scene.add.image(0, 0, TEX_RAYS(0)).setOrigin(0);
     // a halo and a full disc under the engraved stripes, so the sun stands out from its own beams
     const halo = scene.add.image(0, 0, glowTexture(scene)).setDisplaySize(SUN_R * 4, SUN_R * 4).setTint(0xffd970).setAlpha(0.8);
     const disc = scene.add.circle(0, 0, SUN_R - 1, 0xffc94f);
