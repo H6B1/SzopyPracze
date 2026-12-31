@@ -30,7 +30,7 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
 ## Architektura (src/)
 - `config.ts` – wszystkie zmienne: rozdzielczość 1920×1080, czasy, punkty, ubrania (skarpetki 5pkt/5s, koszulka 10/7, spodnie 15/10),
   `LINE_SLOTS=2`, `WASH_TIME`, przeszkody (`car|ball|bird|rain|wind`, odstęp 10–25 s, zwiastun), `SAME_OBSTACLES_FOR_ALL`, `SAME_CLOTHES_FOR_ALL`,
-  klawisze (`KEY_BINDINGS`: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H), siatka ogrodu `GARDEN_COLS=5`, `GARDEN_ROWS=4`, `WIRE_ROW=1`, `GATE_COL=1`,
+  domyślne klawisze (`KEY_BINDINGS`, zmienione przez graczy w `session.keys`, logika w `core/keys.ts`: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H), siatka ogrodu `GARDEN_COLS=5`, `GARDEN_ROWS=4`, `WIRE_ROW=1`, `GATE_COL=1`,
   wiatr (`WIND_*`), przeszkody (`OBSTACLE_*`, `CAR_SPLASH_CHANCE`, `RAIN_DURATION`, `FIRST_OBSTACLE_DELAY`), chmury (`CLOUD_*`), FPS (`FPS_OPTIONS=[30,60]`, domyślnie 30).
 - `core/rng.ts` (Rng mulberry32), `core/session.ts` (ustawienia + localStorage: liczba graczy, sterowanie, szop, długość, tempo, fps).
 - `i18n/` (`en.ts` domyślny, `pl.ts`, `index.ts` z `t()`).
