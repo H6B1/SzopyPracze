@@ -125,18 +125,20 @@ export const DEFAULT_SEASON: SeasonChoice = 'random';
 export interface SeasonRules {
   /** Drying speed of laundry on the line (1 = spring). */
   dryRate: number;
+  /** Whether a rainbow comes out after the rain. */
+  rainbow: boolean;
   /**
    * How often each obstacle and help happens compared to the others (1 = the usual).
    * All of them can happen in every season; the menu switches them off. In winter `rain` is snow.
    */
-  chances: Record<Exclude<ObstacleOption, 'puddles'>, number>;
+  chances: Record<Exclude<ObstacleOption, 'puddles' | 'rainbow'>, number>;
 }
 
 export const SEASON_RULES: Record<Season, SeasonRules> = {
-  spring: { dryRate: 1, chances: { bird: 3, rain: 1, ball: 1, windStrong: 0.5, windLight: 1, sun: 1, friend: 1 } },
-  summer: { dryRate: 1.35, chances: { bird: 1, rain: 3, ball: 1, windStrong: 0.5, windLight: 1, sun: 2, friend: 1 } },
-  autumn: { dryRate: 0.75, chances: { bird: 0.5, rain: 1, ball: 1, windStrong: 3, windLight: 0.5, sun: 0.5, friend: 1 } },
-  winter: { dryRate: 0.55, chances: { bird: 0.5, rain: 2, ball: 1, windStrong: 1.5, windLight: 0.5, sun: 0.3, friend: 1 } },
+  spring: { dryRate: 1, rainbow: true, chances: { bird: 3, rain: 1, ball: 1, windStrong: 0.5, windLight: 1, sun: 1, friend: 1 } },
+  summer: { dryRate: 1.35, rainbow: false, chances: { bird: 1, rain: 3, ball: 1, windStrong: 0.5, windLight: 1, sun: 2, friend: 1 } },
+  autumn: { dryRate: 0.75, rainbow: false, chances: { bird: 0.5, rain: 1, ball: 1, windStrong: 3, windLight: 0.5, sun: 0.5, friend: 1 } },
+  winter: { dryRate: 0.55, rainbow: false, chances: { bird: 0.5, rain: 2, ball: 1, windStrong: 1.5, windLight: 0.5, sun: 0.3, friend: 1 } },
 };
 
 // ---- Season wheel (random season) ----
@@ -149,9 +151,9 @@ export type ObstacleType = 'ball' | 'bird' | 'rain' | 'wind' | 'sun' | 'friend';
 
 export const OBSTACLE_TYPES: readonly ObstacleType[] = ['ball', 'bird', 'rain', 'wind', 'sun', 'friend'];
 /** Obstacles and helps that can be switched on/off in the menu (all on by default). */
-export type ObstacleOption = 'rain' | 'puddles' | 'bird' | 'ball' | 'windStrong' | 'windLight' | 'sun' | 'friend';
+export type ObstacleOption = 'rain' | 'puddles' | 'bird' | 'ball' | 'windStrong' | 'windLight' | 'sun' | 'friend' | 'rainbow';
 export const OBSTACLE_OPTIONS: readonly ObstacleOption[] = ['rain', 'puddles', 'bird', 'ball', 'windStrong'];
-export const HELP_OPTIONS: readonly ObstacleOption[] = ['windLight', 'sun', 'friend']; // things that make the game easier
+export const HELP_OPTIONS: readonly ObstacleOption[] = ['windLight', 'sun', 'friend', 'rainbow']; // things that make the game easier
 export const OBSTACLE_MIN_INTERVAL = 10; // s between obstacles (divided by tempo)
 export const OBSTACLE_MAX_INTERVAL = 25;
 export const OBSTACLE_WARNING_TIME = 4; // s of warning before the effect (divided by tempo): time to run to the crank and cover the line
@@ -166,6 +168,9 @@ export const RAIN_DURATION = 6; // s (divided by tempo); clothes don't dry while
 // Sun (a help): the sky is usually cloudy; now and then the sun comes out and dries the clothes on the line at once
 export const SUN_DURATION = 5; // s (divided by tempo) the sun shines
 export const SUN_DRY_TIME = 0.6; // s for wet clothes on the line to dry fully in the sun (not affected by tempo)
+// Rainbow (a help): stands in the sky for a while after the rain; laundry handed in meanwhile is worth more
+export const RAINBOW_DURATION = 10; // s (not affected by tempo)
+export const RAINBOW_MULTIPLIER = 2;
 // Street traffic: cars drive by all the time and are harmless, except through rain puddles
 export const TRAFFIC_CROSS_TIME = { far: 2.2, near: 2.6 }; // s to cross the screen per lane (far lane: next to the sidewalk)
 export const SLOW_VEHICLE = 1.7; // how many times longer bikes, tractors etc. take to cross (far lane only)

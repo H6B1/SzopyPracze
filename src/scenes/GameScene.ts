@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COOP_COLS, COOP_ROWS, HELP_OPTIONS, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, SEASON_RULES, SEASONS, TIME_TICK_FROM, type ObstacleOption, type ObstacleType, type Season } from '../config';
+import { COOP_COLS, COOP_ROWS, HELP_OPTIONS, RACCOON_COLORS, RAINBOW_DURATION, RAINBOW_MULTIPLIER, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, SEASON_RULES, SEASONS, TIME_TICK_FROM, type ObstacleOption, type ObstacleType, type Season } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { activeObstacles, activePlayerCount, optionAvailable, saveSession, session } from '../core/session';
 import { onViewChange, VIEW } from '../core/view';
@@ -7,6 +7,7 @@ import { audio } from '../audio/AudioEngine';
 import { setMusicForMode } from '../audio/Music';
 import { Clouds } from '../effects/Clouds';
 import { ObstacleFx } from '../effects/ObstacleFx';
+import { Rainbow } from '../effects/Rainbow';
 import { SeasonDrift } from '../effects/SeasonDrift';
 import { Sun } from '../effects/Sun';
 import { Wind } from '../effects/Wind';
@@ -109,6 +110,9 @@ export class GameScene extends Phaser.Scene {
   private clouds!: Clouds;
   private sun!: Sun;
   private drift!: SeasonDrift;
+  private rainbow!: Rainbow;
+  /** Seconds the rainbow still stands in the sky. */
+  private rainbowLeft = 0;
   /** The season of this match; it stays the same until the end (public for the dev API). */
   season!: Season;
   private players: PlayerSlot[] = [];
@@ -176,6 +180,8 @@ export class GameScene extends Phaser.Scene {
     this.sun = new Sun(this);
     this.placeSun();
     this.drift = new SeasonDrift(this);
+    this.rainbow = new Rainbow(this);
+    this.rainbowLeft = 0;
     const obstacleSeed = (seed ^ 0x5bd1e995) >>> 0;
     if (session.mode === 'coop') this.createCoop(seed, obstacleSeed);
     else this.createVersus(seed, obstacleSeed);
@@ -211,6 +217,7 @@ export class GameScene extends Phaser.Scene {
     onViewChange(this, () => {
       this.fitScreen();
       this.placeSun();
+      this.rainbow.place();
       this.statics.forEach((rt) => rt.destroy());
       this.statics = this.drawStatics();
       this.buildUi();
@@ -352,6 +359,7 @@ export class GameScene extends Phaser.Scene {
       this.waitForChoice(dt, this.choice);
       return;
     }
+    if (this.rainbowLeft > 0 && (this.rainbowLeft -= dt) <= 0) this.setRainbow(false);
     for (const e of this.obstacles.update(dt)) this.handleObstacle(e);
     this.traffic.paused = this.obstacleFx.roadBlocked || !!this.coop?.view.busInStreet; // a school bus stands in the street
     for (const car of this.traffic.update(dt)) this.obstacleFx.addCar(car);
@@ -509,12 +517,25 @@ export class GameScene extends Phaser.Scene {
     }
     this.obstacleFx.end(obstacle);
     if (obstacle.type === 'rain' || obstacle.type === 'wind') audio.stopLoop(obstacle.type);
-    if (obstacle.type === 'rain') targets.forEach((m) => m.setRain(false));
+    if (obstacle.type === 'rain') {
+      targets.forEach((m) => m.setRain(false));
+      if (this.options.rainbow && SEASON_RULES[this.season].rainbow) this.setRainbow(true);
+    }
     if (obstacle.type === 'wind') targets.forEach((m) => m.setWind('none'));
     if (obstacle.type === 'sun') {
       this.sun.hide();
       targets.forEach((m) => m.setSun(false));
     }
+  }
+
+  /** After the rain: for a while everybody gets more points for the laundry they hand in. */
+  private setRainbow(on: boolean): void {
+    this.rainbowLeft = on ? RAINBOW_DURATION : 0;
+    this.yards.forEach((_, i) => (this.modelOf(i).deliverMultiplier = on ? RAINBOW_MULTIPLIER : 1));
+    this.rainbow.show(on);
+    if (!on) return;
+    this.asUi(() => this.banner.show(t('obstacle.rainbow'), this.lessons?.first('rainbow') ? t('info.rainbow') : null, ICON.rainbow, false, EVENT_INFO_TIME));
+    audio.play('rainbow');
   }
 
   /** The yard models of the players (for the dev API). */

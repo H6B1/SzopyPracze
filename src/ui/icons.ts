@@ -38,6 +38,7 @@ export const ICON = {
   windLight: 'icon-wind-light',
   sun: 'icon-sun',
   friend: 'icon-friend',
+  rainbow: 'icon-rainbow',
   snow: 'icon-snow',
   rainOrSnow: 'icon-rain-or-snow',
   spring: 'icon-spring',
@@ -175,6 +176,13 @@ const ICONS: Record<string, IconDef> = {
       `<path d="M37 30 Q42 25 47 30" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>` +
       `<path d="M31 46 V52 Q36 59 41 52 V44 Z" fill="${CORAL}" stroke="${INK}" stroke-width="2.5"/>` +
       `<path d="M20 43 Q32 51 44 42" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="39" r="3.5" fill="${INK}"/>`,
+  },
+  [ICON.rainbow]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M4 50 A28 28 0 0 1 60 50 H44 A12 12 0 0 0 20 50 Z" fill="#ffffff" ${stroke}/>` +
+      [[25.5, CORAL], [20.5, '#f0c850'], [15.5, WATER]].map(([r, color]) => `<path d="M${32 - +r} 50 A${r} ${r} 0 0 1 ${32 + +r} 50" fill="none" stroke="${color}" stroke-width="5"/>`).join(''),
   },
   [ICON.friend]: {
     w: 64,

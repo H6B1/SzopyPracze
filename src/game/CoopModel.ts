@@ -97,6 +97,8 @@ export class CoopModel implements TaskSource {
   readonly line: ClothesLine;
   readonly gate = new Gate({ col: COOP_GATE_COL, row: COOP_ROWS - 1 });
   score = 0;
+  /** Points for handing clothes in are multiplied by this (more under a rainbow). */
+  deliverMultiplier = 1;
 
   // washer
   readonly washer: ClothesItem[] = [];
@@ -309,7 +311,7 @@ export class CoopModel implements TaskSource {
       const dry = held.filter((i) => i.state === 'dry');
       if (dry.length === 0) return null;
       held.splice(0, held.length, ...held.filter((i) => i.state !== 'dry'));
-      const points = dry.reduce((sum, i) => sum + CLOTHES[i.type].points, 0) * COOP_POINTS_MULTIPLIER;
+      const points = dry.reduce((sum, i) => sum + CLOTHES[i.type].points, 0) * COOP_POINTS_MULTIPLIER * this.deliverMultiplier;
       return event('deliver', dry[0], points);
     }
     if (this.isNext(player, COOP_WASHER_CELL) && this.washerState === 'open' && this.washer.length === 0) {

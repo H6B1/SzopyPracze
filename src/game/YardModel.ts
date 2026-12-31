@@ -77,6 +77,8 @@ export class YardModel implements TaskSource {
   readonly gate = new Gate({ col: GATE_COL, row: GARDEN_ROWS - 1 });
   carrying: ClothesItem | null = null;
   score = 0;
+  /** Points for handing clothes in are multiplied by this (more under a rainbow). */
+  deliverMultiplier = 1;
   /** A friend visiting and helping (null when nobody is there). */
   friend: Friend | null = null;
   /** Things that happened without the player's action (the friend's work, scared kids) since the last `takeEvents()` (for popups and sounds). */
@@ -305,7 +307,7 @@ export class YardModel implements TaskSource {
     if (this.carrying?.state === 'dry' && at(DRY_CRATE_CELL)) {
       const item = this.carrying;
       this.carrying = null;
-      return event('deliver', item, CLOTHES[item.type].points);
+      return event('deliver', item, CLOTHES[item.type].points * this.deliverMultiplier);
     }
 
     if (this.carrying && this.canLayDown(col, row)) {
