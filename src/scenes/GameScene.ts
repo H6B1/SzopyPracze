@@ -269,7 +269,7 @@ export class GameScene extends Phaser.Scene {
       const coop = session.mode === 'coop';
       this.inputs = spots.map((spot, i) => {
         if (spot.scheme === 'touch') return new TouchInput(this, spot, RACCOON_COLORS[session.players[i].raccoon]);
-        this.uiParts.push(createKeyHint(this, spot.keys.x, spot.keys.y, i, 1.1 * hud).setAlpha(0.9).setDepth(1400));
+        this.uiParts.push(createKeyHint(this, spot.keys.x, spot.keys.y, i, 1.1 * hud, spot.keys.maxW).setAlpha(0.9).setDepth(1400));
         return new KeyboardInput(this, i);
       });
       this.hints = spots.map((spot, i) => new HintPlate(this, spot, hud, i, RACCOON_COLORS[session.players[i].raccoon]));

@@ -70,6 +70,8 @@ export const en = {
   'raccoon.9': 'Hazel',
   'key.space': 'Space',
   'key.enter': 'Enter',
+  'key.shiftLeft': 'L Shift',
+  'key.shiftRight': 'R Shift',
   'hud.score': 'Score',
   'hud.time': 'Time',
   'pause.title': 'Paused',

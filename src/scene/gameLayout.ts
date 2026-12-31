@@ -10,8 +10,8 @@ export interface ControlSpot {
   scale: number;
   cross: { x: number; y: number };
   action: { x: number; y: number };
-  /** Keyboard players: center of the key hint. */
-  keys: { x: number; y: number };
+  /** Keyboard players: center and room of the key hint. */
+  keys: { x: number; y: number; maxW: number };
   /** Center and room of the player's instruction. */
   hint: { x: number; y: number; maxW: number };
 }
@@ -65,7 +65,7 @@ export function layoutGame(scene: Phaser.Scene, field: Edges, controls: ControlS
     const half = single ? slice / 2 - EDGE : Math.min(slice / 2 - 12, (PAD_ROOM * scale) / 2);
     const cross = { x: middle - half + crossR, y: floor - crossR };
     const action = { x: middle + half - actionR, y: single ? floor - actionR - EDGE : cross.y };
-    const keys = single ? { x: safe.left + EDGE + 190 * hud, y: floor - (KEYS_H * hud) / 2 } : { x: middle, y: floor - (KEYS_H * hud) / 2 };
+    const keys = single ? { x: safe.left + EDGE + 190 * hud, y: floor - (KEYS_H * hud) / 2, maxW: 380 * hud } : { x: middle, y: floor - (KEYS_H * hud) / 2, maxW: slice - 2 * EDGE };
     const hint = { x: middle, y: floor - hintH / 2, maxW: slice - 2 * EDGE };
     if (scheme === 'touch') {
       const from = cross.x + crossR + EDGE;
