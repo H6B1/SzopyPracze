@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import type { Season } from '../config';
 import { snowCap } from '../scene/drawProps';
 import { PAL, shade } from '../scene/palette';
-import { bake, fillOutlined } from './textures';
+import type { BusKind } from '../scene/season';
+import { bake, fillOutlined, TEX } from './textures';
 import type { Lane } from './Traffic';
 
 type G = Phaser.GameObjects.Graphics;
@@ -144,8 +145,8 @@ function leaf(g: G, x: number, y: number, k: number): void {
 // ---- spring ----
 
 function bikesCar(g: G): void {
-  bicycle(g, 100, 34, 0.85, PAL.coral);
-  below(g, 46, () => {
+  bicycle(g, 100, 40, 0.85, PAL.coral);
+  below(g, 52, () => {
     roofRack(g);
     car(g, PAL.teal);
   });
@@ -300,9 +301,9 @@ function treeCar(g: G): void {
   }
   g.lineStyle(3, 0xffffff, 1).lineBetween(46, 21, 70, 14).lineBetween(90, 18, 116, 9).lineBetween(136, 18, 168, 6);
   for (const [i, [x, y]] of [[58, 30], [84, 24], [102, 34], [128, 26], [150, 36], [162, 20]].entries()) disc(g, x, y, 4.5, [PAL.coral, PAL.mustard, 0x6fa8dc][i % 3], 1.5);
-  below(g, 46, () => {
+  below(g, 34, () => {
     car(g, 0xb8433a);
-    g.lineStyle(3, INK, 1).lineBetween(80, 14, 80, -34).lineBetween(130, 14, 130, -38);
+    g.lineStyle(3, INK, 1).lineBetween(80, 14, 80, -20).lineBetween(130, 14, 130, -24);
     snowCap(g, 188, 43, 34);
   });
 }
@@ -327,7 +328,7 @@ function snowPlough(g: G): void {
   oval(g, 70, 46, 110, 44, 0xb9a68c);
   fillOutlined(g, [[8, 94], [8, 46], [134, 46], [134, 94]], orange);
   g.fillStyle(INK, 1);
-  for (let i = 0; i < 5; i++) g.fillPoints([[16 + i * 24, 90], [28 + i * 24, 90], [36 + i * 24, 78], [24 + i * 24, 78]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+  for (let i = 0; i < 5; i++) g.fillPoints([[14 + i * 24, 66], [26 + i * 24, 66], [34 + i * 24, 54], [22 + i * 24, 54]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
   fillOutlined(g, [[134, 94], [134, 18], [188, 18], [204, 54], [226, 60], [226, 94]], orange);
   fillOutlined(g, [[146, 28], [181, 28], [193, 54], [146, 54]], PAL.glass, 2);
   raccoonHead(g, 164, 44, 11);
@@ -343,6 +344,60 @@ function snowPlough(g: G): void {
   fillOutlined(g, [[244, 60], [256, 58], [252, 84], [264, 116], [250, 116], [240, 88]], 0xb4bec6);
 }
 
+// ---- buses ----
+
+/** Bus texture size; the door is at BUS_DOOR_DX from the center (bus drawn facing right). */
+export const BUS_W = 340;
+export const BUS_H = 140;
+export const BUS_DOOR_DX = 74;
+
+function schoolBus(g: G): void {
+  // yellow school bus driving to the right: long body, a short hood in front, a row of windows, the door
+  fillOutlined(g, [[10, 112], [10, 26], [22, 12], [252, 12], [264, 26], [264, 52], [318, 60], [332, 74], [332, 112]], PAL.mustard);
+  g.fillStyle(shade(PAL.mustard, 0.8), 1).fillRect(12, 96, 318, 14);
+  g.fillStyle(INK, 1).fillRect(12, 72, 250, 5).fillRect(264, 82, 66, 4); // black side stripes
+  for (let i = 0; i < 5; i++) fillOutlined(g, [[24 + i * 40, 24], [56 + i * 40, 24], [56 + i * 40, 58], [24 + i * 40, 58]], PAL.glass, 2);
+  fillOutlined(g, [[230, 24], [256, 24], [256, 96], [230, 96]], shade(PAL.glass, 0.9), 2); // door
+  g.lineStyle(2, INK, 1).lineBetween(243, 26, 243, 94);
+  fillOutlined(g, [[266, 30], [282, 52], [266, 52]], PAL.glass, 2); // windshield
+  g.fillStyle(0xfff3b0, 1).fillCircle(326, 90, 6); // headlight
+  g.fillStyle(PAL.coral, 1).fillCircle(16, 40, 5); // stop light
+  for (const x of [72, 276]) {
+    g.fillStyle(INK, 1).fillCircle(x, 114, 20);
+    g.fillStyle(0xd9d9d9, 1).fillCircle(x, 114, 9);
+  }
+}
+
+function snowySchoolBus(g: G): void {
+  schoolBus(g);
+  snowRoof(g, 14, 262, 11);
+  snowCap(g, 296, 57, 46);
+  // a string of lights under the windows
+  [PAL.coral, 0x6fa8dc, 0x9fca5a, PAL.coral, 0x6fa8dc, 0x9fca5a, PAL.coral].forEach((color, i) => disc(g, 24 + i * 31, 66 + (i % 2) * 4, 4.5, color, 1.5));
+}
+
+/** A city bus: no hood, a big windshield, the same door as the school bus. */
+function cityBus(g: G): void {
+  const paint = 0xd8503f;
+  fillOutlined(g, [[10, 112], [10, 22], [20, 10], [312, 10], [326, 24], [332, 70], [332, 112]], 0xfff6e6);
+  g.fillStyle(paint, 1).fillRect(12, 70, 318, 40);
+  g.fillStyle(shade(paint, 0.8), 1).fillRect(12, 98, 318, 12);
+  g.lineStyle(3, INK, 1).lineBetween(11, 70, 331, 70);
+  for (let i = 0; i < 3; i++) fillOutlined(g, [[22 + i * 48, 22], [66 + i * 48, 22], [66 + i * 48, 60], [22 + i * 48, 60]], PAL.glass, 2);
+  for (const x of [172, 230]) {
+    const w = x === 230 ? 26 : 40;
+    fillOutlined(g, [[x, 24], [x + w, 24], [x + w, 104], [x, 104]], shade(PAL.glass, 0.9), 2); // doors
+    g.lineStyle(2, INK, 1).lineBetween(x + w / 2, 26, x + w / 2, 102);
+  }
+  fillOutlined(g, [[264, 22], [290, 22], [290, 60], [264, 60]], PAL.glass, 2);
+  fillOutlined(g, [[300, 22], [315, 22], [325, 64], [300, 64]], PAL.glass, 2); // windshield
+  fillOutlined(g, [[60, 10], [66, 2], [150, 2], [156, 10]], 0xd8dcd6, 2); // air conditioning on the roof
+  g.fillStyle(LAMP, 1).fillCircle(325, 86, 6);
+  for (const x of [72, 288]) wheel(g, x, 114, 20);
+}
+
+const BUSES: Record<BusKind, (g: G) => void> = { school: schoolBus, schoolSnowy: snowySchoolBus, city: cityBus };
+
 // ---- the list ----
 
 const PAINTS = { Mustard: PAL.mustard, Teal: PAL.teal, Coral: PAL.coral, Violet: 0x8f86b8, White: 0xf2efe6 } as const;
@@ -356,7 +411,7 @@ export type Vehicle = `car${Paint}` | `snowyCar${Paint}` | SpecialVehicle;
 
 const SPECIAL: Record<SpecialVehicle, VehicleSpec> = {
   cyclist: { w: 124, h: 128, slow: true, draw: cyclist },
-  bikesCar: { w: 222, h: CAR_H + 46, draw: bikesCar },
+  bikesCar: { w: 222, h: CAR_H + 52, draw: bikesCar },
   flowerPickup: { w: 222, h: CAR_H + 22, draw: flowerPickup },
   surfCar: { w: 222, h: CAR_H + 22, draw: surfCar },
   iceCreamVan: { w: 240, h: 168, slow: true, draw: iceCreamVan },
@@ -364,7 +419,7 @@ const SPECIAL: Record<SpecialVehicle, VehicleSpec> = {
   pumpkinTractor: { w: 308, h: 118, slow: true, draw: pumpkinTractor },
   applePickup: { w: 222, h: CAR_H + 22, draw: applePickup },
   leafyCar: { w: 222, h: CAR_H + 14, draw: leafyCar },
-  treeCar: { w: 222, h: CAR_H + 46, draw: treeCar },
+  treeCar: { w: 222, h: CAR_H + 34, draw: treeCar },
   skiCar: { w: 222, h: CAR_H + 24, draw: skiCar },
   snowPlough: { w: 292, h: 120, slow: true, draw: snowPlough },
 };
@@ -401,4 +456,5 @@ export const vehicleOriginY = (vehicle: Vehicle) => 1 - WHEEL_BASE / VEHICLES[ve
 /** Call once from the boot scene. */
 export function createVehicleTextures(scene: Phaser.Scene): void {
   for (const [name, spec] of Object.entries(VEHICLES)) bake(scene, vehicleTexture(name as Vehicle), spec.w, spec.h, (g) => spec.draw(g));
+  for (const [kind, draw] of Object.entries(BUSES)) bake(scene, TEX.bus(kind as BusKind), BUS_W, BUS_H, draw);
 }

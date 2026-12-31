@@ -1,6 +1,9 @@
 import type { GameMode, Season } from '../config';
 import { BACKDROP, BACKDROPS, PAL, type Backdrop } from './palette';
 
+/** The bus the kids come on: there is no school in summer. */
+export type BusKind = 'school' | 'schoolSnowy' | 'city';
+
 /** What a season changes in the look of a match; the scene is drawn with whatever is current. */
 export interface SeasonLook {
   pal: Partial<typeof PAL>;
@@ -17,6 +20,7 @@ export interface SeasonLook {
   blossom: number | null;
   /** Snow on roofs, trees, bushes and fences; snow instead of rain, a snowball instead of a ball. */
   snow: boolean;
+  bus: BusKind;
 }
 
 const PLAIN: SeasonLook = {
@@ -28,6 +32,7 @@ const PLAIN: SeasonLook = {
   flowers: true,
   blossom: null,
   snow: false,
+  bus: 'school',
 };
 
 const LOOKS: Record<Season, Partial<SeasonLook>> = {
@@ -43,6 +48,7 @@ const LOOKS: Record<Season, Partial<SeasonLook>> = {
     pal: { grass: 0x93ae40, grassDark: 0x4a6b24, hillMid: 0xc4d464, hillNear: 0xa3b844 },
     backdrop: { sky: 0xa8dcf0, skyDeep: 0x8ecdea, hillFar: 0xa8cf94, hillMid: 0xc4d464, hillNear: 0xa3b844, hillNearLine: 0x5a7526 },
     litter: { kind: 'flowers', colors: [0xf6d55c, 0xe2674a] },
+    bus: 'city',
   },
   autumn: {
     pal: { grass: 0xb3a34a, grassDark: 0x8a5524, hillMid: 0xe6ab42, hillNear: 0xc08f3c, hillNearLine: 0xc4622a },
@@ -60,6 +66,7 @@ const LOOKS: Record<Season, Partial<SeasonLook>> = {
     litter: { kind: 'drifts', colors: [0xffffff] },
     flowers: false,
     snow: true,
+    bus: 'schoolSnowy',
   },
 };
 

@@ -3,9 +3,11 @@ import { VIEW } from '../core/view';
 import { BUS_ARRIVE_TIME, KIDS_PLAY_TIME } from '../config';
 import { audio } from '../audio/AudioEngine';
 import { KID_SPECS } from '../game/raccoons';
-import { BUS_DOOR_DX, BUS_W, TEX } from '../game/textures';
+import { TEX } from '../game/textures';
+import { BUS_DOOR_DX, BUS_W } from '../game/vehicles';
 import { LANE_Y } from '../scene/drawStreet';
 import { FENCE_Y } from '../scene/layout';
+import { LOOK } from '../scene/season';
 
 const BUS_DEPTH = 1302; // in the near lane, in front of the far-lane cars, below the touch pads
 const KID_Y = FENCE_Y + 22; // feet on the sidewalk
@@ -40,7 +42,7 @@ export class SchoolBus {
     stopX: number,
   ) {
     // driving left, so the texture (drawn facing right) is flipped and the door is left of the center
-    this.bus = scene.add.image(VIEW.right + BUS_W / 2 + 20, LANE_Y.near, TEX.bus).setOrigin(0.5, 0.81).setFlipX(true).setDepth(BUS_DEPTH);
+    this.bus = scene.add.image(VIEW.right + BUS_W / 2 + 20, LANE_Y.near, TEX.bus(LOOK.bus)).setOrigin(0.5, 0.81).setFlipX(true).setDepth(BUS_DEPTH);
     audio.play('busHorn');
     scene.tweens.add({ targets: this.bus, x: stopX, duration: BUS_ARRIVE_TIME * 1000, ease: 'Cubic.easeOut', onComplete: () => this.unload() });
   }

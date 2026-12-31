@@ -4,8 +4,8 @@ import { BALL_FLIGHT_TIME, BIRD_CROSS_TIME, SLOW_VEHICLE, TRAFFIC_CROSS_TIME } f
 import { audio } from '../audio/AudioEngine';
 import type { Obstacle } from '../game/ObstacleScheduler';
 import type { TrafficCar } from '../game/Traffic';
-import { BUS_W, TEX } from '../game/textures';
-import { vehicleOriginY, VEHICLES, vehicleTexture } from '../game/vehicles';
+import { TEX } from '../game/textures';
+import { BUS_W, vehicleOriginY, VEHICLES, vehicleTexture } from '../game/vehicles';
 import type { YardAnchors } from '../scene/drawYard';
 import { LANE_Y } from '../scene/drawStreet';
 import { LOOK } from '../scene/season';
