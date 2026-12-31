@@ -31,7 +31,7 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
 - `config.ts` – wszystkie zmienne: rozdzielczość 1920×1080, czasy, punkty, ubrania (skarpetki 5pkt/5s, koszulka 10/7, spodnie 15/10),
   `LINE_SLOTS=2`, `WASH_TIME`, przeszkody (`car|ball|bird|rain|wind`, odstęp 10–25 s, zwiastun), `SAME_OBSTACLES_FOR_ALL`, `SAME_CLOTHES_FOR_ALL`,
   domyślne klawisze (`KEY_BINDINGS`, zmienione przez graczy w `session.keys`, logika w `core/keys.ts`: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H, P4 numeryczna 8456+0), siatka ogrodu `GARDEN_COLS=5`, `GARDEN_ROWS=4`, `WIRE_ROW=1`, `GATE_COL=1`,
-  wiatr (`WIND_*`), przeszkody (`OBSTACLE_*`, `CAR_SPLASH_CHANCE`, `RAIN_DURATION`, `FIRST_OBSTACLE_DELAY`), chmury (`CLOUD_*`), FPS (`FPS_OPTIONS=[30,60]`, domyślnie 30).
+  wiatr (`WIND_*`), przeszkody (`OBSTACLE_*`, `CAR_SPLASH_CHANCE`, `RAIN_DURATION`, `FIRST_OBSTACLE_DELAY`), chmury (`CLOUD_*`), FPS (`FPS_OPTIONS=[30,60]`, domyślnie 60).
 - `core/rng.ts` (Rng mulberry32), `core/session.ts` (ustawienia + localStorage: liczba graczy, sterowanie, szop, długość, tempo, fps).
 - `i18n/` (`en.ts` domyślny, `pl.ts`, `index.ts` z `t()`).
 - `scenes/` BootScene (tworzy tekstury liścia i chmur) → MenuScene → GameScene (na razie tylko scenografia + wiatr + chmury); SettingsScene (nakładka z zębatki).
@@ -53,7 +53,7 @@ Firefox headless i `pkill -f` zabijają powłokę — nie używać. Serwer podgl
 - Wszystkie ubrania/zdarzenia losowo, ale z ziarna, żeby każdy gracz miał to samo (flagi w configu). Przeszkody mają zwiastuny. Obrona przed przeszkodami i tryb współpracy → `docs/TODO.md`.
 - Wiatr: słaby przyspiesza schnięcie, silny zrzuca pranie; wizual gotowy, logika w etapie 7. Wiatr pcha chmury (silny mocno, słaby powoli), bez wiatru chmury dryfują bardzo wolno.
 - Dotyk: każdy gracz ma własną strefę z przyciskami kierunków i akcji; pasek u dołu jest wąski (~50 px), przyciski rysować półprzezroczyście nad ogrodami/ulicą (decyzja w etapie 6).
-- Ustawienia: ikona zębatki (lewy górny róg, także Esc) na każdym ekranie otwiera `SettingsScene` jako nakładkę i pauzuje scenę pod spodem (`ui/settingsButton.ts`, `addSettingsButton(scene)`). Tam FPS (domyślnie 30, opcja 60, `game.loop.targetFps`) i w grze „Menu główne” (zamiast przycisku Back). Nowe ustawienia w trakcie gry dodawać tutaj.
+- Ustawienia: ikona zębatki (lewy górny róg, także Esc) na każdym ekranie otwiera `SettingsScene` jako nakładkę i pauzuje scenę pod spodem (`ui/settingsButton.ts`, `addSettingsButton(scene)`). Tam FPS (domyślnie 60, opcja 30, `game.loop.targetFps`) i w grze „Menu główne” (zamiast przycisku Back). Nowe ustawienia w trakcie gry dodawać tutaj.
 
 ## Lekcje / pułapki
 - Obiekty Graphics odtwarzają polecenia co klatkę → statyczną scenerię rysować raz do tekstury (`bakeStatic`, warstwy: niebo −3, chmury −2, pierwszy plan −1). Dało 3→21 fps w renderowaniu programowym.

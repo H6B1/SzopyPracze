@@ -24,7 +24,7 @@ const game = new Phaser.Game({
     mode: Phaser.Scale.EXPAND, // fills the whole window, see core/view.ts
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  fps: { target: session.fps }, // 30 by default, changeable in the settings overlay
+  fps: { target: session.fps }, // DEFAULT_FPS at first, changeable in the settings overlay
   input: { activePointers: 8 }, // multi-touch for up to 4 players (two thumbs each)
   audio: { noAudio: true }, // all sound goes through our own Web Audio engine (src/audio)
   scene: [BootScene, ModeScene, MenuScene, GameScene, ResultsScene, SeasonWheelScene, SettingsScene, KeysScene, ObstaclesScene],

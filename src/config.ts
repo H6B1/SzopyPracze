@@ -263,4 +263,4 @@ export const TIME_TICK_FROM = 10; // s left when the clock starts ticking
 
 // ---- Frame rate ----
 export const FPS_OPTIONS = [30, 60] as const;
-export const DEFAULT_FPS = 30;
+export const DEFAULT_FPS = 60;
