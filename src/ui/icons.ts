@@ -43,6 +43,7 @@ export const ICON = {
   smog: 'icon-smog',
   pigeon: 'icon-pigeon',
   foam: 'icon-foam',
+  chain: 'icon-chain',
   rainbow: 'icon-rainbow',
   snow: 'icon-snow',
   plough: 'icon-plough',
@@ -172,6 +173,14 @@ const ICONS: Record<string, IconDef> = {
       `<circle cx="33" cy="26" r="14" fill="#a3adbb" ${stroke}/><path d="M45 26 L58 31 L45 34 Z" fill="#e0b04a" ${stroke}/>` +
       `<path d="M28 23 H46 V29 Q37 33 28 29 Z" fill="${INK}"/>` +
       `<path d="M10 16 H56 M20 15 L23 4 H43 L46 15 Z" fill="#3a3f4a" stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`,
+  },
+  [ICON.chain]: {
+    // two links
+    w: 64,
+    h: 64,
+    body: [[23, 40], [41, 24]]
+      .map(([x, y]) => `<g transform="rotate(-42 ${x} ${y})" fill="none"><rect x="${x - 17}" y="${y - 10}" width="34" height="20" rx="10" stroke="${INK}" stroke-width="12"/><rect x="${x - 17}" y="${y - 10}" width="34" height="20" rx="10" stroke="#e0b04a" stroke-width="5"/></g>`)
+      .join(''),
   },
   [ICON.foam]: {
     w: 64,

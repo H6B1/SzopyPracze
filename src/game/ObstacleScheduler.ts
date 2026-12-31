@@ -60,6 +60,8 @@ export class ObstacleScheduler {
   /** Forced by the dev API: an effect still running that has to end first, and a warning to announce now. */
   private forcedEnd: Obstacle | null = null;
   private forcedWarn = false;
+  /** Set while something bigger is going on: nothing new starts, what runs still finishes. */
+  hold = false;
 
   private readonly types: ObstacleType[];
   private readonly windStrengths: ('light' | 'strong')[];
@@ -77,12 +79,18 @@ export class ObstacleScheduler {
     this.left = this.types.length > 0 ? FIRST_OBSTACLE_DELAY / tempo : Infinity;
   }
 
+  /** Nothing announced or going on. */
+  get idle(): boolean {
+    return this.phase === 'idle';
+  }
+
   update(dt: number): ObstacleEvent[] {
     const events: ObstacleEvent[] = [];
     if (this.forcedEnd) events.push({ phase: 'end', obstacle: this.forcedEnd });
     if (this.forcedWarn) events.push({ phase: 'warn', obstacle: this.current! });
     this.forcedEnd = null;
     this.forcedWarn = false;
+    if (this.hold && this.phase === 'idle') return events;
     this.left -= dt;
     while (this.left <= 0) {
       if (this.phase === 'idle') {

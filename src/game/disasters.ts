@@ -61,8 +61,15 @@ export class DisasterScheduler {
   private phase: 'idle' | 'warn' | 'start' = 'idle';
   private left = FIRST_DISASTER_DELAY;
   private forced: DisasterType | null = null;
+  /** Set while something bigger is going on: nothing new starts, what runs still finishes. */
+  hold = false;
 
   constructor(private readonly rng: Rng) {}
+
+  /** Nothing announced or going on. */
+  get idle(): boolean {
+    return this.phase === 'idle';
+  }
 
   /** `enabled`: the switch in the settings; switched off, a disaster in progress ends at once. */
   update(dt: number, enabled: boolean): DisasterEvent[] {
@@ -76,6 +83,7 @@ export class DisasterScheduler {
       this.forced = null;
       return events;
     }
+    if (this.hold && this.phase === 'idle' && !this.forced) return events;
     this.left -= dt;
     if (this.left > 0 && !this.forced) return events;
     if (this.phase === 'idle') {

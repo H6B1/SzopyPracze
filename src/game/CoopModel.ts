@@ -39,6 +39,7 @@ import {
 import { Rng } from '../core/rng';
 import { exposeToClimate, MILD, type Climate } from './climate';
 import { NO_EXTRAS, type Extras } from './extras';
+import type { Terrain } from './chain/terrain';
 import { Foam } from './foam';
 import { PigeonGang } from './pigeons';
 import { ClothesLine, dropAll, type ClothesItem, type PlacedLaundry } from './ClothesLine';
@@ -127,6 +128,8 @@ export class CoopModel implements TaskSource, DisasterTarget {
   readonly pigeons: PigeonGang | null;
   /** Only with the foam party DLC. */
   readonly foam: Foam | null;
+  /** What a chain reaction does to the lawn (null: nothing going on). */
+  terrain: Terrain | null = null;
   /** Locusts are about: the raccoons in the garden should run into the house. */
   private locusts = false;
   /** Points for handing clothes in are multiplied by this (more under a rainbow). */
@@ -283,7 +286,8 @@ export class CoopModel implements TaskSource, DisasterTarget {
       p.row += STEPS[dir][1];
     };
     step();
-    if (this.foam?.covers(p) && this.canStep(p, dir)) step(); // whee!
+    const slides = this.foam?.covers(p) || this.terrain?.slippery(p);
+    if (slides && this.canStep(p, dir)) step(); // whee!
     return true;
   }
 
@@ -345,6 +349,7 @@ export class CoopModel implements TaskSource, DisasterTarget {
     const throughGate = this.gate.allows(from, to);
     if (throughGate !== null) return throughGate;
     if (to.col < 0 || to.col >= COOP_COLS || to.row < 0 || to.row >= COOP_ROWS) return false;
+    if (this.terrain?.blocked(to)) return false;
     return !this.stations.some(([c, r]) => c === to.col && r === to.row) && !isCoopStairs(to.col, to.row) && !coopWallBetween(from, to);
   }
 

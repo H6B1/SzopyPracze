@@ -26,6 +26,7 @@ import type { FriendAnimal } from './animals';
 import type { DisasterTarget } from './disasters';
 import { exposeToClimate, MILD, type Climate } from './climate';
 import { NO_EXTRAS, type Extras } from './extras';
+import type { Terrain } from './chain/terrain';
 import { Foam } from './foam';
 import { PigeonGang } from './pigeons';
 import { ClothesLine, dropAll, type PlacedLaundry, type ClothesItem, type GroundItem, type LineSlot, type WindState } from './ClothesLine';
@@ -87,6 +88,8 @@ export class YardModel implements TaskSource, DisasterTarget {
   readonly pigeons: PigeonGang | null;
   /** Only with the foam party DLC. */
   readonly foam: Foam | null;
+  /** What a chain reaction does to the lawn (null: nothing going on). */
+  terrain: Terrain | null = null;
   /** Locusts are about: the door is open to hide behind it. */
   locusts = false;
   /** The player hides in the house. */
@@ -237,7 +240,8 @@ export class YardModel implements TaskSource, DisasterTarget {
       this.player.row += STEPS[dir][1];
     };
     step();
-    if (this.foam?.covers(this.player) && this.canStep(this.player, dir)) step(); // whee!
+    const slides = this.foam?.covers(this.player) || this.terrain?.slippery(this.player);
+    if (slides && this.canStep(this.player, dir)) step(); // whee!
     return true;
   }
 
@@ -261,6 +265,7 @@ export class YardModel implements TaskSource, DisasterTarget {
     const row = from.row + STEPS[dir][1];
     const throughGate = this.gate.allows(from, { col, row });
     if (throughGate !== null) return throughGate;
+    if (this.terrain?.blocked({ col, row })) return false;
     return col >= 0 && col < GARDEN_COLS && row >= 0 && row < GARDEN_ROWS && !isStationCell(col, row);
   }
 

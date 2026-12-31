@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
-import { CLEAN_BASKET_CELL, COOP_COLS, COOP_ROWS, COOP_TEAMS, HELP_OPTIONS, PLOUGH_DELAY, PLOUGH_LANE_GAP, RACCOON_COLORS, RAINBOW_DURATION, RAINBOW_MULTIPLIER, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, SEASON_RULES, SEASONS, SLOW_VEHICLE, TIME_TICK_FROM, TRAFFIC_CROSS_TIME, type DisasterType, type ObstacleOption, type ObstacleType, type Season } from '../config';
+import { CLEAN_BASKET_CELL, COOP_COLS, COOP_GARDEN_COL, COOP_ROWS, COOP_TEAMS, GARDEN_COLS, GARDEN_ROWS, HELP_OPTIONS, PLOUGH_DELAY, PLOUGH_LANE_GAP, RACCOON_COLORS, RAINBOW_DURATION, RAINBOW_MULTIPLIER, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, SEASON_RULES, SEASONS, SLOW_VEHICLE, TIME_TICK_FROM, TRAFFIC_CROSS_TIME, type DisasterType, type ObstacleOption, type ChainStage, type ObstacleType, type Season } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { activeObstacles, activePlayerCount, optionAvailable, session } from '../core/session';
 import { onViewChange } from '../core/view';
 import { audio } from '../audio/AudioEngine';
 import { setMusicForMode } from '../audio/Music';
+import { ChainFx, DownpourFx } from '../effects/ChainFx';
 import { Clouds } from '../effects/Clouds';
 import { DisasterFx } from '../effects/DisasterFx';
 import { FoamFx } from '../effects/FoamFx';
@@ -19,6 +20,8 @@ import { Wind } from '../effects/Wind';
 import { FRIEND_ANIMALS, type FriendAnimal } from '../game/animals';
 import type { Extras } from '../game/extras';
 import type { Climate } from '../game/climate';
+import { ChainReaction, type ChainEvent } from '../game/chain/ChainReaction';
+import type { ChainHost } from '../game/chain/ChainYard';
 import type { ClothesLine } from '../game/ClothesLine';
 import { CoopModel, type CoopEvent } from '../game/CoopModel';
 import { CoopView } from '../game/CoopView';
@@ -31,7 +34,7 @@ import { seasonTraffic } from '../game/vehicles';
 import type { PlayerInput } from '../game/PlayerInput';
 import type { NextTask } from '../game/tasks';
 import { TouchInput } from '../game/TouchInput';
-import { YardModel, type YardEvent } from '../game/YardModel';
+import { isStationCell, YardModel, type CellPos, type YardEvent } from '../game/YardModel';
 import { YardView } from '../game/YardView';
 import { t } from '../i18n';
 import type { Sfx } from '../audio/AudioEngine';
@@ -41,7 +44,7 @@ import { coopLeft, coopLineGroundY, drawCoopScene } from '../scene/drawCoop';
 import { drawHills, drawSky } from '../scene/drawBackdrop';
 import { addMotes, addSkyLight, addSunbeams, addVignette, LIGHT } from '../effects/light';
 import { drawYards, FRONT_LAYER_Y, lineGroundY, type YardAnchors, type YardLayers } from '../scene/drawYard';
-import { gardenGrid, type GardenGrid } from '../scene/gardenGrid';
+import { gardenGrid, type GardenGrid, type Point } from '../scene/gardenGrid';
 import { layoutGame, toScreenX, type GameLayout } from '../scene/gameLayout';
 import { CELL_W, FENCE_Y, YARD_BACK_Y, YARD_SHEAR, YARD_WIDTH, yardLeft } from '../scene/layout';
 import { drawStreet } from '../scene/drawStreet';
@@ -52,6 +55,7 @@ import { createSeasonBadge } from '../ui/seasonBadge';
 import { ICON } from '../ui/icons';
 import { isUpright } from '../ui/rotateHint';
 import { createKeyHint } from '../ui/keyHint';
+import { addChainButton } from '../ui/chainButton';
 import { addSettingsButton } from '../ui/settingsButton';
 
 /** Sound of each versus event. */
@@ -117,6 +121,10 @@ interface PlayerSlot {
   view: YardView;
 }
 
+const SUN_AFTER_RAIN = 5000; // ms the sun shines after a chain's downpour
+
+const CHAIN_SOUNDS: Record<ChainStage, Sfx> = { dogs: 'bark', gorilla: 'roar', gardener: 'whistle', downpour: 'thunder', turbo: 'rainbow', cows: 'moo', ufo: 'ufo' };
+
 const SUNLIGHT_DEPTH = 1030; // above the yards, below the rain, the cars and the HUD
 const LIGHT_FADE_MS = 1500;
 const SUNBURST = { tint: 0xffe39a, alpha: 0.18 };
@@ -177,6 +185,12 @@ export class GameScene extends Phaser.Scene {
   /** Pictures of the DLC things that happen in each yard. */
   private extraFx: { update(dt: number): void }[] = [];
   private targetRng!: Rng;
+  private chain!: ChainReaction;
+  /** Pictures of the chain reaction, one per yard while it runs. */
+  private chainFx: ChainFx[] = [];
+  private downpour!: DownpourFx;
+  /** The test button started a chain: it runs even with the DLC off. */
+  private chainForced = false;
   /** Obstacles and helps of this match: switched on in the menu and possible in the mode. */
   private options!: Record<ObstacleOption, boolean>;
   /** Yards affected by the obstacle in progress. */
@@ -235,6 +249,10 @@ export class GameScene extends Phaser.Scene {
     this.disasterFx = new DisasterFx(this, this.disasterGrids);
     this.struck = [];
     this.extraFx = this.createExtraFx();
+    this.chain = new ChainReaction(obstacleSeed + 6, () => this.chainHosts());
+    this.chainFx = [];
+    this.chainForced = false;
+    this.downpour = new DownpourFx(this);
     this.timeLeft = session.durationMin * 60;
     this.ended = false;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -326,6 +344,7 @@ export class GameScene extends Phaser.Scene {
       this.hud = new Hud(this, chips, this.layout, coop, this.hud?.lit);
       this.uiParts.push({ destroy: addSettingsButton(this, { x: w - safe.right - 74 * hud, y: safe.top + 60 * hud, scale: hud }) });
       this.uiParts.push(createSeasonBadge(this, w - safe.right - 74 * hud, safe.top + 154 * hud, hud, this.season));
+      if (session.dlc.chain) this.uiParts.push(addChainButton(this, w - safe.right - 74 * hud, safe.top + 250 * hud, hud));
     });
   }
 
@@ -448,6 +467,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (this.rainbowLeft > 0 && (this.rainbowLeft -= dt) <= 0) this.setRainbow(false);
+    this.updateChain(dt);
     for (const e of this.obstacles.update(dt)) this.handleObstacle(e);
     const busInStreet = this.obstacleFx.roadBlocked || !!this.coop?.view.busInStreet;
     this.traffic.paused = busInStreet;
@@ -458,8 +478,13 @@ export class GameScene extends Phaser.Scene {
     this.extraFx.forEach((fx) => fx.update(dt));
     if (this.coop) this.updateCoop(dt, this.coop);
     this.players.forEach(({ model, view }, i) => {
-      const cmd = this.inputs[i].poll(dt);
-      if (cmd.move && model.move(cmd.move)) audio.play('step');
+      const input = this.inputs[i].poll(dt);
+      const lawn = this.chain.yards[i];
+      const cmd = lawn?.filter(0, input) ?? input;
+      if (cmd.move && model.move(cmd.move)) {
+        lawn?.stepped(0, model.player);
+        audio.play('step');
+      }
       if (cmd.action) {
         const event = model.action();
         if (event) {
@@ -493,8 +518,13 @@ export class GameScene extends Phaser.Scene {
 
   private updateCoop(dt: number, { model, view }: CoopMatch): void {
     this.inputs.forEach((input, i) => {
-      const cmd = input.poll(dt);
-      if (cmd.move && model.move(i, cmd.move)) audio.play('step');
+      const raw = input.poll(dt);
+      const lawn = this.chain.yards[0];
+      const cmd = lawn?.filter(i, raw) ?? raw;
+      if (cmd.move && model.move(i, cmd.move)) {
+        lawn?.stepped(i, model.players[i].pos);
+        audio.play('step');
+      }
       if (cmd.action) model.action(i); // shown when it comes out of takeEvents below
     });
     model.update(dt);
@@ -536,6 +566,103 @@ export class GameScene extends Phaser.Scene {
 
   private modelOf(i: number): YardModel | CoopModel {
     return this.coop ? this.coop.model : this.players[i].model;
+  }
+
+  /** The chain reaction's view of each yard: its lawn and the raccoons on it. */
+  private chainHosts(): ChainHost[] {
+    const lawn = (col: number, cols: number, rows: number): CellPos[] =>
+      Array.from({ length: cols * rows }, (_, i) => ({ col: col + (i % cols), row: Math.floor(i / cols) }));
+    if (this.coop) {
+      const { model } = this.coop;
+      return [{
+        lawn: lawn(COOP_GARDEN_COL, COOP_COLS - COOP_GARDEN_COL, COOP_ROWS),
+        cols: [COOP_GARDEN_COL, COOP_COLS - 1],
+        players: () => model.players.flatMap((p, id) => (p.pos.col >= COOP_GARDEN_COL ? [{ id, pos: p.pos }] : [])),
+        canStep: (from, dir) => model.canStep(from, dir),
+        step: (player, dir) => model.move(player, dir),
+        setRain: (on) => model.line.setRain(on),
+      }];
+    }
+    return this.players.map(({ model }) => ({
+      lawn: lawn(0, GARDEN_COLS, GARDEN_ROWS).filter((c) => !isStationCell(c.col, c.row)),
+      cols: [0, GARDEN_COLS - 1],
+      players: () => (model.indoors ? [] : [{ id: 0, pos: model.player }]),
+      canStep: (from, dir) => model.canStep(from, dir),
+      step: (_, dir) => model.move(dir),
+      setRain: (on) => model.setRain(on),
+    }));
+  }
+
+  /** The spot on a yard's house that the UFO's laser hits. */
+  private houseTarget(i: number): Point {
+    if (this.coop) {
+      const wall = this.disasterGrids[0].corner(2.5, 0);
+      return { x: wall.x, y: wall.y - 125 };
+    }
+    const { door } = this.yards[i];
+    return { x: door.x + door.w / 2 + 70 + Phaser.Math.Between(-55, 55), y: door.y + door.h - 190 };
+  }
+
+  private updateChain(dt: number): void {
+    const enabled = session.dlc.chain || this.chainForced;
+    // once it's due, the usual troubles wait until it's over
+    this.obstacles.hold = this.disasters.hold = enabled && this.chain.due;
+    const clear = this.obstacles.idle && this.disasters.idle && !this.plough && this.players.every((p) => !p.model.friend);
+    for (const e of this.chain.update(dt, enabled, clear, this.timeLeft)) this.handleChain(e);
+    this.chain.yards.forEach((yard, i) => {
+      for (const e of yard.takeEvents()) {
+        this.chainFx[i].show(e);
+        if (i > 0) continue; // the yards sound alike: one of them is enough
+        if (e.kind === 'dig' || e.kind === 'sow') audio.play('putDown');
+        else if (e.kind === 'splat') audio.play('splat');
+        else if (e.kind === 'chomp') audio.play('chomp');
+        else if (e.kind === 'shoo') audio.play('whistle');
+        else if (e.kind === 'stun') audio.play('ball');
+        else if (e.kind === 'beam') audio.play('ufo');
+        else if (e.kind === 'mark') audio.play('warning');
+        else if (e.kind === 'laser') {
+          audio.play('laser');
+          this.cameras.main.shake(350, 0.006);
+        }
+      }
+    });
+    const grid = this.disasterGrids;
+    const points = (i: number) => (this.coop ? this.coop.model.players.map((p) => p.pos) : [this.players[i].model.player]).map((p) => grid[i].corner(p.col + 0.5, p.row + 0.5));
+    this.chainFx.forEach((fx, i) => fx.update(dt, points(i)));
+    this.downpour.update(dt);
+  }
+
+  private handleChain(e: ChainEvent): void {
+    if (e.phase === 'open') {
+      this.chainFx = this.chain.yards.map((yard, i) => new ChainFx(this, yard, this.disasterGrids[i], this.houseTarget(i)));
+      this.chain.yards.forEach((yard, i) => (this.modelOf(i).terrain = yard));
+    } else if (e.phase === 'close') {
+      this.chainFx.forEach((fx) => fx.destroy());
+      this.chainFx = [];
+      this.yards.forEach((_, i) => (this.modelOf(i).terrain = null));
+      this.chainForced = false;
+      this.downpour.on = false;
+      audio.stopLoop('rain');
+    } else if (e.phase === 'warn') {
+      this.asUi(() => this.banner.show(t(`chain.${e.stage}`), ICON.chain, e.stage !== 'turbo', EVENT_BANNER_TIME, t(`chainInfo.${e.stage}`)));
+      audio.play(CHAIN_SOUNDS[e.stage]);
+    } else if ('stage' in e && e.stage === 'downpour') {
+      const pouring = e.phase === 'start';
+      this.downpour.on = pouring;
+      if (pouring) return audio.startLoop('rain');
+      audio.stopLoop('rain');
+      audio.play('sun');
+      this.sun.shine();
+      this.time.delayedCall(SUN_AFTER_RAIN, () => this.sun.hide());
+    }
+  }
+
+  /** Starts the chain reaction from a stage (the test button and the dev API). */
+  forceChain(stage: ChainStage): void {
+    this.chainForced = true;
+    this.downpour.on = false;
+    audio.stopLoop('rain');
+    this.chain.force(stage);
   }
 
   /** Where everything is, in the cells the models use (co-op: the house too). */

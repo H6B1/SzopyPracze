@@ -18,7 +18,7 @@ const PANEL_H = HEAD_H + DLC_IDS.length * ROW_H + FOOT_H;
 const TEXT_W = 480;
 const STEPPER_W = 260;
 
-const DLC_ICONS: Record<DlcId, string> = { disasters: ICON.disaster, cracow: ICON.smog, winter: ICON.snow, pigeons: ICON.pigeon, foam: ICON.foam };
+const DLC_ICONS: Record<DlcId, string> = { disasters: ICON.disaster, cracow: ICON.smog, winter: ICON.snow, pigeons: ICON.pigeon, foam: ICON.foam, chain: ICON.chain };
 
 /** DLC manager, opened over the mode choice or the player setup: an on/off switch for every DLC. */
 export class DlcScene extends Phaser.Scene {

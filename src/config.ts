@@ -205,7 +205,7 @@ export const BUS_ARRIVE_TIME = 2.6; // s for the school bus to pull up (visual);
 export const KIDS_PLAY_TIME = 2.4; // s the kids play on the sidewalk before kicking the ball over the fence; a raccoon in front of the gate scares them away
 
 // ---- DLC: extras that change the whole game, all off by default (switched on in the DLC window of the menus) ----
-export const DLC_IDS = ['disasters', 'cracow', 'winter', 'pigeons', 'foam'] as const;
+export const DLC_IDS = ['disasters', 'cracow', 'winter', 'pigeons', 'foam', 'chain'] as const;
 export type DlcId = (typeof DLC_IDS)[number];
 
 // ---- DLC: Cracow (smog outdoors: washed clothes are black again as soon as they leave the house) ----
@@ -241,6 +241,34 @@ export const FOAM_SPREAD = 0.3; // s for the foam to get one cell further
 export const FOAM_RISE_TIME = 1.2; // s for a cell to fill up
 export const FOAM_REGROW_TIME = 6; // s for a trodden path to fill up again
 export const FOAM_FALL_TIME = 2; // s for the foam to go down at the end
+
+// ---- DLC: chain reaction (each stage changes the lawn and that sets off the next one) ----
+export const CHAIN_STAGES = ['dogs', 'gorilla', 'gardener', 'downpour', 'turbo', 'cows', 'ufo'] as const;
+export type ChainStage = (typeof CHAIN_STAGES)[number];
+/** All times in seconds, not affected by tempo. */
+export const CHAIN = {
+  firstDelay: [20, 45], // before the first chain of a match
+  interval: [180, 300], // from the end of one chain to the next one
+  minTimeLeft: 40, // none starts by itself this close to the end of the match
+  warning: 2.5, // the announcement before every stage
+  minTime: 10, // a stage lasts at least this long, even with its goal reached
+  pace: 12, // the animals work so fast that a goal takes about this long
+  /** A stage that runs this long moves on by itself (the lawn is changed as if the goal was reached). */
+  timeLimit: { dogs: 17, gorilla: 16, gardener: 18, downpour: 15, turbo: 11, cows: 20, ufo: 13 } satisfies Record<ChainStage, number>,
+  dogs: [3, 5], // how many (min, max)
+  cows: [3, 6],
+  digGoal: 0.6, // part of the lawn the dogs dig up
+  manureGoal: 0.8, // part of the holes the gorilla covers
+  grassLeft: 0.2, // part of the tall grass left when the UFO comes
+  puddles: 0.3, // part of the lawn that is a puddle in the downpour
+  /** Extra s before the next step on such a cell. */
+  slow: { hole: 0.3, tall: 0.45 },
+  /** s a player can't do anything. */
+  stun: { manure: 1.2, gardener: 0.8, debris: 1 },
+  shooPause: 4, // s the gardener leaves a chased player alone
+  /** The laser: the target is marked this long before the shot; the damage stays for the rest of the match. */
+  house: { markTime: 2, holeSize: 34, debris: 5, debrisTime: 4 },
+} as const;
 
 // ---- DLC: natural disasters ----
 // Not balanced on purpose: every now and then something absurd wrecks everything. Not affected by tempo, and no cover helps.

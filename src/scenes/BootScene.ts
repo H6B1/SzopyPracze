@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { createCloudTextures } from '../effects/Clouds';
 import { createDisasterTextures } from '../effects/disasterTextures';
+import { CHAIN } from '../config';
+import { createChainTextures } from '../effects/chainTextures';
 import { createFoamTextures } from '../effects/FoamFx';
 import { createPigeonTextures } from '../effects/PigeonFx';
 import { createFlakeTexture } from '../effects/SeasonDrift';
@@ -33,6 +35,7 @@ export class BootScene extends Phaser.Scene {
     createDisasterTextures(this);
     createPigeonTextures(this);
     createFoamTextures(this);
+    createChainTextures(this, CHAIN.house.holeSize);
     createVehicleTextures(this);
     createSnowTextures(this);
     // SVG icons and the display font load asynchronously; the logo is drawn with that font

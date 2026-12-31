@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { DISASTER_TYPES, type ClothesType, type DisasterType, type GameMode, type ObstacleType } from '../config';
+import { DISASTER_TYPES, type ChainStage, type ClothesType, type DisasterType, type GameMode, type ObstacleType } from '../config';
 import { session, saveSession, type SessionSettings } from '../core/session';
 import { FRIEND_ANIMALS, type FriendAnimal } from '../game/animals';
 import type { ClothesState } from '../game/YardModel';
@@ -32,6 +32,8 @@ export interface DevApi {
   event(type: DevEvent, options?: { duration?: number; jobs?: number; animal?: FriendAnimal }): void;
   /** Starts a natural disaster now (the DLC must be on: setup({ dlc: { ...dlc, disasters: true } }) or the DLC window). */
   disaster(type: DisasterType): void;
+  /** Starts the chain reaction from a stage ('dogs' | 'gorilla' | 'gardener' | 'downpour' | 'turbo' | 'cows' | 'ufo'). */
+  chain(stage: ChainStage): void;
   /** Hangs clothes on a line slot of a player (0-based), e.g. hang(0, 1, 'shirt', 'dry'). */
   hang(player: number, slot: number, type?: ClothesType, state?: ClothesState): void;
   /** Puts wet clothes into a player's clean basket. */
@@ -76,6 +78,7 @@ export function installDevApi(game: Phaser.Game): void {
         'szopy.event("sun" | "friend" | "rain" | "bird" | "ball" | "windLight" | "windStrong", { duration, jobs, animal })',
         `                                       animals: ${FRIEND_ANIMALS.join(', ')}`,
         `szopy.disaster("flood")                 ${DISASTER_TYPES.join(', ')}`,
+        'szopy.chain("dogs")                    chain reaction from a stage',
         'szopy.hang(player, slot, "shirt", "dry")  clothes on the line',
         'szopy.basket(player, 2)                wet clothes in the clean basket',
         'szopy.time(30)                         seconds left',
@@ -111,6 +114,7 @@ export function installDevApi(game: Phaser.Game): void {
       }
     },
     disaster: (type) => match().forceDisaster(type),
+    chain: (stage) => match().forceChain(stage),
     hang: (player, slot, type = 'shirt', state = 'wet') => {
       const m = model(player);
       const s = m.slots[slot];
