@@ -52,7 +52,8 @@ export class SeasonWheelScene extends Phaser.Scene {
 
     // swallows every touch, so nothing underneath reacts
     const back = this.add.image(0, 0, backdropTexture(this)).setInteractive();
-    const mood = Phaser.Display.Color.IntegerToColor(MOOD.spring.back);
+    const rgb = (color: number) => [(color >> 16) & 255, (color >> 8) & 255, color & 255];
+    let mood = rgb(MOOD.spring.back); // not a Phaser color: that one rounds down in every frame
 
     const wheel = this.add.container(cx, 0, [this.add.image(0, 0, wheelTexture(this))]);
     const icons = Array.from({ length: WHEEL_SLICES }, (_, i) => {
@@ -168,10 +169,9 @@ export class SeasonWheelScene extends Phaser.Scene {
       else this.tweens.resumeAll();
       pointer.angle += (-swing - pointer.angle) * Math.min(1, delta / 45);
       const under = SEASONS[Phaser.Math.Wrap(Math.round(-turn.angle / WHEEL_SLICE), 0, WHEEL_SLICES) % SEASONS.length];
-      const to = Phaser.Display.Color.IntegerToColor(MOOD[under].back);
       const k = Math.min(1, delta / 400);
-      mood.setTo(mood.red + (to.red - mood.red) * k, mood.green + (to.green - mood.green) * k, mood.blue + (to.blue - mood.blue) * k);
-      back.setTint(mood.color);
+      mood = rgb(MOOD[under].back).map((to, i) => mood[i] + (to - mood[i]) * k);
+      back.setTint(Phaser.Display.Color.GetColor(mood[0], mood[1], mood[2]));
     };
     this.events.on(Phaser.Scenes.Events.UPDATE, update);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
