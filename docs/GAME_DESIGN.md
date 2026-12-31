@@ -187,7 +187,7 @@ Dedykowany folder ze słownikami (`src/i18n/`): domyślnie angielski (`en`), tak
 Potwierdzone:
 - Ruch po polach siatki + jeden przycisk akcji.
 - Dotyk: każdy gracz ma strefę na ekranie z własnymi przyciskami (duże, multi-touch).
-- Klawiatura: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H (domyślnie). Każdy klawisz można zmienić w ustawieniach (`KeysScene`), także w trakcie meczu; zajęty klawisz zamienia się miejscami ze starym. Zarezerwowane: Esc, Ctrl, Alt, Meta, F1–F12 (skróty przeglądarki).
+- Klawiatura: P1 WASD+Spacja, P2 strzałki+Enter, P3 IJKL+H (domyślnie). Każdy klawisz można zmienić (`KeysScene`): w menu po kliknięciu klawiszy gracza, a w trakcie meczu przez ustawienia; zajęty klawisz zamienia się miejscami ze starym. Zarezerwowane: Esc, Ctrl, Alt, Meta, F1–F12 (skróty przeglądarki).
 - Dotyk: jeden gracz ma krzyżak w lewym dolnym rogu, a akcję w prawym (pod kciukami); przy większej liczbie graczy każdy ma swoją część dolnej krawędzi. Krzyżak po lewej (strzałki góra/dół przechylone jak oś głębi ogrodu),
   duży przycisk akcji z klamerką po prawej, obwódka w kolorze szopa. Cały krzyżak to jedna strefa dotyku: liczy się najbliższa strzałka
   (z małą martwą strefą w środku), przycisk akcji ma dodatkowy margines dotyku (`TOUCH_ACTION_SLOP`). Przytrzymanie = kolejne kroki,
