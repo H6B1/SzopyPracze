@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { TOUCH_ACTION_SIZE, TOUCH_BUTTON_SIZE, type ClothesType } from '../config';
 import { PAL, shade } from '../scene/palette';
+import type { BusKind } from '../scene/season';
 import { drawClothesArt } from '../art/clothes';
 import { drawFriendAnimal, FRIEND_ANIMALS, type FriendAnimal } from './animals';
 import { drawRaccoon, HELPER_SPEC, KID_SPECS, RACCOON_H, RACCOON_W, RACCOONS } from './raccoons';
@@ -18,7 +19,7 @@ export const TEX = {
   raccoonBig: (index: number) => `raccoon-big-${index}`, // menu
   helper: 'helper',
   kid: (index: number) => `kid-${index}`,
-  bus: 'school-bus',
+  bus: (kind: BusKind) => `bus-${kind}`,
   basketDirty: 'basket-dirty',
   basketClean: 'basket-clean',
   crate: 'crate',
@@ -26,20 +27,16 @@ export const TEX = {
   padArrow: 'pad-arrow',
   padAction: 'pad-action',
   padRing: 'pad-ring',
-  car: (variant: number) => `car-${variant}`,
   ball: 'ball',
   snowball: 'snowball',
   birdUp: 'bird-up',
   birdDown: 'bird-down',
   puddle: 'puddle',
-  slush: 'slush',
+  roadSnow: 'road-snow',
   drop: 'drop',
   badge: 'count-badge',
   dropping: 'bird-dropping',
 } as const;
-
-/** Paint colors of the street traffic (one car texture each). */
-export const CAR_PAINTS = [PAL.mustard, PAL.teal, PAL.coral, 0x8f86b8, 0xf2efe6] as const;
 
 /** Tint applied to clean clothes while they are wet. */
 export const WET_TINT = 0x8db4d6;
@@ -181,41 +178,6 @@ function drawPadRing(g: G, size: number): void {
 
 // ---- obstacles ----
 
-function drawCar(g: G, paint: number): void {
-  // cartoon car driving to the right: body, cabin, windows, wheels
-  fillOutlined(g, [[8, 70], [8, 46], [30, 40], [62, 14], [140, 14], [170, 40], [210, 46], [214, 70]], paint);
-  g.fillStyle(shade(paint, 0.8), 1).fillRect(10, 58, 202, 10);
-  fillOutlined(g, [[70, 22], [102, 22], [102, 40], [52, 40]], PAL.glass, 2);
-  fillOutlined(g, [[110, 22], [136, 22], [158, 40], [110, 40]], PAL.glass, 2);
-  g.fillStyle(0xfff3b0, 1).fillCircle(206, 52, 6); // headlight
-  for (const x of [52, 170]) {
-    g.fillStyle(INK, 1).fillCircle(x, 72, 18);
-    g.fillStyle(0xd9d9d9, 1).fillCircle(x, 72, 8);
-  }
-}
-
-/** Bus texture size; the door is at BUS_DOOR_DX from the center (bus drawn facing right). */
-export const BUS_W = 340;
-export const BUS_H = 140;
-export const BUS_DOOR_DX = 74;
-
-function drawBus(g: G): void {
-  // yellow school bus driving to the right: long body, a short hood in front, a row of windows, the door
-  fillOutlined(g, [[10, 112], [10, 26], [22, 12], [252, 12], [264, 26], [264, 52], [318, 60], [332, 74], [332, 112]], PAL.mustard);
-  g.fillStyle(shade(PAL.mustard, 0.8), 1).fillRect(12, 96, 318, 14);
-  g.fillStyle(INK, 1).fillRect(12, 72, 250, 5).fillRect(264, 82, 66, 4); // black side stripes
-  for (let i = 0; i < 5; i++) fillOutlined(g, [[24 + i * 40, 24], [56 + i * 40, 24], [56 + i * 40, 58], [24 + i * 40, 58]], PAL.glass, 2);
-  fillOutlined(g, [[230, 24], [256, 24], [256, 96], [230, 96]], shade(PAL.glass, 0.9), 2); // door
-  g.lineStyle(2, INK, 1).lineBetween(243, 26, 243, 94);
-  fillOutlined(g, [[266, 30], [282, 52], [266, 52]], PAL.glass, 2); // windshield
-  g.fillStyle(0xfff3b0, 1).fillCircle(326, 90, 6); // headlight
-  g.fillStyle(PAL.coral, 1).fillCircle(16, 40, 5); // stop light
-  for (const x of [72, 276]) {
-    g.fillStyle(INK, 1).fillCircle(x, 114, 20);
-    g.fillStyle(0xd9d9d9, 1).fillCircle(x, 114, 9);
-  }
-}
-
 function drawBall(g: G): void {
   g.fillStyle(0xffffff, 1).fillCircle(20, 20, 17);
   g.fillStyle(PAL.coral, 1).slice(20, 20, 17, -0.6, 0.9, false).fillPath();
@@ -256,10 +218,8 @@ export function createGameTextures(scene: Phaser.Scene): void {
   bake(scene, TEX.padArrow, TOUCH_BUTTON_SIZE, TOUCH_BUTTON_SIZE, (g) => drawPadArrow(g, TOUCH_BUTTON_SIZE));
   bake(scene, TEX.padAction, TOUCH_ACTION_SIZE, TOUCH_ACTION_SIZE, (g) => drawPadAction(g, TOUCH_ACTION_SIZE));
   bake(scene, TEX.padRing, TOUCH_ACTION_SIZE + 20, TOUCH_ACTION_SIZE + 20, (g) => drawPadRing(g, TOUCH_ACTION_SIZE + 20));
-  CAR_PAINTS.forEach((paint, i) => bake(scene, TEX.car(i), 222, 92, (g) => drawCar(g, paint)));
   bake(scene, TEX.ball, 40, 40, drawBall);
   bake(scene, TEX.snowball, 40, 40, drawSnowball);
-  bake(scene, TEX.bus, BUS_W, BUS_H, drawBus);
   KID_SPECS.forEach((spec, i) => bake(scene, TEX.kid(i), RACCOON_W * KID_SCALE, RACCOON_H * KID_SCALE, (g) => drawRaccoon(g, spec, KID_SCALE)));
   bake(scene, TEX.birdUp, 64, 46, (g) => drawBird(g, true));
   bake(scene, TEX.birdDown, 64, 46, (g) => drawBird(g, false));
@@ -268,12 +228,6 @@ export function createGameTextures(scene: Phaser.Scene): void {
     g.fillStyle(0x6f9fc0, 0.85).fillEllipse(135, 22, 266, 38);
     g.fillStyle(0xbfe0f0, 0.7).fillEllipse(100, 16, 110, 10);
     g.fillStyle(0xbfe0f0, 0.5).fillEllipse(190, 27, 50, 7);
-  });
-  bake(scene, TEX.slush, 270, 44, (g) => {
-    // the winter puddle: grey mush with lumps of snow
-    g.fillStyle(0xaebdca, 0.95).fillEllipse(135, 22, 266, 38);
-    g.fillStyle(0xe8f0f6, 1).fillEllipse(70, 18, 60, 12).fillEllipse(165, 28, 46, 10).fillEllipse(215, 18, 38, 9);
-    g.fillStyle(0x8497a8, 0.8).fillEllipse(120, 24, 34, 7);
   });
   bake(scene, TEX.dropping, 24, 28, (g) => {
     // a white blob with a grey outline, falling from the bird

@@ -180,6 +180,11 @@ export class ClothesLine {
     return hit;
   }
 
+  /** The snow plough throws snow over the fence: like rain, unless the line is covered. */
+  buryInSnow(): void {
+    if (!this.covered) this.soak();
+  }
+
   /** Bird: picks one random spot (line slot) to drop on, whatever hangs there (or nothing). */
   birdAim(): number {
     return Math.floor(this.rng.next() * this.slots.length);

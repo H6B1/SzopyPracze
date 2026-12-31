@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COOP_COLS, COOP_ROWS, HELP_OPTIONS, RACCOON_COLORS, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, SEASON_RULES, SEASONS, TIME_TICK_FROM, type ObstacleOption, type ObstacleType, type Season } from '../config';
+import { COOP_COLS, COOP_ROWS, HELP_OPTIONS, PLOUGH_DELAY, PLOUGH_LANE_GAP, RACCOON_COLORS, RAINBOW_DURATION, RAINBOW_MULTIPLIER, SAME_CLOTHES_FOR_ALL, SAME_OBSTACLES_FOR_ALL, SEASON_RULES, SEASONS, SLOW_VEHICLE, TIME_TICK_FROM, TRAFFIC_CROSS_TIME, type ObstacleOption, type ObstacleType, type Season } from '../config';
 import { randomSeed, Rng } from '../core/rng';
 import { activeObstacles, activePlayerCount, optionAvailable, saveSession, session } from '../core/session';
 import { onViewChange, VIEW } from '../core/view';
@@ -7,6 +7,7 @@ import { audio } from '../audio/AudioEngine';
 import { setMusicForMode } from '../audio/Music';
 import { Clouds } from '../effects/Clouds';
 import { ObstacleFx } from '../effects/ObstacleFx';
+import { Rainbow } from '../effects/Rainbow';
 import { SeasonDrift } from '../effects/SeasonDrift';
 import { Sun } from '../effects/Sun';
 import { Wind } from '../effects/Wind';
@@ -18,7 +19,7 @@ import { Hud } from '../game/Hud';
 import { KeyboardInput } from '../game/KeyboardInput';
 import { ObstacleScheduler, threatTime, type Obstacle, type ObstacleEvent } from '../game/ObstacleScheduler';
 import { Traffic } from '../game/Traffic';
-import { CAR_PAINTS } from '../game/textures';
+import { seasonTraffic } from '../game/vehicles';
 import type { PlayerInput } from '../game/PlayerInput';
 import { Lessons } from '../game/Lessons';
 import { nextTask, type NextTask, type TaskSource } from '../game/tasks';
@@ -109,6 +110,12 @@ export class GameScene extends Phaser.Scene {
   private clouds!: Clouds;
   private sun!: Sun;
   private drift!: SeasonDrift;
+  private rainbow!: Rainbow;
+  /** Seconds the rainbow still stands in the sky. */
+  private rainbowLeft = 0;
+  /** The snow plough on its way after a snowfall: seconds left, and whether everybody has been warned. */
+  private plough: { left: number; warned: boolean } | null = null;
+  private farLaneClosed = 0; // s left
   /** The season of this match; it stays the same until the end (public for the dev API). */
   season!: Season;
   private players: PlayerSlot[] = [];
@@ -176,16 +183,21 @@ export class GameScene extends Phaser.Scene {
     this.sun = new Sun(this);
     this.placeSun();
     this.drift = new SeasonDrift(this);
+    this.rainbow = new Rainbow(this);
+    this.rainbowLeft = 0;
+    this.plough = null;
+    this.farLaneClosed = 0;
     const obstacleSeed = (seed ^ 0x5bd1e995) >>> 0;
     if (session.mode === 'coop') this.createCoop(seed, obstacleSeed);
     else this.createVersus(seed, obstacleSeed);
     this.wind = new Wind(this);
     this.obstacles = new ObstacleScheduler(new Rng(obstacleSeed + 1), session.tempo, this.options, SEASON_RULES[this.season].chances);
     this.targetRng = new Rng(obstacleSeed + 2);
-    this.traffic = new Traffic(new Rng(obstacleSeed + 3), CAR_PAINTS.length);
+    this.traffic = new Traffic(new Rng(obstacleSeed + 3), seasonTraffic(this.season));
     this.obstacleFx = new ObstacleFx(this, this.yards, {
       hasPuddle: (i) => this.lineOf(i).hasPuddle,
       carSplash: (i) => this.lineOf(i).splashByCar(),
+      ploughSnow: (i) => this.lineOf(i).buryInSnow(),
       birdAim: (i) => this.lineOf(i).birdAim(),
       birdHit: (i, slot) => this.lineOf(i).birdHit(slot),
       slotTaken: (i, slot) => this.lineOf(i).slots[slot].item !== null,
@@ -194,7 +206,7 @@ export class GameScene extends Phaser.Scene {
       guarded: (i) => (this.coop ? this.coop.model.players.map((p) => p.pos) : [this.players[i].model.player]).some((p) => this.modelOf(i).gate.isOutside(p)),
       kidsScared: (i) => this.modelOf(i).scareKids(),
       kidsKicked: (i) => (this.modelOf(i).gate.kids = false),
-    });
+    }, this.ploughs);
     this.timeLeft = session.durationMin * 60;
     this.ended = false;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -220,6 +232,7 @@ export class GameScene extends Phaser.Scene {
     onViewChange(this, () => {
       this.fitScreen();
       this.placeSun();
+      this.rainbow.place();
       this.statics.forEach((rt) => rt.destroy());
       this.statics = this.drawStatics();
       this.buildUi();
@@ -328,7 +341,7 @@ export class GameScene extends Phaser.Scene {
     this.players = this.yards.map((yard, i) => {
       const clothesRng = new Rng(SAME_CLOTHES_FOR_ALL ? seed : seed + i * 7919);
       const hitRng = new Rng(SAME_OBSTACLES_FOR_ALL ? obstacleSeed : obstacleSeed + i * 7919);
-      const model = new YardModel(clothesRng, hitRng, session.tempo, yard.lineSlots, this.options.puddles, SEASON_RULES[this.season].dryRate);
+      const model = new YardModel(clothesRng, hitRng, session.tempo, yard.lineSlots, this.options.puddles && !this.ploughs, SEASON_RULES[this.season].dryRate);
       return { model, view: new YardView(this, model, yard, session.players[i].raccoon) };
     });
   }
@@ -338,7 +351,7 @@ export class GameScene extends Phaser.Scene {
     const anchors = this.setStatics(coopLineGroundY(gardenGrid(coopLeft(), COOP_COLS, COOP_ROWS)), drawCoopScene);
     anchors.walls.forEach((wall) => addPiece(this, wall));
     this.yards = [anchors.fx];
-    const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, this.options.puddles, SEASON_RULES[this.season].dryRate);
+    const model = new CoopModel(new Rng(seed), new Rng(obstacleSeed), session.tempo, this.options.puddles && !this.ploughs, SEASON_RULES[this.season].dryRate);
     const raccoons = model.players.map((_, i) => session.players[i].raccoon);
     this.coop = { model, view: new CoopView(this, model, anchors, raccoons) };
   }
@@ -361,8 +374,11 @@ export class GameScene extends Phaser.Scene {
       this.waitForChoice(dt, this.choice);
       return;
     }
+    if (this.rainbowLeft > 0 && (this.rainbowLeft -= dt) <= 0) this.setRainbow(false);
     for (const e of this.obstacles.update(dt)) this.handleObstacle(e);
-    this.traffic.paused = this.obstacleFx.roadBlocked || !!this.coop?.view.busInStreet; // a school bus stands in the street
+    const busInStreet = this.obstacleFx.roadBlocked || !!this.coop?.view.busInStreet;
+    this.traffic.paused = busInStreet;
+    this.updatePlough(dt, busInStreet);
     for (const car of this.traffic.update(dt)) this.obstacleFx.addCar(car);
     this.obstacleFx.update(dt);
     if (this.coop) this.updateCoop(dt, this.coop);
@@ -518,12 +534,54 @@ export class GameScene extends Phaser.Scene {
     }
     this.obstacleFx.end(obstacle);
     if (obstacle.type === 'rain' || obstacle.type === 'wind') audio.stopLoop(obstacle.type);
-    if (obstacle.type === 'rain') targets.forEach((m) => m.setRain(false));
+    if (obstacle.type === 'rain') {
+      targets.forEach((m) => m.setRain(false));
+      if (this.options.rainbow && SEASON_RULES[this.season].rainbow) this.setRainbow(true);
+      if (this.ploughs) this.plough = { left: PLOUGH_DELAY, warned: false };
+    }
     if (obstacle.type === 'wind') targets.forEach((m) => m.setWind('none'));
     if (obstacle.type === 'sun') {
       this.sun.hide();
       targets.forEach((m) => m.setSun(false));
     }
+  }
+
+  /** In winter the puddles are replaced by snow on the road and the plough that clears it. */
+  private get ploughs(): boolean {
+    return LOOK.snow && this.options.puddles;
+  }
+
+  /** The plough comes a few seconds after the snowfall, or after the bus has left the street; everybody is warned first. */
+  private updatePlough(dt: number, busInStreet: boolean): void {
+    this.farLaneClosed = Math.max(0, this.farLaneClosed - dt);
+    if (this.plough && busInStreet) this.plough = { left: PLOUGH_DELAY, warned: false };
+    else if (this.plough) {
+      if (!this.plough.warned) {
+        this.plough.warned = true;
+        this.farLaneClosed = PLOUGH_DELAY + PLOUGH_LANE_GAP;
+        this.yards.forEach((_, i) => this.lineOf(i).threaten(PLOUGH_DELAY + TRAFFIC_CROSS_TIME.far * SLOW_VEHICLE));
+        this.asUi(() => this.banner.show(t('obstacle.plough'), this.lessons?.first('plough') ? t('info.plough') : null, ICON.plough, true, EVENT_INFO_TIME));
+        audio.play('warning');
+      }
+      this.plough.left -= dt;
+      if (this.plough.left <= 0) {
+        this.plough = null;
+        this.obstacleFx.addPlough();
+      }
+    }
+    this.traffic.farClosed = this.farLaneClosed > 0;
+  }
+
+  /** After the rain: for a while everybody gets more points for the laundry they hand in. */
+  private setRainbow(on: boolean): void {
+    this.rainbowLeft = on ? RAINBOW_DURATION : 0;
+    this.yards.forEach((_, i) => (this.modelOf(i).deliverMultiplier = on ? RAINBOW_MULTIPLIER : 1));
+    this.rainbow.show(on);
+    this.clouds.hidden = on;
+    this.sun.clearSky(on);
+    if (!on) return;
+    this.asUi(() => this.banner.show(t('obstacle.rainbow'), this.lessons?.first('rainbow') ? t('info.rainbow') : null, ICON.rainbow, false, EVENT_INFO_TIME));
+    audio.play('rainbow');
   }
 
   /** The yard models of the players (for the dev API). */

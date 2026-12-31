@@ -39,7 +39,10 @@ export const ICON = {
   windLight: 'icon-wind-light',
   sun: 'icon-sun',
   friend: 'icon-friend',
+  rainbow: 'icon-rainbow',
   snow: 'icon-snow',
+  plough: 'icon-plough',
+  rainOrSnow: 'icon-rain-or-snow',
   spring: 'icon-spring',
   summer: 'icon-summer',
   autumn: 'icon-autumn',
@@ -48,7 +51,6 @@ export const ICON = {
 } as const;
 
 const CORAL = '#e2674a';
-const TEAL = '#4f9a8f';
 const WATER = '#4f9ad0';
 const stroke = `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
 const drop = (x: number, y: number) => `<path d="M${x} ${y - 9} Q${x + 7} ${y} ${x} ${y + 5} Q${x - 7} ${y} ${x} ${y - 9} Z" fill="${WATER}" ${stroke}/>`;
@@ -104,6 +106,13 @@ const ICONS: Record<string, IconDef> = {
       `<path d="M14 36 Q4 36 6 27 Q8 19 17 21 Q19 10 31 10 Q43 10 45 21 Q57 19 58 29 Q58 36 50 36 Z" fill="#ffffff" ${stroke}/>` +
       drop(18, 48) + drop(32, 54) + drop(46, 48),
   },
+  [ICON.rainOrSnow]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M14 36 Q4 36 6 27 Q8 19 17 21 Q19 10 31 10 Q43 10 45 21 Q57 19 58 29 Q58 36 50 36 Z" fill="#ffffff" ${stroke}/>` +
+      drop(18, 49) + flake(42, 50, 10, 2.8),
+  },
   [ICON.puddles]: {
     w: 64,
     h: 64,
@@ -121,15 +130,6 @@ const ICONS: Record<string, IconDef> = {
       `<path d="M55 30 L62 33 L55 35 Z" fill="#e0b04a" stroke="${INK}" stroke-width="2"/>` +
       `<circle cx="48" cy="31" r="2.5" fill="#ffffff"/>` +
       `<path d="M30 44 Q35 46 34 52 Q33 58 29 54 Q26 50 30 44 Z" fill="#ffffff" stroke="#9a9a92" stroke-width="2"/>`,
-  },
-  [ICON.ball]: {
-    w: 64,
-    h: 64,
-    body:
-      `<circle cx="32" cy="32" r="24" fill="#ffffff"/>` +
-      `<path d="M32 32 L52 18 A24 24 0 0 1 54 42 Z" fill="${CORAL}"/>` +
-      `<path d="M32 32 L12 46 A24 24 0 0 1 10 22 Z" fill="${TEAL}"/>` +
-      `<circle cx="32" cy="32" r="24" fill="none" stroke="${INK}" stroke-width="3.5"/>`,
   },
   [ICON.windStrong]: { w: 64, h: 64, body: swoosh(22, 34, 6) + swoosh(36, 42, 6) + swoosh(50, 28, 6) },
   [ICON.windLight]: {
@@ -168,6 +168,33 @@ const ICONS: Record<string, IconDef> = {
     body:
       `<rect x="8" y="8" width="48" height="48" rx="11" fill="#ffffff" ${stroke}/>` +
       [[21, 21], [43, 21], [32, 32], [21, 43], [43, 43]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="${INK}"/>`).join(''),
+  },
+  [ICON.ball]: {
+    // a cheeky raccoon kid with its tongue out
+    w: 64,
+    h: 64,
+    body:
+      `<circle cx="14" cy="15" r="9" fill="#a3a0a8" ${stroke}/><circle cx="50" cy="15" r="9" fill="#a3a0a8" ${stroke}/>` +
+      `<circle cx="32" cy="34" r="25" fill="#a3a0a8" ${stroke}/><ellipse cx="32" cy="29" rx="22" ry="8.5" fill="${INK}"/>` +
+      `<circle cx="22" cy="29" r="5.5" fill="#ffffff"/><circle cx="24" cy="29" r="2.8" fill="${INK}"/>` +
+      `<path d="M37 30 Q42 25 47 30" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>` +
+      `<path d="M31 46 V52 Q36 59 41 52 V44 Z" fill="${CORAL}" stroke="${INK}" stroke-width="2.5"/>` +
+      `<path d="M20 43 Q32 51 44 42" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="39" r="3.5" fill="${INK}"/>`,
+  },
+  [ICON.plough]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M4 48 V28 H24 V14 H38 L45 29 H50 V48 Z" fill="#f08a2c" ${stroke}/><path d="M29 19 H36 L40 29 H29 Z" fill="#cfe9ee" stroke="${INK}" stroke-width="2"/>` +
+      `<rect x="28" y="7" width="7" height="7" fill="#e0b04a" stroke="${INK}" stroke-width="2.5"/><path d="M52 28 L57 28 L55 42 L61 55 L54 55 L50 44 Z" fill="#b4bec6" ${stroke}/>` +
+      `<circle cx="14" cy="49" r="7" fill="${INK}"/><circle cx="38" cy="49" r="7" fill="${INK}"/><circle cx="14" cy="49" r="2.5" fill="#d9d9d9"/><circle cx="38" cy="49" r="2.5" fill="#d9d9d9"/>`,
+  },
+  [ICON.rainbow]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M4 50 A28 28 0 0 1 60 50 H44 A12 12 0 0 0 20 50 Z" fill="#ffffff" ${stroke}/>` +
+      [[25.5, CORAL], [20.5, '#f0c850'], [15.5, WATER]].map(([r, color]) => `<path d="M${32 - +r} 50 A${r} ${r} 0 0 1 ${32 + +r} 50" fill="none" stroke="${color}" stroke-width="5"/>`).join(''),
   },
   [ICON.friend]: {
     w: 64,

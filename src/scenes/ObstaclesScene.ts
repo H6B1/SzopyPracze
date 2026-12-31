@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, HELP_OPTIONS, OBSTACLE_OPTIONS, type ObstacleOption } from '../config';
-import { activeObstacles, optionAvailable, saveSession, session } from '../core/session';
+import { activeObstacles, optionAvailable, saveSession } from '../core/session';
 import { t } from '../i18n';
 import type { TranslationKey } from '../i18n/en';
 import { createButton } from '../ui/Button';
@@ -53,11 +53,9 @@ export class ObstaclesScene extends Phaser.Scene {
       list.add(this.add.text(left, y, t(key), { fontFamily: UI_FONT, fontSize: '26px', color: UI.inkCss, fontStyle: 'bold' }).setOrigin(0, 0.5).setAlpha(0.6));
       y += 55;
     };
-    // with winter chosen, rain and puddles go by their winter names
-    const winterName = (option: ObstacleOption) => (session.season !== 'winter' ? option : option === 'rain' ? 'snow' : option === 'puddles' ? 'slush' : option);
     const row = (option: ObstacleOption) => {
-      list.add(addIcon(this, left + 30, y, option === 'rain' && session.season === 'winter' ? ICON.snow : ICON[option], 0.95));
-      list.add(this.add.text(left + 80, y, t(`option.${winterName(option)}` as TranslationKey), { fontFamily: UI_FONT, fontSize: '32px', color: UI.inkCss, fontStyle: 'bold' }).setOrigin(0, 0.5));
+      list.add(addIcon(this, left + 30, y, option === 'rain' ? ICON.rainOrSnow : ICON[option], 0.95));
+      list.add(this.add.text(left + 80, y, t(`option.${option}`), { fontFamily: UI_FONT, fontSize: '32px', color: UI.inkCss, fontStyle: 'bold' }).setOrigin(0, 0.5));
       const stepper = createStepper(this, {
         x: cx + PANEL_W / 2 - PAD - STEPPER_W / 2,
         y,
