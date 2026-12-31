@@ -257,10 +257,8 @@ export const CLOUD_WIND_PUSH_LIGHT = 70; // extra px/s in light wind
 export const CLOUD_WIND_PUSH_STRONG = 260; // extra px/s in strong wind
 
 // ---- Audio (everything is synthesized in code) ----
-export const MUSIC_VOLUME = 0.22; // 0..1
+export const MUSIC_VOLUME = 0.14; // 0..1
 export const SFX_VOLUME = 0.5; // 0..1
-/** Tempo of each music style: calm ambient in the menus, a race in versus, a cozy get-together in co-op. */
-export const MUSIC_BPM = { ambient: 62, race: 138, cozy: 96 } as const;
 export const TIME_TICK_FROM = 10; // s left when the clock starts ticking
 
 // ---- Frame rate ----
