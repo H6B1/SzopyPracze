@@ -13,7 +13,6 @@ import {
   type GameMode,
   type ObstacleOption,
   type Season,
-  type SeasonChoice,
 } from '../config';
 import { raccoonName, t } from '../i18n';
 import type { TranslationKey } from '../i18n/en';
@@ -27,7 +26,7 @@ import { createStepper } from '../ui/Stepper';
 import { centerDesign, onViewChange, VIEW } from '../core/view';
 import { UI, UI_FONT } from '../ui/theme';
 import { Clouds, type CloudState } from '../effects/Clouds';
-import { addFade, addGleam, addMotes, addPulse, addSunbeams, addVignette, Parallax, riseIn } from '../effects/menuLight';
+import { addFade, addGleam, addMotes, addPulse, addSkyLight, addSunbeams, addVignette, LIGHT, Parallax, riseIn } from '../effects/light';
 import { glowTexture } from '../art/paint';
 import { HORIZON_Y } from '../scene/layout';
 import { addCard } from '../ui/box';
@@ -52,16 +51,8 @@ const LEFT = { label: 250, control: 710, w: 400 }; // left edge of the labels, c
 const RIGHT = { label: 1010, right: 1670 };
 const PANEL = { w: 540, gap: 40, narrow: { w: 440, gap: 28 }, y: CARD.y + CARD.h + GAP, h: 472 };
 const START_H = 84;
-const OVERSCAN = 1.035; // moving hills are this much bigger than the screen
+const OVERSCAN = 1.015; // moving hills are this much bigger than the screen
 const HILL_DEPTHS = [-1.6, -1.5, -1.4]; // far to near
-/** Color of the light in every season, and how strong the sunbeams are. */
-const LIGHT: Record<SeasonChoice, { tint: number; beams: number }> = {
-  random: { tint: 0xfff2cc, beams: 0.5 },
-  spring: { tint: 0xfff0d8, beams: 0.5 },
-  summer: { tint: 0xffe7a0, beams: 0.75 },
-  autumn: { tint: 0xffcf94, beams: 0.6 },
-  winter: { tint: 0xeaf5ff, beams: 0.4 },
-};
 const SEASON_FADE_MS = 600; // from one season's backdrop to another's
 
 /** Changing a key in a player's panel: which one waits for its replacement, and what to tell that player. */
@@ -97,7 +88,7 @@ export class MenuScene extends Phaser.Scene {
     const options = this.children.length - 2; // the option card, its middle line and all that stands on it come next
 
     const logo = this.add.image(GAME_WIDTH / 2, 4, logoTexture(this)).setOrigin(0.5, 0).setScale(0.8).setDepth(5); // above the option card: the tail may overlap it
-    addGleam(this, logo, 6500, 800);
+    addGleam(this, logo, 12000, 800, 0.5);
 
     // back to the mode choice, and the chosen mode on a tape in the corner
     createButton(this, { x: VIEW.left + 75, y: VIEW.top + 70, width: 110, height: 90, label: '', icon: ICON.arrowBack, onClick: () => this.scene.start('Mode') });
@@ -150,7 +141,7 @@ export class MenuScene extends Phaser.Scene {
         this.scene.start('Game', { ask: true });
       },
     });
-    addGleam(this, start, 3600, 1500, 0.6);
+    addGleam(this, start, 9000, 2000, 0.4);
     if (!this.redraw) riseIn(this, this.children.list.slice(bottom), 420);
     this.redraw = false;
   }
@@ -174,23 +165,18 @@ export class MenuScene extends Phaser.Scene {
     this.drawLandscape(0);
 
     const light = LIGHT[session.season];
-    const horizon = HORIZON_Y + 40;
-    addFade(this, 0x3f9fd8, VIEW.top, horizon, 0.26, 'top').setDepth(-2.9); // the sky is deeper at the top and glows over the hills
-    addFade(this, light.tint, horizon - 330, horizon + 60, 0.75, 'bottom').setDepth(-2.8);
+    addSkyLight(this, light.tint, -2.9, HILL_DEPTHS[0] + 0.05); // the haze lies in the valley behind the nearer hills
     this.clouds = new Clouds(this, -2, MenuScene.cloudState);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       MenuScene.cloudState = this.clouds.snapshot();
       MenuScene.driftState = this.drift.snapshot();
     });
-    // haze in the valleys, and a shade over the ground in front
-    addFade(this, light.tint, horizon - 90, horizon + 70, 0.5, 'middle').setDepth(HILL_DEPTHS[0] + 0.05);
-    addFade(this, light.tint, horizon - 10, horizon + 130, 0.35, 'middle').setDepth(HILL_DEPTHS[1] + 0.05);
-    addFade(this, 0x1d3a30, horizon + 160, VIEW.bottom, 0.34, 'bottom').setDepth(-1.2);
-    addSunbeams(this, light.tint, light.beams).forEach((o) => o.setDepth(-1));
-    const dust = this.add.container(0, 0, addMotes(this, light.tint)).setDepth(-0.8);
-    this.parallax.add(dust, 34);
+    addFade(this, 0x1d3a30, HORIZON_Y + 240, VIEW.bottom, 0.18, 'bottom').setDepth(-1.2); // the ground in front is a little darker
+    addSunbeams(this, light.tint, light.beams * 0.4).forEach((o) => o.setDepth(-1));
+    const dust = this.add.container(0, 0, addMotes(this, light.tint, 12)).setDepth(-0.8).setAlpha(0.7);
+    this.parallax.add(dust, 12);
     this.drift = new SeasonDrift(this, -0.5, MenuScene.driftState); // behind the cards
-    addVignette(this, 0.24).setDepth(-0.3);
+    addVignette(this, 0.12).setDepth(-0.3);
 
     addCard(this, CARD.x, CARD.y, CARD.w, CARD.h);
     this.add.rectangle(GAME_WIDTH / 2, CARD.y + CARD.h / 2, 3, CARD.h - 60, UI.ink, 0.15);
@@ -202,7 +188,7 @@ export class MenuScene extends Phaser.Scene {
     const hills = HILL_DEPTHS.map((depth, i) => {
       const hill = bakeStatic(this, (g) => drawHills(g, i), depth + lift);
       hill.setScale(hill.scale * OVERSCAN).setPosition(VIEW.left - ((OVERSCAN - 1) / 2) * (VIEW.right - VIEW.left), VIEW.top - ((OVERSCAN - 1) / 2) * (VIEW.bottom - VIEW.top));
-      this.parallax.add(hill, 8 + i * 9);
+      this.parallax.add(hill, 3 + i * 4);
       return hill;
     });
     return [sky, ...hills];

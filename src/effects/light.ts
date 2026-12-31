@@ -1,8 +1,37 @@
 import Phaser from 'phaser';
 import { canvasTexture, glowTexture, linear, radial } from '../art/paint';
+import type { SeasonChoice } from '../config';
 import { VIEW } from '../core/view';
+import { horizonY } from '../scene/drawBackdrop';
 
-/** Light and motion of the menu screens: sunbeams, glowing dust, dark corners, depth, and gleams running over things. */
+/** Light and motion of the screens: sunbeams, glowing dust, haze, dark corners, depth, and gleams running over things. */
+
+/** Color of the light in every season, and how strong the sunbeams are. */
+export const LIGHT: Record<SeasonChoice, { tint: number; beams: number }> = {
+  random: { tint: 0xfff2cc, beams: 0.5 },
+  spring: { tint: 0xfff0d8, beams: 0.5 },
+  summer: { tint: 0xffe7a0, beams: 0.75 },
+  autumn: { tint: 0xffcf94, beams: 0.6 },
+  winter: { tint: 0xeaf5ff, beams: 0.4 },
+};
+
+/** The menu and a match are lit alike and gently (the first screen, a picture, has light of its own). */
+const GENTLE = { sky: 0.13, glow: 0.38, haze: 0.24 };
+
+/** Light in the landscape: a sky deeper at the top that glows over the hills, and haze in front of them at depth `hazeDepth`. */
+export function addSkyLight(scene: Phaser.Scene, tint: number, skyDepth: number, hazeDepth: number): Phaser.GameObjects.Image[] {
+  const y = horizonY() + 40;
+  return [
+    addFade(scene, 0x3f9fd8, VIEW.top, y, GENTLE.sky, 'top').setDepth(skyDepth),
+    addFade(scene, tint, y - 330, y + 60, GENTLE.glow, 'bottom').setDepth(skyDepth),
+    addFade(scene, tint, y - 90, y + 110, GENTLE.haze, 'middle').setDepth(hazeDepth),
+  ];
+}
+
+/** Moving light goes away together with its animations. */
+function stopWithIt(scene: Phaser.Scene, o: Phaser.GameObjects.Image): void {
+  o.once(Phaser.GameObjects.Events.DESTROY, (_o: unknown, sceneEnds: boolean) => sceneEnds || scene.tweens.killTweensOf(o));
+}
 
 const RAYS_SIZE = 1024;
 const BEAMS: [number, number, number][] = [[14, 5, 0.5], [25, 9, 0.8], [38, 4, 0.55], [47, 10, 0.9], [61, 5, 0.6], [72, 8, 0.7]]; // angle, width (degrees), strength
@@ -34,6 +63,7 @@ export function addSunbeams(scene: Phaser.Scene, tint: number, alpha: number): P
       .setBlendMode(Phaser.BlendModes.ADD)
       .setAlpha(alpha * (k ? 0.35 : 1))
       .setRotation(k ? -0.05 : 0.03);
+    stopWithIt(scene, beams);
     scene.tweens.add({ targets: beams, rotation: k ? 0.05 : -0.04, duration: 9000 + k * 4000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     scene.tweens.add({ targets: beams, alpha: alpha * (k ? 0.9 : 0.45), duration: 4200 + k * 1700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     return beams;
@@ -46,6 +76,7 @@ export function addMotes(scene: Phaser.Scene, tint: number, count = 26, blend = 
   return Array.from({ length: count }, (_, i) => {
     const near = i % 6 === 0;
     const mote = scene.add.image(0, 0, key).setTint(tint).setBlendMode(blend).setAlpha(0);
+    stopWithIt(scene, mote);
     const float = (first: boolean) => {
       const life = Phaser.Math.Between(5000, 10000);
       const x = Phaser.Math.FloatBetween(VIEW.left, VIEW.right);
@@ -159,8 +190,8 @@ export function addGleam(scene: Phaser.Scene, over: Phaser.GameObjects.Image, ev
 
 /** A pulsing glow behind the main button. */
 export function addPulse(scene: Phaser.Scene, x: number, y: number, w: number, h: number, tint: number): Phaser.GameObjects.Image {
-  const glow = scene.add.image(x, y, glowTexture(scene)).setDisplaySize(w, h).setTint(tint).setAlpha(0.35);
-  scene.tweens.add({ targets: glow, alpha: 0.85, scaleX: glow.scaleX * 1.1, scaleY: glow.scaleY * 1.15, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  const glow = scene.add.image(x, y, glowTexture(scene)).setDisplaySize(w, h).setTint(tint).setAlpha(0.2);
+  scene.tweens.add({ targets: glow, alpha: 0.5, scaleX: glow.scaleX * 1.05, scaleY: glow.scaleY * 1.08, duration: 1700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   return glow;
 }
 

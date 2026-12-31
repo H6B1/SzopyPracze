@@ -63,10 +63,12 @@ const HILLS_SINK_MAX = 85; // the nearest ridge still ends above the yards
 
 export const HILL_LAYERS = 3;
 
+/** Base of the hills: seen from close by, they stand lower, so there is still some sky above them. */
+export const horizonY = (): number => HORIZON_Y + Math.min(HILLS_SINK_MAX, Math.max(0, VIEW.top) * 0.5);
+
 /** The hills, far to near; `only` draws one of them (0 = the far one), for layers that move separately. */
 export function drawHills(g: G, only?: number, b: Backdrop = BACKDROP): void {
-  // seen from close by, the hills stand lower, so there is still some sky above them
-  const y = HORIZON_Y + Math.min(HILLS_SINK_MAX, Math.max(0, VIEW.top) * 0.5);
+  const y = horizonY();
   const draw = (index: number, h: HillLayer) => {
     if (only === undefined || only === index) hill(g, h);
   };

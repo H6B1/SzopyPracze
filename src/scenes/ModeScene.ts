@@ -6,7 +6,7 @@ import { drawClothesAt } from '../game/textures';
 import { t } from '../i18n';
 import { BASKET_BOX, CLOUD_BOX, paintBasket, paintCloud, paintCoopRoom, paintVersusGarden, wireY } from '../art/modeBackdrops';
 import { boxTexture, canvasTexture, css, giveVolume, glowTexture, linear } from '../art/paint';
-import { addGleam, addMotes, addSunbeams, addVignette, Parallax } from '../effects/menuLight';
+import { addGleam, addMotes, addSunbeams, addVignette, Parallax } from '../effects/light';
 import { drawPosterRaccoon, lightPosterRaccoon, POSES, POSTER_H, POSTER_W, posterSize, type PoseName } from '../art/posterRaccoon';
 import { PAL, shade } from '../scene/palette';
 import { audio } from '../audio/AudioEngine';
