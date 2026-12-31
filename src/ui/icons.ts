@@ -39,6 +39,9 @@ export const ICON = {
   sun: 'icon-sun',
   friend: 'icon-friend',
   snow: 'icon-snow',
+  slush: 'icon-slush',
+  cityBus: 'icon-city-bus',
+  prank: 'icon-prank',
   spring: 'icon-spring',
   summer: 'icon-summer',
   autumn: 'icon-autumn',
@@ -166,6 +169,18 @@ const ICONS: Record<string, IconDef> = {
       `<rect x="8" y="8" width="48" height="48" rx="11" fill="#ffffff" ${stroke}/>` +
       [[21, 21], [43, 21], [32, 32], [21, 43], [43, 43]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="${INK}"/>`).join(''),
   },
+  [ICON.prank]: {
+    // a cheeky raccoon kid with its tongue out
+    w: 64,
+    h: 64,
+    body:
+      `<circle cx="14" cy="15" r="9" fill="#a3a0a8" ${stroke}/><circle cx="50" cy="15" r="9" fill="#a3a0a8" ${stroke}/>` +
+      `<circle cx="32" cy="34" r="25" fill="#a3a0a8" ${stroke}/><ellipse cx="32" cy="29" rx="22" ry="8.5" fill="${INK}"/>` +
+      `<circle cx="22" cy="29" r="5.5" fill="#ffffff"/><circle cx="24" cy="29" r="2.8" fill="${INK}"/>` +
+      `<path d="M37 30 Q42 25 47 30" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>` +
+      `<path d="M31 46 V52 Q36 59 41 52 V44 Z" fill="${CORAL}" stroke="${INK}" stroke-width="2.5"/>` +
+      `<path d="M20 43 Q32 51 44 42" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="39" r="3.5" fill="${INK}"/>`,
+  },
   [ICON.friend]: {
     w: 64,
     h: 64,
@@ -176,6 +191,8 @@ const ICONS: Record<string, IconDef> = {
 };
 
 ICONS[ICON.summer] = ICONS[ICON.sun];
+ICONS[ICON.slush] = ICONS[ICON.puddles];
+ICONS[ICON.cityBus] = ICONS[ICON.ball];
 
 function svgUrl({ w, h, body }: IconDef): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * SUPERSAMPLE}" height="${h * SUPERSAMPLE}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
