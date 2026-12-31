@@ -28,7 +28,6 @@ export const ICON = {
   arrowUp: 'icon-arrow-up', // rotate for the other directions
   arrowBack: 'icon-arrow-back',
   lock: 'icon-lock',
-  pencil: 'icon-pencil',
   keycap: 'icon-keycap',
   keycapMid: 'icon-keycap-mid',
   keycapWide: 'icon-keycap-wide',
@@ -79,13 +78,6 @@ const ICONS: Record<string, IconDef> = {
     w: 24,
     h: 24,
     body: `<path d="M12 3 L21 13 H15 V21 H9 V13 H3 Z" fill="${INK}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`,
-  },
-  [ICON.pencil]: {
-    w: 32,
-    h: 32,
-    body:
-      `<path d="M5 27 L7 19 L21 5 L27 11 L13 25 Z" fill="#e8b04a" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
-      `<path d="M17 9 L23 15" stroke="${INK}" stroke-width="3"/><path d="M5 27 L6 23 L9 26 Z" fill="${INK}"/>`,
   },
   [ICON.arrowBack]: {
     w: 56,

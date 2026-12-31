@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audio } from '../audio/AudioEngine';
 import { setMenuMusic } from '../audio/Music';
 import {
   GAME_HEIGHT,
@@ -15,8 +16,9 @@ import type { TranslationKey } from '../i18n/en';
 import { TEX } from '../game/textures';
 import { activeObstacles, activePlayerCount, optionAvailable, saveSession, session } from '../core/session';
 import { createButton } from '../ui/Button';
-import { addIcon, ICON } from '../ui/icons';
+import { ICON } from '../ui/icons';
 import { createKeyHint } from '../ui/keyHint';
+import { replaceKey, type PickedKey } from '../ui/keyPick';
 import { createStepSlider } from '../ui/StepSlider';
 import { centerDesign, onViewChange, VIEW } from '../core/view';
 import { UI, UI_FONT } from '../ui/theme';
@@ -33,10 +35,19 @@ const DARK = UI.inkCss;
 const OPTION_FONT = 40; // option labels in the card
 const ROW_Y = [240, 308, 376, 444, 512]; // option rows in the card
 
+/** Changing a key in a player's panel: which one waits for its replacement, and what to tell that player. */
+interface KeyPick {
+  picked?: PickedKey;
+  message?: TranslationKey;
+  player?: number; // whose panel shows the message
+}
+
 export class MenuScene extends Phaser.Scene {
   private clouds!: Clouds;
   /** Cloud layout kept across scene restarts (the menu restarts on every option change). */
   private static cloudState?: CloudState[];
+
+  private keyPick: KeyPick = {}; // for the next create() only
 
   constructor() {
     super('Menu');
@@ -81,7 +92,10 @@ export class MenuScene extends Phaser.Scene {
     this.seasonRow(ROW_Y[3]);
 
     this.drawObstaclesButton();
-    this.drawPlayerPanels();
+    const pick = this.keyPick;
+    this.keyPick = {};
+    this.drawPlayerPanels(pick);
+    if (pick.picked) this.waitForKey(pick.picked);
     addSettingsButton(this);
     this.add
       .text(VIEW.right - 20, VIEW.bottom - 16, `v${__APP_VERSION__}`, { fontFamily: FONT, fontSize: '24px', color: DARK })
@@ -194,7 +208,24 @@ export class MenuScene extends Phaser.Scene {
     this.add.text(260, y, label, { fontFamily: FONT, fontSize: `${OPTION_FONT}px`, color: DARK, fontStyle: 'bold' }).setOrigin(0, 0.5);
   }
 
-  private drawPlayerPanels(): void {
+  /** Draws the menu again with a key picked, or with a message about the last change. */
+  private pickKey(pick: KeyPick): void {
+    this.keyPick = pick;
+    this.scene.restart();
+  }
+
+  private waitForKey(picked: PickedKey): void {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!this.sys.isActive() || e.repeat) return; // an overlay is open
+      e.preventDefault();
+      e.stopImmediatePropagation(); // Esc only cancels here, it doesn't open the settings
+      this.pickKey(e.code === 'Escape' ? {} : { ...replaceKey(picked, e.code), player: picked.player });
+    };
+    window.addEventListener('keydown', onKeyDown, true); // before Phaser
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('keydown', onKeyDown, true));
+  }
+
+  private drawPlayerPanels({ picked, message, player }: KeyPick): void {
     const panelW = 540;
     const gap = 40;
     const count = activePlayerCount();
@@ -216,7 +247,14 @@ export class MenuScene extends Phaser.Scene {
       // raccoon chooser: the raccoon on a soft spot in its color, with its name
       g.fillStyle(RACCOON_COLORS[p.raccoon], 0.45).fillEllipse(cx, top + 202, 170, 30);
       this.add.image(cx, top + 210, TEX.raccoonBig(p.raccoon)).setOrigin(0.5, 1);
-      this.add.text(cx, top + 235, raccoonName(p.raccoon), { fontFamily: FONT, fontSize: '32px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
+      const name = this.add.text(cx, top + 235, raccoonName(p.raccoon), { fontFamily: FONT, fontSize: '32px', color: DARK, fontStyle: 'bold' }).setOrigin(0.5);
+      // while a key is being changed, the instruction stands in place of the name
+      const says = message && player === i ? message : picked?.player === i ? 'keys.press' : null;
+      if (says) {
+        name.setText(t(says));
+        name.setScale(Math.min(1, (panelW - 40) / name.width));
+        if (!picked) this.time.delayedCall(3500, () => name.setText(raccoonName(p.raccoon)).setScale(1));
+      }
       const step = (d: number) => this.change(() => {
         p.raccoon = (p.raccoon + d + RACCOON_COUNT) % RACCOON_COUNT;
       });
@@ -238,21 +276,16 @@ export class MenuScene extends Phaser.Scene {
           }),
         });
       });
-      // the player's keys are a button that opens the key selector
+      // click a key, then press its replacement
       if (p.controls === 'keyboard') {
-        createButton(this, {
-          x: cx,
-          y: top + 364,
-          width: 460,
-          height: 54,
-          label: '',
-          onClick: () => {
-            this.scene.pause();
-            this.scene.launch('Keys', { from: 'Menu', direct: true });
+        const waiting = picked?.player === i ? picked.action : undefined;
+        createKeyHint(this, cx, top + 364, i, 1.1, 480, {
+          waiting,
+          onPick: (action) => {
+            audio.play('click');
+            this.pickKey(waiting === action ? {} : { picked: { player: i, action } });
           },
         });
-        createKeyHint(this, cx - 22, top + 365, i, 0.8, 380);
-        addIcon(this, cx + 200, top + 364, ICON.pencil);
       }
     }
   }

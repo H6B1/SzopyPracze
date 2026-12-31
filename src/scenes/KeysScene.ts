@@ -1,19 +1,18 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, MAX_PLAYERS } from '../config';
-import { assignKey, defaultKeys, isKeyAllowed, KEY_ACTIONS, type KeyAction } from '../core/keys';
+import { defaultKeys, KEY_ACTIONS } from '../core/keys';
 import { saveSession, session } from '../core/session';
 import { centerDesign, COVER_ALL, onViewChange } from '../core/view';
-import { audio } from '../audio/AudioEngine';
 import { t } from '../i18n';
 import type { TranslationKey } from '../i18n/en';
 import { createButton } from '../ui/Button';
 import { createKeycap } from '../ui/keyHint';
+import { replaceKey, type PickedKey } from '../ui/keyPick';
 import { UI, UI_FONT } from '../ui/theme';
 
 interface KeysData {
-  from: string; // key of the paused scene underneath
-  direct?: boolean; // opened right from that scene, not from the settings
-  picked?: { player: number; action: KeyAction }; // waiting for its new key
+  from: string; // key of the paused scene under the settings
+  picked?: PickedKey; // waiting for its new key
   message?: TranslationKey;
   changed?: boolean;
 }
@@ -24,10 +23,9 @@ const COLUMN_W = 490;
 const ROW_H = 92;
 const CAP_SCALE = 1.35;
 
-/** Key selector, opened from the menu or the settings: press a key on the screen, then its replacement on the keyboard. */
+/** Key selector, opened from the settings (the menu changes keys in place): press a key on the screen, then its replacement on the keyboard. */
 export class KeysScene extends Phaser.Scene {
   private from = 'Menu';
-  private direct = false;
   private picked?: KeysData['picked'];
   private message?: TranslationKey;
   private changed = false;
@@ -38,7 +36,6 @@ export class KeysScene extends Phaser.Scene {
 
   init(data: KeysData): void {
     this.from = data.from;
-    this.direct = data.direct ?? false;
     this.picked = data.picked;
     this.message = data.message;
     this.changed = data.changed ?? false;
@@ -107,30 +104,18 @@ export class KeysScene extends Phaser.Scene {
     }
     if (!this.picked) return;
     e.preventDefault();
-    if (!isKeyAllowed(e.code)) {
-      this.show({ picked: this.picked, message: 'keys.refused' });
-      return;
-    }
-    const swapped = assignKey(session.keys, this.picked.player, this.picked.action, e.code);
-    saveSession();
-    audio.play('click');
-    this.show({ message: swapped ? 'keys.swapped' : undefined, changed: true });
+    const next = replaceKey(this.picked, e.code);
+    this.show({ ...next, changed: !next.picked });
   };
 
   /** Draws the screen again in a new state. */
-  private show(state: Omit<KeysData, 'from' | 'direct'>): void {
-    this.scene.restart({ from: this.from, direct: this.direct, picked: state.picked, message: state.message, changed: this.changed || state.changed });
+  private show(state: Omit<KeysData, 'from'>): void {
+    this.scene.restart({ from: this.from, picked: state.picked, message: state.message, changed: this.changed || state.changed });
   }
 
-  /** Back to where it was opened from; the menu underneath is redrawn with the new keys (a running game does it on its own). */
+  /** Back to the settings; the menu underneath is redrawn with the new keys (a running game does it on its own). */
   private close(): void {
-    const redraw = this.changed && this.from !== 'Game';
-    if (redraw) this.scene.get(this.from).scene.restart();
-    if (!this.direct) {
-      this.scene.start('Settings', { from: this.from });
-      return;
-    }
-    if (!redraw) this.scene.resume(this.from);
-    this.scene.stop();
+    if (this.changed && this.from !== 'Game') this.scene.get(this.from).scene.restart();
+    this.scene.start('Settings', { from: this.from });
   }
 }

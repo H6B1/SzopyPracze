@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
+import type { KeyAction } from '../core/keys';
 import { session } from '../core/session';
 import { t } from '../i18n';
-import { addIcon, ICON, KEYCAP_MID_W, KEYCAP_W, KEYCAP_WIDE_W } from './icons';
+import { addIcon, ICON, KEYCAP_H, KEYCAP_MID_W, KEYCAP_W, KEYCAP_WIDE_W } from './icons';
 import { UI, UI_FONT } from './theme';
 
 const GAP = 6;
@@ -41,14 +42,33 @@ export function createKeycap(scene: Phaser.Scene, x: number, y: number, code: st
   return { w, objects: [cap, text] };
 }
 
+/** Makes the keys of a hint clickable; the `waiting` one is highlighted. */
+export interface KeyHintEdit {
+  waiting?: KeyAction;
+  onPick: (action: KeyAction) => void;
+}
+const ROW: KeyAction[] = ['up', 'left', 'down', 'right'];
+
 /** A row of drawn keycaps showing a player's keys: the four directions, "+", and the action key. At most `maxW` wide. */
-export function createKeyHint(scene: Phaser.Scene, x: number, y: number, playerIndex: number, scale = 1, maxW = Infinity): Phaser.GameObjects.Container {
+export function createKeyHint(scene: Phaser.Scene, x: number, y: number, playerIndex: number, scale = 1, maxW = Infinity, edit?: KeyHintEdit): Phaser.GameObjects.Container {
   const b = session.keys[playerIndex];
   const plus = scene.add
     .text(0, -2, '+', { fontFamily: UI_FONT, fontSize: '28px', color: '#ffffff', fontStyle: 'bold', stroke: UI.inkCss, strokeThickness: 5 })
     .setOrigin(0.5);
-  const cap = (code: string) => createKeycap(scene, 0, 0, code);
-  const parts = [...[b.up, b.left, b.down, b.right].map(cap), { w: 22, objects: [plus] }, cap(b.action)];
+  const cap = (action: KeyAction): { w: number; objects: (Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Zone)[] } => {
+    const { w, objects } = createKeycap(scene, 0, 0, b[action]);
+    if (!edit) return { w, objects };
+    const waiting = edit.waiting === action;
+    const face = objects[0] as Phaser.GameObjects.Image;
+    if (waiting) face.setTint(UI.accent);
+    // the touch area fills the gaps between the keys
+    const zone = scene.add.zone(0, 0, w + GAP, KEYCAP_H + 10).setInteractive({ useHandCursor: true });
+    zone.on('pointerdown', () => edit.onPick(action));
+    zone.on('pointerover', () => face.setTint(waiting ? UI.accent : UI.buttonSelected));
+    zone.on('pointerout', () => (waiting ? face.setTint(UI.accent) : face.clearTint()));
+    return { w, objects: [...objects, zone] };
+  };
+  const parts = [...ROW.map(cap), { w: 22, objects: [plus] }, cap('action')];
 
   const total = parts.reduce((sum, p) => sum + p.w, 0) + GAP * (parts.length - 1);
   let cursor = -total / 2;
