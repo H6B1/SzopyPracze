@@ -140,8 +140,8 @@ Działa też z praniem w łapach. Gdy coś wisi i nadchodzi zagrożenie, zostaje
 ## Ułatwienia
 Losowane razem z przeszkodami (jedno zdarzenie naraz, z komunikatem), każde można wyłączyć w menu.
 1. **Lekki wiaterek** – przyspiesza schnięcie (patrz wiatr wyżej).
-2. **Słońce** – zwykle dzień jest ładny, ale pochmurny: słońce w lewym górnym rogu chowa się za chmurą.
-   Słońce narysowane jak chmury (poziome kreski ryciny, falowane promienie z krótkich kresek, fala biegnie wzdłuż promieni). Czasem chmura się odsuwa, słońce rośnie, na całą scenę pada ciepłe światło, a mokre pranie na drucie
+2. **Słońce** – zwykle czeka za lewym górnym rogiem ekranu, skąd lecą delikatne promienie.
+   Słońce narysowane jak chmury (poziome kreski ryciny, falowane promienie z krótkich kresek, fala biegnie wzdłuż promieni). Czasem wysuwa się z rogu, promienie robią się wyraźniejsze, na całą scenę pada ciepłe światło, a mokre pranie na drucie
    (także powieszone w tym czasie) schnie w mig (`SUN_DRY_TIME`), z unoszącą się parą. Trwa `SUN_DURATION` s.
 3. **Wizyta znajomego** – wpada inne zwierzę (lis, królik, miś, kot albo jeż; `src/game/animals.ts`), każdy gracz dostaje innego;
    komunikat tylko „Wpada kumpel z pomocą!” (bez imienia). Znajomy wita się przy furtce
