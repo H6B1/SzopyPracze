@@ -27,6 +27,18 @@ i zwalnia na wylosowanej porze. Wylosowana pora zależy od seeda meczu; „Zagra
 | Jesień | wolne (0,75) | silny wiatr | pomarańczowe drzewa i wzgórza, spadające liście |
 | Zima | bardzo wolne (0,55) | śnieg (zamiast deszczu) | śnieg na dachach, drzewach i płotach, błoto pośniegowe, śnieżka zamiast piłki |
 
+Ulica też pokazuje porę roku (`src/game/vehicles.ts`); mniej więcej co drugi pojazd jest sezonowy:
+
+| Pora | Pojazdy | Autobus z dziećmi |
+|---|---|---|
+| Wiosna | szop na rowerze, auto z rowerem na dachu, pickup z kwiatami | szkolny |
+| Lato | auto z deską surfingową, lodziarnia, kabriolet z kołem do pływania | miejski (nie ma szkoły) |
+| Jesień | traktor z dyniami, pickup z jabłkami, auto całe w liściach | szkolny |
+| Zima | auta ze śniegiem na dachu, z choinką, z nartami, pług śnieżny | szkolny w śniegu i lampkach |
+
+Pojazdy sezonowe nie zmieniają zasad. Rower, traktor, lodziarnia i pług jadą wolniej, tylko pasem przy chodniku.
+Zimą komunikaty mówią, że dzieci psocą, bez wspominania o piłce (nazwy sezonowe: `src/i18n/seasonal.ts`).
+
 W każdej porze mogą się zdarzyć wszystkie utrudnienia i ułatwienia włączone w menu; pora zmienia tylko ich częstość.
 Wartości: `SEASON_RULES` w `src/config.ts`. Mała ikona pory roku jest pod zębatką.
 
