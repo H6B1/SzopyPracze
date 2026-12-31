@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
 import { audio } from '../audio/AudioEngine';
 import { GAME_HEIGHT, GAME_WIDTH, SEASONS, WHEEL_RESULT_TIME, WHEEL_SPIN_TIME, type Season } from '../config';
-import { centerDesign, COVER_ALL, onViewChange } from '../core/view';
-import { bake } from '../game/textures';
+import { centerDesign, onViewChange, VIEW } from '../core/view';
 import { t } from '../i18n';
 import { addIcon, ICON } from '../ui/icons';
 import { isUpright } from '../ui/rotateHint';
+import { backdropTexture, pointerTexture, sliceGlowTexture, WHEEL_RADIUS, WHEEL_SLICE, WHEEL_SLICES, wheelTexture } from '../ui/seasonWheel';
 import { UI, UI_FONT } from '../ui/theme';
 
 interface WheelData {
@@ -13,37 +13,27 @@ interface WheelData {
   done: () => void;
 }
 
-const RADIUS = 1000;
-const SLICES = 12; // every season three times
-const SLICE = 360 / SLICES;
+const SHOWN = 400; // px of the wheel above the lower edge of the screen
 const TURNS = 2; // full turns before it stops
-const JITTER = 11; // degrees off the middle of the slice where it may stop
-const TEX = 'season-wheel';
-const SIZE = RADIUS * 2 + 20;
-const COLORS: Record<Season, number> = { spring: 0xbfe07c, summer: 0xf6d55c, autumn: 0xe8914a, winter: 0xcfe4f2 };
-
-/** The disc with its colored slices and pegs on the rim; slice 0 is at the top. */
-function drawWheel(g: Phaser.GameObjects.Graphics): void {
-  const c = SIZE / 2;
-  const rad = Phaser.Math.DegToRad;
-  for (let i = 0; i < SLICES; i++) {
-    const from = rad(-90 + i * SLICE - SLICE / 2);
-    g.fillStyle(COLORS[SEASONS[i % SEASONS.length]], 1).slice(c, c, RADIUS, from, from + rad(SLICE), false).fillPath();
-    g.lineStyle(6, UI.ink, 1).lineBetween(c, c, c + Math.cos(from) * RADIUS, c + Math.sin(from) * RADIUS);
-  }
-  g.lineStyle(14, UI.ink, 1).strokeCircle(c, c, RADIUS);
-  for (let i = 0; i < SLICES; i++) {
-    const a = rad(-90 + i * SLICE - SLICE / 2);
-    const x = c + Math.cos(a) * (RADIUS - 24);
-    const y = c + Math.sin(a) * (RADIUS - 24);
-    g.fillStyle(0xffffff, 1).fillCircle(x, y, 13);
-    g.lineStyle(5, UI.ink, 1).strokeCircle(x, y, 13);
-  }
-}
+const JITTER = 15; // degrees off the middle of the slice where it comes to rest, before it settles in the middle
+const SETTLE_MS = 700;
+const FADE_MS = 500;
+const FLICK = 20; // degrees a peg pushes the pointer aside
+const FLICK_OVER = 7; // degrees of the wheel until the pointer has swung back
+const LABEL_R = WHEEL_RADIUS - 120;
+const ICON_R = WHEEL_RADIUS - 250;
+const BITS = 46; // petals, sparks, leaves or snowflakes falling once the season is known
+/** Backdrop of each season, and what falls. */
+const MOOD: Record<Season, { back: number; bit: 'leaf' | 'flake'; tints: number[] }> = {
+  spring: { back: 0xd9efc4, bit: 'leaf', tints: [0xf7b9cc, 0xffffff, 0xfbd3df] },
+  summer: { back: 0xffeaa3, bit: 'flake', tints: [0xffd257, 0xffffff, 0xffe9a0] },
+  autumn: { back: 0xf9d3a6, bit: 'leaf', tints: [0xe0a02f, 0xd96a2b, 0xb4432a] },
+  winter: { back: 0xd3e6f3, bit: 'flake', tints: [0xffffff] },
+};
 
 /**
- * Draws the season of a match with a random season, over the waiting game: only the top third of a big
- * wheel shows, it spins under the pointer and slows down on the season.
+ * Draws the season of a match with a random season: only the top of a big wheel shows, it turns under the pointer
+ * and slows down on the season. It covers the waiting game (which already looks like that season) until it fades out.
  */
 export class SeasonWheelScene extends Phaser.Scene {
   private options!: WheelData;
@@ -59,87 +49,149 @@ export class SeasonWheelScene extends Phaser.Scene {
   create(): void {
     const { season, done } = this.options;
     const cx = GAME_WIDTH / 2;
-    bake(this, TEX, SIZE, SIZE, drawWheel);
 
     // swallows every touch, so nothing underneath reacts
-    const dim = this.add.rectangle(cx, GAME_HEIGHT / 2, COVER_ALL, COVER_ALL, UI.dim, 0.7).setInteractive();
-    const style = (size: number) => ({ fontFamily: UI_FONT, fontSize: `${size}px`, color: '#ffffff', fontStyle: 'bold', stroke: UI.inkCss, strokeThickness: 10 });
-    const title = this.add.text(cx, 170, t('wheel.title'), style(72)).setOrigin(0.5);
+    const back = this.add.image(0, 0, backdropTexture(this)).setInteractive();
+    const mood = Phaser.Display.Color.IntegerToColor(MOOD.spring.back);
 
-    const wheel = this.add.container(cx, 0, [this.add.image(0, 0, TEX)]);
-    for (let i = 0; i < SLICES; i++) {
+    const wheel = this.add.container(cx, 0, [this.add.image(0, 0, wheelTexture(this))]);
+    const icons = Array.from({ length: WHEEL_SLICES }, (_, i) => {
       const name = SEASONS[i % SEASONS.length];
-      const angle = i * SLICE;
-      const at = (r: number) => ({ x: Math.sin(Phaser.Math.DegToRad(angle)) * r, y: -Math.cos(Phaser.Math.DegToRad(angle)) * r });
-      const icon = at(RADIUS - 270);
-      const label = at(RADIUS - 120);
-      wheel.add([
-        addIcon(this, icon.x, icon.y, ICON[name], 2.2).setAngle(angle),
-        this.add.text(label.x, label.y, t(`season.${name}`), { fontFamily: UI_FONT, fontSize: '64px', color: UI.inkCss, fontStyle: 'bold' }).setOrigin(0.5).setAngle(angle),
-      ]);
-    }
+      const angle = i * WHEEL_SLICE;
+      const a = Phaser.Math.DegToRad(angle);
+      const label = this.add.text(Math.sin(a) * LABEL_R, -Math.cos(a) * LABEL_R, t(`season.${name}`), { fontFamily: UI_FONT, fontSize: '70px', color: UI.inkCss, fontStyle: 'bold' });
+      const icon = addIcon(this, Math.sin(a) * ICON_R, -Math.cos(a) * ICON_R, ICON[name], 2.3).setAngle(angle);
+      wheel.add([icon, label.setOrigin(0.5).setAngle(angle)]);
+      return icon;
+    });
+    const slice = SEASONS.indexOf(season) + SEASONS.length * Phaser.Math.Between(0, WHEEL_SLICES / SEASONS.length - 1);
+    const glow = this.add.image(0, 0, sliceGlowTexture(this)).setOrigin(0.5, 1).setAngle(slice * WHEEL_SLICE).setAlpha(0);
+    wheel.addAt(glow, 1);
 
-    const pointer = this.add.graphics();
-    pointer.fillStyle(0xe2674a, 1).fillTriangle(-42, -70, 42, -70, 0, 34);
-    pointer.lineStyle(8, UI.ink, 1).strokeTriangle(-42, -70, 42, -70, 0, 34);
-    pointer.x = cx;
+    const drop = pointerTexture(this);
+    const pointer = this.add.image(cx, 0, drop.key).setOrigin(0.5, drop.originY);
 
-    // the center stays half a radius below the screen, so exactly a third of the wheel can show
+    // the question, then the season with what it brings, on one soft card
+    const style = (size: number) => ({ fontFamily: UI_FONT, fontSize: `${size}px`, color: UI.inkCss, fontStyle: 'bold' });
+    const title = this.add.text(0, 0, t('wheel.title'), style(64)).setOrigin(0.5);
+    const effect = this.add.text(0, 52, t(`wheel.${season}`), style(38)).setOrigin(0.5).setAlpha(0);
+    const plate = this.add.graphics();
+    const drawPlate = (w: number, h: number) => {
+      plate.clear();
+      plate.fillStyle(UI.ink, 0.14).fillRoundedRect(-w / 2, -h / 2 + 9, w, h, 44);
+      plate.fillStyle(0xfffaf0, 0.96).fillRoundedRect(-w / 2, -h / 2, w, h, 44);
+    };
+    const size = { w: title.width + 120, h: 130 };
+    drawPlate(size.w, size.h);
+    const card = this.add.container(cx, 0, [plate, title, effect]);
+
+    const slide = { y: 1 }; // 1: the wheel is still below the screen, 0: in its place
     const place = () => {
       centerDesign(this, { w: GAME_WIDTH, h: GAME_HEIGHT });
-      const bottom = GAME_HEIGHT / 2 + this.scale.gameSize.height / 2 / this.cameras.main.zoom;
-      wheel.y = bottom + RADIUS / 2;
-      pointer.y = wheel.y - RADIUS;
+      const half = this.scale.gameSize.height / 2 / this.cameras.main.zoom;
+      const halfW = this.scale.gameSize.width / 2 / this.cameras.main.zoom;
+      const top = GAME_HEIGHT / 2 - half;
+      const bottom = GAME_HEIGHT / 2 + half;
+      back.setPosition(cx, GAME_HEIGHT / 2).setDisplaySize(halfW * 2 + 20, half * 2 + 20);
+      wheel.y = bottom + WHEEL_RADIUS - SHOWN + slide.y * (SHOWN + 160);
+      pointer.y = wheel.y - WHEEL_RADIUS - drop.tip + 34;
+      card.y = top + (bottom - SHOWN - drop.tip - 60 - top) / 2 - slide.y * 60;
     };
     place();
     onViewChange(this, place);
 
-    const slice = SEASONS.indexOf(season) + SEASONS.length * Phaser.Math.Between(0, SLICES / SEASONS.length - 1);
-    const stop = TURNS * 360 + Phaser.Math.Wrap(-slice * SLICE, 0, 360) + Phaser.Math.FloatBetween(-JITTER, JITTER);
-    let passed = 0;
+    const parts = [back, wheel, pointer, card];
+    parts.forEach((part) => part.setAlpha(0));
+    this.tweens.add({ targets: parts, alpha: 1, duration: 300, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: slide, y: 0, duration: 900, ease: 'Cubic.easeOut', onUpdate: place });
+
     let finished = false;
     const finish = () => {
       if (finished) return;
       finished = true;
-      done();
-      this.scene.stop();
+      // the game shows through while the wheel sinks away
+      this.tweens.add({ targets: parts, alpha: 0, duration: FADE_MS, ease: 'Sine.easeInOut' });
+      this.tweens.add({
+        targets: slide,
+        y: 1,
+        duration: FADE_MS,
+        ease: 'Sine.easeIn',
+        onUpdate: place,
+        onComplete: () => {
+          done();
+          this.scene.stop();
+        },
+      });
     };
 
-    const spin = this.tweens.add({
-      targets: wheel,
-      angle: { from: 0, to: stop },
+    const middle = TURNS * 360 + Phaser.Math.Wrap(-slice * WHEEL_SLICE, 0, 360);
+    const turn = { angle: 0 }; // a Container wraps its angle, so the turned distance is kept here
+    let passed = 0;
+    let swing = 0;
+    const turned = () => {
+      wheel.angle = turn.angle;
+      const pegs = Math.floor((turn.angle + WHEEL_SLICE / 2) / WHEEL_SLICE);
+      if (pegs > passed) audio.play('wheelTick');
+      passed = Math.max(passed, pegs);
+      const sincePeg = Phaser.Math.Wrap(turn.angle + WHEEL_SLICE / 2, 0, WHEEL_SLICE);
+      swing = passed > 0 && sincePeg < FLICK_OVER ? FLICK * (1 - sincePeg / FLICK_OVER) : 0;
+    };
+
+    const reveal = () => {
+      audio.play('sun');
+      title.setText(t(`season.${season}`)).setScale(0.8).setAlpha(0).setY(-26);
+      this.tweens.add({ targets: title, scale: 1, alpha: 1, duration: 450, ease: 'Sine.easeOut' });
+      this.tweens.add({ targets: effect, alpha: 1, duration: 500, delay: 200, ease: 'Sine.easeOut' });
+      this.tweens.add({ targets: size, w: Math.max(title.width, effect.width) + 120, h: 200, duration: 400, ease: 'Sine.easeInOut', onUpdate: () => drawPlate(size.w, size.h) });
+      this.tweens.add({ targets: glow, alpha: 0.75, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: icons[slice], scale: icons[slice].scale * 1.18, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      parts.push(...this.dropBits(season));
+      this.children.bringToTop(card);
+      back.once('pointerdown', finish);
+      this.time.delayedCall(WHEEL_RESULT_TIME * 1000, finish);
+    };
+
+    this.tweens.add({
+      targets: turn,
+      angle: middle + Phaser.Math.FloatBetween(-JITTER, JITTER),
       duration: WHEEL_SPIN_TIME * 1000,
-      ease: 'Cubic.easeOut',
-      // a Container wraps its angle, so the turned distance comes from the tween
-      onUpdate: (tween) => {
-        const turned = stop * Phaser.Math.Easing.Cubic.Out(tween.progress);
-        const now = Math.floor((turned + SLICE / 2) / SLICE);
-        if (now === passed) return;
-        passed = now;
-        audio.play('click');
-        pointer.angle = -14; // flicked by the peg
-        this.tweens.add({ targets: pointer, angle: 0, duration: 90 });
-      },
-      onComplete: () => {
-        audio.play('deliver');
-        title.setText(t(`season.${season}`));
-        const name = this.add.text(cx, 300, t(`wheel.${season}`), style(48)).setOrigin(0.5).setScale(0);
-        this.tweens.add({ targets: name, scale: 1, duration: 300, ease: 'Back.easeOut' });
-        this.tweens.add({ targets: title, scale: 1.35, duration: 220, yoyo: true });
-        dim.once('pointerdown', finish);
-        this.time.delayedCall(WHEEL_RESULT_TIME * 1000, finish);
-      },
+      ease: 'Quart.easeOut',
+      onUpdate: turned,
+      onComplete: () => this.tweens.add({ targets: turn, angle: middle, duration: SETTLE_MS, ease: 'Sine.easeInOut', onUpdate: turned, onComplete: reveal }),
     });
 
-    // hold everything while a phone is held upright
-    const hold = () => {
-      spin.paused = isUpright();
+    // every frame: the pointer follows its swing and the backdrop the season under it, both softly;
+    // everything is held while a phone is upright
+    const update = (_time: number, delta: number) => {
       this.time.paused = isUpright();
+      if (isUpright()) this.tweens.pauseAll();
+      else this.tweens.resumeAll();
+      pointer.angle += (-swing - pointer.angle) * Math.min(1, delta / 45);
+      const under = SEASONS[Phaser.Math.Wrap(Math.round(-turn.angle / WHEEL_SLICE), 0, WHEEL_SLICES) % SEASONS.length];
+      const to = Phaser.Display.Color.IntegerToColor(MOOD[under].back);
+      const k = Math.min(1, delta / 400);
+      mood.setTo(mood.red + (to.red - mood.red) * k, mood.green + (to.green - mood.green) * k, mood.blue + (to.blue - mood.blue) * k);
+      back.setTint(mood.color);
     };
-    this.events.on(Phaser.Scenes.Events.UPDATE, hold);
+    this.events.on(Phaser.Scenes.Events.UPDATE, update);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.events.off(Phaser.Scenes.Events.UPDATE, hold);
+      this.events.off(Phaser.Scenes.Events.UPDATE, update);
       this.time.paused = false;
+    });
+  }
+
+  /** Petals, sparks, leaves or snowflakes sailing down behind the card. */
+  private dropBits(season: Season): Phaser.GameObjects.Image[] {
+    const { bit, tints } = MOOD[season];
+    const between = Phaser.Math.FloatBetween;
+    return Array.from({ length: BITS }, () => {
+      const x = between(VIEW.left, VIEW.right);
+      const y = between(VIEW.top - 320, VIEW.top - 20);
+      const img = this.add.image(x, y, bit).setTint(Phaser.Utils.Array.GetRandom(tints)).setScale(bit === 'leaf' ? between(0.8, 1.4) : between(1, 2.2)).setAngle(between(0, 360));
+      const duration = between(2600, 4400);
+      this.tweens.add({ targets: img, y: y + VIEW.bottom - VIEW.top + 340, angle: img.angle + between(-200, 200), duration });
+      this.tweens.add({ targets: img, x: x + between(40, 120), duration: duration / 3, yoyo: true, repeat: 1, ease: 'Sine.easeInOut' });
+      return img;
     });
   }
 }

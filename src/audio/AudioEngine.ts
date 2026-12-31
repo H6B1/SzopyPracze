@@ -23,6 +23,7 @@ export type Sfx =
   | 'sun'
   | 'rainbow'
   | 'tick'
+  | 'wheelTick'
   | 'timeUp'
   | 'load'
   | 'washDone'
@@ -218,6 +219,8 @@ class AudioEngine {
         return this.burst(1.8, 'lowpass', 400, 0.7, 0, 60);
       case 'tick':
         return this.tone(1200, 0.04, 'square', 0.08);
+      case 'wheelTick':
+        return this.tone(420, 0.07, 'sine', 0.14, 0, 340); // a soft tap of the pointer on a peg
       case 'load':
         // the washer door: a thump and a click
         this.tone(160, 0.14, 'sine', 0.4, 0, 110);
