@@ -39,9 +39,7 @@ export const ICON = {
   sun: 'icon-sun',
   friend: 'icon-friend',
   snow: 'icon-snow',
-  slush: 'icon-slush',
-  cityBus: 'icon-city-bus',
-  prank: 'icon-prank',
+  rainOrSnow: 'icon-rain-or-snow',
   spring: 'icon-spring',
   summer: 'icon-summer',
   autumn: 'icon-autumn',
@@ -50,7 +48,6 @@ export const ICON = {
 } as const;
 
 const CORAL = '#e2674a';
-const TEAL = '#4f9a8f';
 const WATER = '#4f9ad0';
 const stroke = `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
 const drop = (x: number, y: number) => `<path d="M${x} ${y - 9} Q${x + 7} ${y} ${x} ${y + 5} Q${x - 7} ${y} ${x} ${y - 9} Z" fill="${WATER}" ${stroke}/>`;
@@ -104,6 +101,13 @@ const ICONS: Record<string, IconDef> = {
       `<path d="M14 36 Q4 36 6 27 Q8 19 17 21 Q19 10 31 10 Q43 10 45 21 Q57 19 58 29 Q58 36 50 36 Z" fill="#ffffff" ${stroke}/>` +
       drop(18, 48) + drop(32, 54) + drop(46, 48),
   },
+  [ICON.rainOrSnow]: {
+    w: 64,
+    h: 64,
+    body:
+      `<path d="M14 36 Q4 36 6 27 Q8 19 17 21 Q19 10 31 10 Q43 10 45 21 Q57 19 58 29 Q58 36 50 36 Z" fill="#ffffff" ${stroke}/>` +
+      drop(18, 49) + flake(42, 50, 10, 2.8),
+  },
   [ICON.puddles]: {
     w: 64,
     h: 64,
@@ -121,15 +125,6 @@ const ICONS: Record<string, IconDef> = {
       `<path d="M55 30 L62 33 L55 35 Z" fill="#e0b04a" stroke="${INK}" stroke-width="2"/>` +
       `<circle cx="48" cy="31" r="2.5" fill="#ffffff"/>` +
       `<path d="M30 44 Q35 46 34 52 Q33 58 29 54 Q26 50 30 44 Z" fill="#ffffff" stroke="#9a9a92" stroke-width="2"/>`,
-  },
-  [ICON.ball]: {
-    w: 64,
-    h: 64,
-    body:
-      `<circle cx="32" cy="32" r="24" fill="#ffffff"/>` +
-      `<path d="M32 32 L52 18 A24 24 0 0 1 54 42 Z" fill="${CORAL}"/>` +
-      `<path d="M32 32 L12 46 A24 24 0 0 1 10 22 Z" fill="${TEAL}"/>` +
-      `<circle cx="32" cy="32" r="24" fill="none" stroke="${INK}" stroke-width="3.5"/>`,
   },
   [ICON.windStrong]: { w: 64, h: 64, body: swoosh(22, 34, 6) + swoosh(36, 42, 6) + swoosh(50, 28, 6) },
   [ICON.windLight]: {
@@ -169,7 +164,7 @@ const ICONS: Record<string, IconDef> = {
       `<rect x="8" y="8" width="48" height="48" rx="11" fill="#ffffff" ${stroke}/>` +
       [[21, 21], [43, 21], [32, 32], [21, 43], [43, 43]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="${INK}"/>`).join(''),
   },
-  [ICON.prank]: {
+  [ICON.ball]: {
     // a cheeky raccoon kid with its tongue out
     w: 64,
     h: 64,
@@ -191,8 +186,6 @@ const ICONS: Record<string, IconDef> = {
 };
 
 ICONS[ICON.summer] = ICONS[ICON.sun];
-ICONS[ICON.slush] = ICONS[ICON.puddles];
-ICONS[ICON.cityBus] = ICONS[ICON.ball];
 
 function svgUrl({ w, h, body }: IconDef): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * SUPERSAMPLE}" height="${h * SUPERSAMPLE}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
