@@ -16,7 +16,8 @@ kliknięcie (drugie dotknięcie) rozsuwa ją na cały ekran i przechodzi do menu
 Logo: font Chewy (dołączony do buildu przez `@fontsource/chewy`), szary napis, ogonek litery „y” to pasiasty ogon szopa.
 
 ## Pory roku
-Każda rozgrywka ma jedną porę roku, wspólną dla wszystkich i niezmienną do końca. W menu wybiera się konkretną porę
+Każda rozgrywka ma jedną porę roku, wspólną dla wszystkich i niezmienną do końca. Tło menu pokazuje wybraną porę
+(kolory, płatki, liście albo śnieg) i płynnie przechodzi w następną; przy losowej zostaje zwykłe. W menu wybiera się konkretną porę
 albo **losową** (domyślnie): po starcie, przed meczem, widać górę dużego koła (8 szerokich pól, każde to mały krajobraz pory roku), które kręci się
 pod wskaźnikiem i łagodnie zatrzymuje na wylosowanej porze. Tło zasłania grę, żeby nie zdradzała wyniku, i przybiera kolor pory pod wskaźnikiem. Wylosowana pora zależy od seeda meczu; „Zagraj ponownie” losuje od nowa.
 
