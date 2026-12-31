@@ -321,13 +321,14 @@ export class ModeScene extends Phaser.Scene {
   /** Versus: raccoons running across the garden in a panic, holding dripping laundry, sweating. */
   private drawVersus(c: Phaser.GameObjects.Container): void {
     const runners: { player: number; x: number; feet: number; scale: number; poses: [PoseName, PoseName]; carry: ClothesType; hold: 'up' | 'armful' | 'flag' }[] = [
+      { player: 3, x: W * 0.2, feet: 730, scale: 0.8, poses: ['runCarryA', 'runCarryB'], carry: 'shirt', hold: 'armful' },
       { player: 2, x: W * 0.43, feet: 800, scale: 1.05, poses: ['runUpA', 'runUpB'], carry: 'socks', hold: 'up' },
       { player: 1, x: W * 0.1, feet: 930, scale: 1.45, poses: ['runCarryA', 'runCarryB'], carry: 'pants', hold: 'armful' },
       { player: 0, x: W * 0.32, feet: 1070, scale: 1.75, poses: ['runFlagA', 'runFlagB'], carry: 'shirt', hold: 'flag' },
     ];
     const trails = this.add.container(0, 0); // speed lines stay behind every runner
     c.add(trails);
-    runners.slice(session.playerCount >= 3 ? 0 : 1).forEach((r, i) => {
+    runners.filter((r) => r.player < Math.max(2, session.playerCount)).forEach((r, i) => {
       const runner = this.add.container(r.x, r.feet).setRotation(0.08);
       const s = r.scale;
       const frames = r.poses.map((p) => this.poster(r.player, p, s));
@@ -433,11 +434,12 @@ export class ModeScene extends Phaser.Scene {
     wicker.lineStyle(3, 0xb08f52, 1);
     for (let y = -70; y < 0; y += 18) wicker.lineBetween(-125 + (y + 90) * 0.27, y, 125 - (y + 90) * 0.27, y);
     basket.add(wicker);
-    if (session.playerCount >= 3) {
-      // the third friend peeks out of the basket, waving
-      const kid = this.add.image(0, -40, this.poster(2, 'holdSheet', 0.75)).setOrigin(0.5, 1);
+    // the third and the fourth friend peek out of the basket, waving
+    for (let i = 2; i < session.coopPlayerCount; i++) {
+      const x = session.coopPlayerCount > 3 ? (i - 2.5) * 130 : 0;
+      const kid = this.add.image(x, -40, this.poster(i, 'holdSheet', 0.75)).setOrigin(0.5, 1).setFlipX(i === 2 && x !== 0);
       basket.addAt(kid, 0);
-      this.tweens.add({ targets: kid, y: -60, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: kid, y: -60, duration: 700, delay: (i - 2) * 350, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
     xs.forEach((x, i) => {
       c.add(this.add.ellipse(x, feet + 6, 230, 40, INK, 0.2));
