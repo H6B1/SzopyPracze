@@ -1,17 +1,32 @@
 name: Deploy to GitHub Pages
+# One Pages site holds two games: main at the root and the FUN branch under /fun/.
+# Only a run on main publishes; a push to the FUN branch just asks for such a run.
 on:
   push:
-    branches: [main]
+    branches: [main, joke/julian-dlc]
   workflow_dispatch:
 permissions:
   contents: write # push the version tag
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
+env:
+  FUN_BRANCH: joke/julian-dlc
 jobs:
+  redeploy:
+    if: github.ref == 'refs/heads/joke/julian-dlc'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
   build:
+    if: github.ref != 'refs/heads/joke/julian-dlc'
     runs-on: ubuntu-latest
     outputs:
       artifact: ${{ steps.version.outputs.artifact }}
@@ -45,6 +60,19 @@ jobs:
       - run: npm run build
         env:
           APP_VERSION: ${{ steps.version.outputs.version }}
+      - name: Check out the FUN game
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.FUN_BRANCH }}
+          path: fun-src
+      - name: Build the FUN game into /fun/
+        working-directory: fun-src
+        run: |
+          npm ci
+          npm run build
+          cp -r dist ../dist/fun
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}-fun
       - name: Tag the build
         if: github.ref == 'refs/heads/main'
         env:
